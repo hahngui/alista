@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Controllers\AuthController;
 use App\Controllers\CollectiveController;
+use App\Controllers\ExchangeController;
 use App\Controllers\FamilyController;
 use App\Controllers\HealthController;
 use App\Controllers\HomeController;
@@ -122,6 +123,12 @@ return static function (Router $r): void {
     $r->get('/vou-presentear/coletivos/{id:\d+}', [CollectiveController::class, 'show']);
     $r->post('/vou-presentear/coletivos/{id:\d+}/{acao:participar|recusar|desistir|contestar|convidar|meta|avancar|cancelar}', [CollectiveController::class, 'act']);
     $r->post('/vou-presentear/coletivos/{id:\d+}/membros/{m:\d+}/{acao:confirmar|devolvido|acordo}', [CollectiveController::class, 'memberAct']);
+
+    // Amigo-secreto (E4, PRD 12)
+    $r->get('/familia/grupos/{id:\d+}/amigo-secreto/novo', [ExchangeController::class, 'createForm']);
+    $r->post('/familia/grupos/{id:\d+}/amigo-secreto', [ExchangeController::class, 'create']);
+    $r->get('/amigo-secreto/{id:\d+}', [ExchangeController::class, 'show']);
+    $r->post('/amigo-secreto/{id:\d+}/{acao:responder|regras|sortear|cancelar}', [ExchangeController::class, 'act']);
 
     // Operação (PRD 18.4)
     $r->get('/saude', [HealthController::class, 'health']);

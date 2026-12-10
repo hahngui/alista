@@ -79,6 +79,7 @@ final class FamilyController extends Controller
         ));
         return $this->page('family/group', 'familia', [
             'title' => 'Grupo',
+            'exchanges' => $this->c->get(\App\Services\ExchangeService::class)->forGroup($account, $id),
             'group' => $groups->group($id),
             'role' => $role,
             'isAdmin' => $isAdmin,

@@ -74,6 +74,20 @@ $isOwner = $role === 'owner';
 </section>
 
 <?php if ($isAdmin): ?>
+<section class="al-section" aria-labelledby="amigo-secreto">
+  <h2 id="amigo-secreto">Amigo-secreto</h2>
+  <?php if (empty($exchanges)): ?>
+    <p class="al-section__text">Nenhum amigo-secreto em andamento neste grupo.</p>
+  <?php else: ?>
+    <ul class="al-rows">
+      <?php foreach ($exchanges as $x): ?>
+        <li class="al-row"><strong><?= $e($x['name']) ?></strong><?= UI::link(['label' => $x['status'] === 'drawn' ? 'Ver sorteio' : 'Abrir', 'href' => '/amigo-secreto/' . (int) $x['id']]) ?></li>
+      <?php endforeach ?>
+    </ul>
+  <?php endif ?>
+  <?= UI::button(['label' => 'Criar amigo-secreto', 'variant' => 'secondary', 'icon' => 'shuffle', 'href' => '/familia/grupos/' . $group['id'] . '/amigo-secreto/novo']) ?>
+</section>
+
 <section class="al-section" id="convidar" aria-labelledby="convidar-titulo">
   <h2 id="convidar-titulo">Convidar</h2>
   <?php if ($newLink): ?>
