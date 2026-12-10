@@ -11,6 +11,7 @@ use ALista\UI;
 <meta name="description" content="Seu app de desejos e presentes.">
 <?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow"><?php endif ?>
 <?= UI::head() ?>
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
 </head>

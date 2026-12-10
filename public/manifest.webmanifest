@@ -1,0 +1,23 @@
+{
+  "name": "A Lista",
+  "short_name": "A Lista",
+  "description": "Seu app de desejos e presentes.",
+  "lang": "pt-BR",
+  "id": "/inicio",
+  "start_url": "/inicio",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff5eb",
+  "theme_color": "#572B49",
+  "icons": [
+    { "src": "/alista/assets/app_arredondado_192px.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/alista/assets/app_arredondado_512px.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/alista/assets/app_quadrado_192px.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/alista/assets/app_quadrado_512px.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/compartilhar",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}

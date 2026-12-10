@@ -51,6 +51,7 @@ final class DiagnosticsService
         }
         $checks['config_resend'] = ['ok' => $this->config->get('resend.api_key') !== '', 'detail' => 'chave ' . ($this->config->get('resend.api_key') !== '' ? 'presente' : 'ausente')];
         $checks['config_ai'] = ['ok' => $this->config->get('ai.openai_key') !== '' || $this->config->get('ai.anthropic_key') !== '', 'detail' => 'chaves de IA ' . ($this->config->get('ai.openai_key') !== '' || $this->config->get('ai.anthropic_key') !== '' ? 'presentes' : 'ausentes')];
+        $checks['config_push'] = ['ok' => true, 'detail' => 'notificações no aparelho ' . ($this->config->get('push.public_key', '') !== '' ? 'configuradas' : 'desligadas (opcional)')];
         $checks['php'] = ['ok' => PHP_VERSION_ID >= 80300, 'detail' => PHP_VERSION];
 
         $ok = $checks['database']['ok'] && $checks['schema']['ok'] && $checks['assets']['ok'];

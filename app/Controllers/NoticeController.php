@@ -8,6 +8,7 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Services\CommunicationService;
+use App\Services\PushService;
 use App\Services\NotificationService;
 
 /** Central de avisos, preferências e webhooks do Resend (PRD 15). */
@@ -54,7 +55,7 @@ final class NoticeController extends Controller
         return $this->page('avisos/preferencias', 'meu-perfil', [
             'title' => 'Preferências de avisos', 'prefs' => $comm->prefs($account), 'settings' => $comm->settings($account),
             'devices' => $this->c->get(\App\Core\Database::class)->all('SELECT id, label, created_at FROM push_subscriptions WHERE account_id = ? ORDER BY created_at DESC', [$account]),
-            'pushKey' => (string) $this->c->get(Config::class)->get('push.public_key', ''),
+            'pushKey' => $this->c->get(PushService::class)->enabled() ? (string) $this->c->get(Config::class)->get('push.public_key', '') : '',
         ]);
     }
 
@@ -104,5 +105,41 @@ final class NoticeController extends Controller
         }
         $this->c->get(CommunicationService::class)->handleWebhook((string) $request->header('svix-id'), $event);
         return Response::json(['ok' => true]);
+    }
+
+    /* ------------------------------------------------------------ push por aparelho (PRD 15.2) */
+
+    public function pushSubscribe(Request $request): Response
+    {
+        $account = $this->account($request);
+        try {
+            $this->c->get(PushService::class)->subscribe(
+                $account, $this->auth()->sessionId(), (string) $request->input('endpoint', ''), (string) $request->input('p256dh', ''),
+                (string) $request->input('auth', ''), ProfileController::deviceName($request->header('user-agent')),
+            );
+        } catch (HttpException $e) {
+            return $this->json(['ok' => false, 'message' => $e->getMessage()], $e->status);
+        }
+        return $this->json(['ok' => true, 'message' => 'Notificações ativadas neste aparelho.']);
+    }
+
+    public function pushState(Request $request): Response
+    {
+        $account = $this->account($request);
+        return $this->json(['active' => $this->c->get(PushService::class)->isActive($account, (string) $request->input('endpoint', ''))]);
+    }
+
+    public function pushUnsubscribe(Request $request): Response
+    {
+        $account = $this->account($request);
+        $this->c->get(PushService::class)->unsubscribe($account, (string) $request->input('endpoint', ''));
+        return $this->json(['ok' => true, 'message' => 'Notificações desativadas neste aparelho.']);
+    }
+
+    public function removeDevice(Request $request): Response
+    {
+        $account = $this->account($request);
+        $this->c->get(PushService::class)->removeDevice($account, (int) $request->param('id'));
+        return $this->back('/avisos/preferencias#aparelhos', 'Aparelho removido.');
     }
 }

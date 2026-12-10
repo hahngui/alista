@@ -16,6 +16,7 @@ use App\Core\Nav;
 <meta name="robots" content="noindex, nofollow">
 <title><?= $e(($title ?? '') !== '' ? $title . ' · A Lista' : 'A Lista') ?></title>
 <?= UI::head() ?>
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
 <script src="/desejos.js" defer></script>

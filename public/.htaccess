@@ -19,3 +19,13 @@ DirectoryIndex index.php
     AddType font/woff2 .woff2
     AddType application/manifest+json .webmanifest
 </IfModule>
+
+# O service worker precisa ser revalidado a cada visita para atualizações chegarem logo.
+<IfModule mod_headers.c>
+    <Files "sw.js">
+        Header set Cache-Control "no-cache"
+    </Files>
+    <Files "manifest.webmanifest">
+        Header set Cache-Control "public, max-age=86400"
+    </Files>
+</IfModule>

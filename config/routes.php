@@ -170,6 +170,10 @@ return static function (Router $r): void {
     $r->post('/avisos/lidos', [NoticeController::class, 'readAll']);
     $r->get('/avisos/preferencias', [NoticeController::class, 'prefs']);
     $r->post('/avisos/preferencias', [NoticeController::class, 'savePrefs']);
+    $r->post('/avisos/push', [NoticeController::class, 'pushSubscribe']);
+    $r->post('/avisos/push/remover', [NoticeController::class, 'pushUnsubscribe']);
+    $r->post('/avisos/push/estado', [NoticeController::class, 'pushState']);
+    $r->post('/avisos/aparelhos/{id:\d+}/remover', [NoticeController::class, 'removeDevice']);
     $r->get('/avisos/desligar/{token:[A-Za-z0-9_.-]+}', [NoticeController::class, 'unsubscribeForm']);
     $r->post('/avisos/desligar/{token:[A-Za-z0-9_.-]+}', [NoticeController::class, 'unsubscribe']);
     $r->get('/avisos/{id:\d+}', [NoticeController::class, 'open']);

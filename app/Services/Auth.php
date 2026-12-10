@@ -160,6 +160,8 @@ final class Auth
     public function revoke(int $sessionId, string $reason): void
     {
         $this->db->run('UPDATE sessions SET revoked_at = UTC_TIMESTAMP(6), revoked_reason = ? WHERE id = ? AND revoked_at IS NULL', [$reason, $sessionId]);
+        // Aparelho desconectado deixa de receber push desta conta (CA-72).
+        $this->db->run('DELETE FROM push_subscriptions WHERE session_id = ?', [$sessionId]);
         $this->current = null;
     }
 
@@ -171,6 +173,7 @@ final class Auth
             'UPDATE sessions SET revoked_at = UTC_TIMESTAMP(6), revoked_reason = ? WHERE account_id = ? AND revoked_at IS NULL AND id <> ?',
             [$reason, $accountId, $keep],
         )->rowCount();
+        $this->db->run('DELETE FROM push_subscriptions WHERE account_id = ? AND (session_id IS NULL OR session_id <> ?)', [$accountId, $keep]);
         $this->current = null;
         return $n;
     }

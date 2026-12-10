@@ -45,6 +45,8 @@ use App\Services\PriceService;
 use App\Services\AccountDataService;
 use App\Services\CommunicationService;
 use App\Services\OpsService;
+use App\Services\Push\WebPush;
+use App\Services\PushService;
 use App\Services\OccasionService;
 use App\Services\QuestionService;
 use App\Services\WishService;
@@ -97,6 +99,14 @@ return static function (Container $c): void {
     $c->set(DiscoveryService::class, static fn (Container $c) => new DiscoveryService(
         $c->get(Database::class), $c->get(WishPolicy::class), $c->get(AiGateway::class), $c->get(SafeHttpClient::class), new PageExtractor(), $c->get(UrlGuard::class),
     ));
+    $c->set(WebPush::class, static function (Container $c): WebPush {
+        $cfg = $c->get(Config::class);
+        return new WebPush(
+            (string) $cfg->get('push.public_key', ''), (string) $cfg->get('push.private_key', ''), (string) $cfg->get('push.subject', ''),
+            null, ($conf = (string) $cfg->get('push.openssl_conf', '')) !== '' ? $conf : null,
+        );
+    });
+    $c->set(PushService::class, static fn (Container $c) => new PushService($c->get(Database::class), $c->get(CommunicationService::class), $c->get(WebPush::class), $c->get(Logger::class)));
     $c->set(AccountDataService::class, static fn (Container $c) => new AccountDataService($c->get(Database::class), $c->get(NotificationService::class), $c->get(Audit::class)));
     $c->set(OpsService::class, static fn (Container $c) => new OpsService($c->get(Database::class), $c->get(DiagnosticsService::class)));
     $c->set(CommunicationService::class, static fn (Container $c) => new CommunicationService(

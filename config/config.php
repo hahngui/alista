@@ -70,6 +70,8 @@ return [
             'claude-opus-5-5' => [4.0, 20.0],
         ],
     ],
+    // Notificações no aparelho (Web Push). Gere com: php bin/vapid-keys.php. Vazio = desligado.
+    'push' => ['public_key' => '', 'private_key' => '', 'subject' => '', 'openssl_conf' => ''],
     // E-mails de quem pode abrir /operacao (painel técnico, sem dados de presentes).
     'ops' => ['operators' => []],
     'prices' => [

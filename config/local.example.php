@@ -21,6 +21,8 @@ return [
         'name'   => 'alista',   // o prefixo __Host- exige HTTPS
         'secure' => false,
     ],
+    // Notificações no aparelho: cole aqui a saída de  php bin/vapid-keys.php
+    // 'push' => ['public_key' => '...', 'private_key' => "-----BEGIN PRIVATE KEY-----\n...", 'subject' => 'mailto:contato@seu-dominio'],
     // Quem pode abrir o painel /operacao:
     // 'ops' => ['operators' => ['voce@exemplo.com']],
     // Produção:

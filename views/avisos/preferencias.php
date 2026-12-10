@@ -4,6 +4,7 @@
  * Variáveis: $prefs, $settings, $devices, $pushKey, $csrf.
  */
 use ALista\UI;
+use App\Core\Form;
 use App\Services\CommunicationService;
 
 $hours = [];
@@ -41,13 +42,22 @@ for ($h = 6; $h <= 22; $h++) { $hours[(string) $h] = sprintf('%02d:00', $h); }
 <section class="al-section" id="aparelhos" aria-labelledby="aparelhos-titulo">
   <h2 id="aparelhos-titulo">Notificações neste aparelho</h2>
   <div data-al-push data-al-push-key="<?= $e($pushKey) ?>">
-    <p class="al-section__text" data-al-push-status><?= $pushKey === '' ? 'As notificações no aparelho ainda não estão disponíveis.' : 'Ative para receber avisos mesmo com o app fechado.' ?></p>
+    <p class="al-section__text" data-al-push-status role="status" aria-live="polite"><?= $pushKey === '' ? 'As notificações no aparelho ainda não estão disponíveis. Os avisos continuam aqui na central e por e-mail.' : 'Ative para receber avisos mesmo com o app fechado. O texto é sempre genérico, sem nome de presente ou de pessoa.' ?></p>
     <?php if ($pushKey !== ''): ?>
+      <p class="al-help" data-al-push-ios hidden>No iPhone e no iPad, primeiro adicione A Lista à Tela de Início: toque em Compartilhar e depois em Adicionar à Tela de Início. Abra pelo ícone e volte aqui.</p>
       <?= UI::button(['label' => 'Ativar neste aparelho', 'variant' => 'secondary', 'icon' => 'bell', 'attrs' => ['data-al-push-enable' => true, 'hidden' => true]]) ?>
-      <?= UI::button(['label' => 'Desativar neste aparelho', 'variant' => 'ghost', 'attrs' => ['data-al-push-disable' => true, 'hidden' => true]]) ?>
+      <?= UI::button(['label' => 'Desativar neste aparelho', 'variant' => 'secondary', 'attrs' => ['data-al-push-disable' => true, 'hidden' => true]]) ?>
     <?php endif ?>
   </div>
   <?php if ($devices !== []): ?>
-    <p class="al-help"><?= count($devices) === 1 ? '1 aparelho ativado.' : count($devices) . ' aparelhos ativados.' ?></p>
+    <h3>Aparelhos com notificação ativada</h3>
+    <ul class="al-rows">
+      <?php foreach ($devices as $d): ?>
+        <li class="al-row al-row--stack">
+          <span><?= $e($d['label'] ?: 'Aparelho') ?> <span class="al-help">desde <?= $e(date('d/m/Y', strtotime((string) $d['created_at']))) ?></span></span>
+          <?= Form::post('/avisos/aparelhos/' . (int) $d['id'] . '/remover', $csrf, ['label' => 'Remover', 'variant' => 'secondary', 'size' => 'compact']) ?>
+        </li>
+      <?php endforeach ?>
+    </ul>
   <?php endif ?>
 </section>
