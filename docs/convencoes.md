@@ -68,3 +68,25 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
 
 - Arquivos servidos em `public/alista/` (tokens.css, alista.css, alista.js, fonts/, assets/), PHP em `app/ALista.php`,
   referência em `design-system/`. Siga `design-system/README.md`. Ajustes da app em `public/app.css`, só com tokens.
+
+## Pessoas, sessão e autorização (E1)
+
+- **Conta atual**: `App\Services\Auth` (`$this->auth()` no controller). `requireAccount($request)` (ou `$this->account($request)`)
+  devolve o id ou lança `AuthRequiredException`, que o App converte em 303 para `/entrar?volta=<destino>` (401 em JSON).
+  `actingProfileId()` é o perfil em nome de quem a pessoa atua (pessoal ou administrado); `setActingProfile()` troca.
+- **Páginas autenticadas**: `$this->page('pasta/view', 'area-da-nav', [...])` já preenche `user`, `actingAs` e o aviso
+  (`$this->flash()` / `$this->back($url, 'mensagem')`). Páginas públicas: `$this->publicPage(...)` (passe `noindex` em convites).
+- **Sessão**: a sessão PHP guarda só `{sid, token}`; toda requisição confere a linha em `sessions` (revogação, 7 dias de
+  inatividade, 30 dias absolutos, conta ativa). `revokeAll()` encerra os outros aparelhos na hora.
+- **Policies**: `ProfilePolicy::canManage` (titular ou responsável), `canViewAsGiver` (grupo ativo em comum aprovado ou
+  responsável; nunca o titular), `canViewPreferences`, `giftableProfiles`. `GroupPolicy::role|isMember|isAdmin|isOwner`
+  (owner = responsável). Só participação `approved` em grupo `active` conta.
+- **Grupos**: perfis que participam de um grupo ficam em `group_profiles` (o pessoal entra na aprovação; administrados
+  entram por ação do responsável). Sair, ser removido ou encerrar o grupo apaga `wish_shares` daquele grupo.
+- **Tokens de link** (convites, pedidos de perfil): `Secrets::token()` no link, só `Secrets::tokenHash()` no banco.
+- **E-mail**: `App\Services\Mail\EmailService::send(categoria, chaveIdempotente, [to, subject, text])`. Registra em
+  `email_messages` (sem corpo), usa Idempotency-Key no Resend. Driver por `mail.driver`: `resend`, `dev`
+  (arquivos em storage/private/dev-mail) ou `memory` (testes). Código de acesso nunca vai para log nem fila.
+- **Avisos**: aprovação, recusa e pedidos de entrada também vão para a central (`NotificationService`, categoria `group`).
+- **Testes HTTP**: `Tests\Support\Browser` simula um navegador (sessão, CSRF, e-mails em memória, `login($email)`).
+- `app.key` (HMAC de códigos, IPs e tokens) é obrigatória em produção, fora do Git.

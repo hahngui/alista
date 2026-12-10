@@ -5,12 +5,37 @@ namespace App\Controllers;
 
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\Session;
+use App\Services\GroupService;
 
 final class HomeController extends Controller
 {
-    /** Página pública de entrada. A E1 troca por login/Início conforme a sessão. */
+    /** Página pública; com sessão válida vai direto ao Início. */
     public function index(Request $request): Response
     {
+        if ($this->auth()->accountId() !== null) {
+            return Response::redirect('/inicio');
+        }
         return $this->view('pages/landing', ['title' => 'A Lista · Seu app de desejos e presentes'], layout: 'public');
+    }
+
+    /**
+     * Início (PRD 4.1 e 4.3). Primeiro uso sem grupo: criar grupo ou organizar desejos privados.
+     * Pedido pendente: mostra a espera. Após aprovação: "Adicionar meus desejos" e "Ver a família".
+     * Próximas ocasiões e rascunhos entram nas etapas seguintes.
+     */
+    public function inicio(Request $request): Response
+    {
+        $account = $this->account($request);
+        $groups = $this->c->get(GroupService::class)->groupsFor($account);
+        $session = $this->c->get(Session::class);
+        $welcome = (bool) $session->get('_welcome', false);
+        $session->forget('_welcome');
+        return $this->page('pages/inicio', 'inicio', [
+            'title' => 'Início',
+            'approved' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'approved')),
+            'pending' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'pending')),
+            'welcome' => $welcome,
+        ]);
     }
 }

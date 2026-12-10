@@ -33,7 +33,7 @@ abstract class DatabaseTestCase extends TestCase
         if (!str_ends_with($name, '_test')) {
             throw new \RuntimeException('testing.db precisa terminar em _test, por segurança.');
         }
-        return $base->with(['db' => ['database' => $name], 'app' => ['env' => 'test']]);
+        return $base->with(['db' => ['database' => $name], 'app' => ['env' => 'test', 'url' => 'https://alista.test'], 'mail' => ['driver' => 'memory']]);
     }
 
     public static function database(): Database

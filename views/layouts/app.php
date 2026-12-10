@@ -13,9 +13,11 @@ use App\Core\Nav;
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="<?= $e($csrf ?? '') ?>">
+<meta name="robots" content="noindex, nofollow">
 <title><?= $e(($title ?? '') !== '' ? $title . ' · A Lista' : 'A Lista') ?></title>
 <?= UI::head() ?>
 <link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
 </head>
 <body class="al-root al-page">
 <a class="al-sr al-skip" href="#conteudo">Pular para o conteúdo</a>
@@ -23,12 +25,12 @@ use App\Core\Nav;
 <?= UI::appHeader(['user' => $user ?? null, 'end' => isset($user) ? UI::avatar(['name' => $user]) : '']) ?>
 <main id="conteudo" class="al-screen__content">
 <?php if (!empty($actingAs)): ?>
-<p class="al-acting-as" role="status">Atuando como <strong><?= $e($actingAs) ?></strong></p>
+<?= UI::actingAs(['name' => $actingAs, 'kind' => 'managed', 'switchHref' => '/meu-perfil/perfis', 'class' => 'al-acting-bar']) ?>
 <?php endif ?>
 <?= $content ?>
 </main>
 <?= UI::bottomNav(['items' => Nav::items($area ?? null)]) ?>
 </div>
-<?= UI::toastRegion() ?>
+<?= UI::toastRegion(['items' => !empty($flash) ? [$flash] : []]) ?>
 </body>
 </html>

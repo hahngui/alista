@@ -59,6 +59,11 @@ final class App
             }
 
             $response = $this->dispatch($handler, $request);
+        } catch (AuthRequiredException $e) {
+            // E1: sem conta autenticada, vai para /entrar preservando o destino (ou 401 em JSON).
+            $response = $request->wantsJson()
+                ? Response::json(['error' => 401, 'message' => $e->getMessage()], 401)
+                : Response::redirect('/entrar?volta=' . rawurlencode($e->returnTo));
         } catch (HttpException $e) {
             $response = $this->errorResponse($request, $e->status, $e->getMessage());
         } catch (Throwable $e) {
@@ -121,6 +126,8 @@ final class App
             404 => 'Página não encontrada',
             403 => 'Sem acesso',
             419 => 'Sessão expirada',
+            410 => 'Link vencido',
+            429 => 'Muitas tentativas',
             default => 'Algo deu errado',
         };
         try {

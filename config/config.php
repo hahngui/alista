@@ -17,6 +17,13 @@ return [
         'url'      => 'https://alista.com.br',
         'timezone' => 'America/Sao_Paulo',
         'locale'   => 'pt-BR',
+        // Chave para HMAC de códigos de acesso, IPs e tokens. Obrigatória em produção, fora do Git.
+        // Gere com: php -r "echo bin2hex(random_bytes(32));"
+        'key'      => '',
+    ],
+    'mail' => [
+        // resend (produção) | dev (grava em storage/private/dev-mail) | memory (testes)
+        'driver' => 'resend',
     ],
     'db' => [
         'host'     => '127.0.0.1',

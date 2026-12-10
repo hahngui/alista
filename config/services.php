@@ -6,6 +6,21 @@ use App\Core\Container;
 use App\Core\Database;
 use App\Core\Migrator;
 use App\Policies\WishPolicy;
+use App\Core\Secrets;
+use App\Core\Session;
+use App\Policies\GroupPolicy;
+use App\Policies\ProfilePolicy;
+use App\Services\AccountService;
+use App\Services\Audit;
+use App\Services\Auth;
+use App\Services\AuthCodeService;
+use App\Services\GroupService;
+use App\Services\Mail\DevMailer;
+use App\Services\Mail\EmailService;
+use App\Services\Mail\Mailer;
+use App\Services\Mail\MemoryMailer;
+use App\Services\Mail\ResendMailer;
+use App\Services\ProfileService;
 use App\Repositories\WishRepository;
 use App\Core\Logger;
 use App\Services\Ai\AiGateway;
@@ -64,4 +79,24 @@ return static function (Container $c): void {
         $c->get(Database::class), $c->get(WishService::class), $c->get(SafeHttpClient::class), new PageExtractor(),
         $c->get(AiInterpreter::class), $c->get(MediaService::class), $c->get(Logger::class),
     ));
+
+    // E1: pessoas, grupos, autenticação e e-mail
+    $c->set(Secrets::class, static fn (Container $c) => new Secrets($c->get(Config::class)));
+    $c->set(Mailer::class, static function (Container $c): Mailer {
+        $cfg = $c->get(Config::class);
+        return match ((string) $cfg->get('mail.driver', 'resend')) {
+            'memory' => new MemoryMailer(),
+            'dev' => new DevMailer($cfg->path('private') . '/dev-mail', (string) $cfg->get('app.env', 'production')),
+            default => new ResendMailer((string) $cfg->get('resend.api_key', ''), (string) $cfg->get('resend.from', 'A Lista <ola@alista.com.br>')),
+        };
+    });
+    $c->set(EmailService::class, static fn (Container $c) => new EmailService($c->get(Database::class), $c->get(Mailer::class), $c->get(Logger::class), (string) $c->get(Config::class)->get('app.url', '')));
+    $c->set(Audit::class, static fn (Container $c) => new Audit($c->get(Database::class)));
+    $c->set(ProfilePolicy::class, static fn (Container $c) => new ProfilePolicy($c->get(Database::class)));
+    $c->set(GroupPolicy::class, static fn (Container $c) => new GroupPolicy($c->get(Database::class)));
+    $c->set(AuthCodeService::class, static fn (Container $c) => new AuthCodeService($c->get(Database::class), $c->get(Secrets::class), $c->get(EmailService::class)));
+    $c->set(Auth::class, static fn (Container $c) => new Auth($c->get(Database::class), $c->get(Session::class), $c->get(Config::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class)));
+    $c->set(AccountService::class, static fn (Container $c) => new AccountService($c->get(Database::class), $c->get(EmailService::class), $c->get(Audit::class)));
+    $c->set(GroupService::class, static fn (Container $c) => new GroupService($c->get(Database::class), $c->get(GroupPolicy::class), $c->get(ProfilePolicy::class), $c->get(EmailService::class), $c->get(Audit::class), $c->get(NotificationService::class)));
+    $c->set(ProfileService::class, static fn (Container $c) => new ProfileService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(EmailService::class), $c->get(Audit::class)));
 };

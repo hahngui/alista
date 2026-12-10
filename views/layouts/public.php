@@ -9,13 +9,15 @@ use ALista\UI;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $e($title ?? 'A Lista') ?></title>
 <meta name="description" content="Seu app de desejos e presentes.">
+<?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow"><?php endif ?>
 <?= UI::head() ?>
 <link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
 </head>
 <body class="al-root al-page">
 <main id="conteudo">
 <?= $content ?>
 </main>
-<?= UI::toastRegion() ?>
+<?= UI::toastRegion(['items' => !empty($flash) ? [$flash] : []]) ?>
 </body>
 </html>

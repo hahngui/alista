@@ -1,0 +1,29 @@
+<?php use ALista\UI; use App\Core\Form; ?>
+<h1 class="al-page-title"><?= $e($profile['display_name']) ?></h1>
+<?php if ($profile['kind'] === 'managed'): ?>
+<p class="al-section__text">Perfil administrado por <?= $e(implode(', ', array_column($managers, 'display_name'))) ?>.</p>
+<?php endif ?>
+<?php if ($b = Form::birthday($profile['birth_day'], $profile['birth_month'])): ?>
+<p class="al-section__text">Aniversário: <?= $e($b) ?></p>
+<?php endif ?>
+
+<section class="al-section" aria-labelledby="prefs">
+  <h2 id="prefs">Preferências</h2>
+  <?php $has = $prefs['likes'] || $prefs['avoid'] || $prefs['colors'] || $prefs['notes'] || $prefs['sizes']; ?>
+  <?php if (!$has): ?>
+    <p class="al-section__text">Ainda sem preferências preenchidas.</p>
+  <?php else: ?>
+  <dl class="al-prefs">
+    <?php if ($prefs['likes']): ?><dt>Gosta de</dt><dd><?= nl2br($e($prefs['likes'])) ?></dd><?php endif ?>
+    <?php if ($prefs['avoid']): ?><dt>Prefere evitar</dt><dd><?= nl2br($e($prefs['avoid'])) ?></dd><?php endif ?>
+    <?php if ($prefs['colors']): ?><dt>Cores</dt><dd><?= $e($prefs['colors']) ?></dd><?php endif ?>
+    <?php foreach ($prefs['sizes'] as $s): ?>
+      <dt>Tamanho de <?= $e($s['item']) ?></dt><dd><?= $e($s['size']) ?><?= $s['brand'] ? ' (' . $e($s['brand']) . ')' : '' ?><?= $s['note'] ? ' · ' . $e($s['note']) : '' ?></dd>
+    <?php endforeach ?>
+    <?php if ($prefs['notes']): ?><dt>Observações</dt><dd><?= nl2br($e($prefs['notes'])) ?></dd><?php endif ?>
+  </dl>
+  <?php endif ?>
+  <?php if ($canManage): ?>
+    <?= UI::button(['label' => 'Editar perfil', 'href' => '/meu-perfil/perfis/' . $profile['id'], 'variant' => 'secondary']) ?>
+  <?php endif ?>
+</section>
