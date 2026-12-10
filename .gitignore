@@ -5,6 +5,7 @@
 /storage/logs/*
 /storage/cache/*
 /storage/private/*
+/storage/sessions/
 !/storage/**/.gitkeep
 .DS_Store
 Thumbs.db
