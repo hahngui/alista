@@ -41,6 +41,18 @@ Convenções detalhadas para quem vai construir as etapas E1 a E7: [docs/convenc
 
 ## Publicação no SABRE
 
+Instalação inicial (PowerShell como Administrador, no SABRE):
+
+```powershell
+git clone https://github.com/hahngui/alista.git C:\wamp64\www\alista
+powershell -ExecutionPolicy Bypass -File C:\wamp64\www\alista\install\install.ps1
+```
+
+O instalador (`install/install.ps1`) confere WAMP/PHP/MariaDB/Apache, cria `C:/wamp64/data/alista`, pergunta as chaves
+(Resend, OpenAI, Anthropic, operadores) e gera o resto, cria banco e usuário, aplica as migrações, cria o VirtualHost,
+emite o certificado com win-acme, agenda o worker a cada 5 minutos e confere `/saude` e `/_diag`. Pode ser rodado de novo:
+só faz o que falta. `-Reconfigure` refaz as perguntas das chaves. Detalhes em [install/README.md](install/README.md).
+
 DocumentRoot em `C:/wamp64/www/alista/public`. Configuração real em `C:/wamp64/data/alista/config.php`,
 apontada pela variável de ambiente `ALISTA_CONFIG` (Apache: `SetEnv ALISTA_CONFIG ...`; CLI e Agendador: variável do sistema).
 O atualizador roda `php bin/migrate.php` depois de avançar o código. Enquanto o banco não estiver na versão do código,
