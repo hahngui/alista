@@ -71,6 +71,24 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
   <?php endforeach ?>
 <?php endif ?>
 
+<?php if (!empty($pools)): ?>
+<section class="al-section">
+  <h2>Presentes coletivos</h2>
+  <?php foreach ($pools as $pl):
+      $role = match ($pl['my_status']) { 'coordinator' => 'coordinator', 'invited' => 'member', default => 'participant' };
+      echo UI::collectiveCard([
+          'role' => $role,
+          'status' => ['purchasing' => 'buying', 'purchased' => 'bought', 'closed_changed' => 'closed'][$pl['status']] ?? $pl['status'], 'title' => $pl['title'], 'recipient' => $pl['recipient_name'],
+          'deadline' => $pl['deadline'] ? date('d/m', strtotime($pl['deadline'])) : null,
+          'coordinator' => $pl['coordinator_name'], 'goal' => (int) $pl['goal_cents'] / 100, 'committed' => (int) $pl['pledged_total'] / 100,
+          'participants' => (int) $pl['participants'], 'mine' => $role === 'participant' ? (int) $pl['my_pledged'] / 100 : null,
+          'pending' => $pl['needs_resolution'] ? 'Há valores a resolver.' : null,
+          'href' => '/vou-presentear/coletivos/' . (int) $pl['id'], 'joinHref' => '/vou-presentear/coletivos/' . (int) $pl['id'],
+      ]);
+  endforeach ?>
+</section>
+<?php endif ?>
+
 <?php if ($people !== []): ?>
 <section class="al-section">
   <h2>Para quem mais?</h2>

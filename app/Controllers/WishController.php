@@ -85,6 +85,7 @@ final class WishController extends Controller
             'wish' => WishProjection::forGiver($item) + ['main_media_id' => $full['main_media_id'], 'variant_sku' => $full['variant_sku'], 'quantity_requested' => (int) $item['quantity_requested'] - (int) $item['quantity_received']],
             'manualPrice' => $full['manual_price_cents'] !== null ? \App\Services\Import\Money::format((int) $full['manual_price_cents'], (string) $full['manual_currency']) : null,
             'offers' => $svc->offers($id), 'media' => $media, 'recipient' => $recipient, 'mine' => $mine,
+            'pools' => $this->c->get(\App\Services\CollectiveService::class)->forWish($account, $id),
             'idem' => bin2hex(random_bytes(16)),
         ]);
     }

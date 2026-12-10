@@ -83,6 +83,7 @@ final class ReservationController extends Controller
             'byPerson' => $byPerson,
             'done' => $done,
             'people' => $this->c->get(\App\Policies\ProfilePolicy::class)->giftableProfiles($account),
+            'pools' => $done ? [] : $this->c->get(\App\Services\CollectiveService::class)->mine($account),
         ]);
     }
 

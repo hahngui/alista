@@ -98,6 +98,12 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
         <?= UI::reservationState(['state' => 'chosen']) ?>
         <p class="al-section__text">Alguém da família já escolheu. Que tal ver outros desejos de <?= $e($name) ?>?</p>
       <?php endif ?>
+      <?php foreach ($pools as $pl): ?>
+        <p><?= UI::link(['label' => ($pl['my_status'] === 'coordinator' ? 'Organizar o coletivo "' : ($pl['my_status'] === 'joined' ? 'Ver o coletivo "' : 'Participar do coletivo "')) . $pl['title'] . '"', 'href' => '/vou-presentear/coletivos/' . (int) $pl['id']]) ?></p>
+      <?php endforeach ?>
+      <?php if ($available > 0): ?>
+        <p><?= UI::link(['label' => 'Dividir com outras pessoas (presente coletivo)', 'href' => '/coletivos/novo?desejo=' . $id]) ?></p>
+      <?php endif ?>
       <?= UI::privacyNote(['text' => $name . ' não vê quem escolheu nem quando. Compra e entrega são registros só seus.']) ?>
     </section>
 

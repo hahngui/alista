@@ -152,6 +152,9 @@ final class UnitService
         if ($u['rid'] !== null) {
             $db->run("UPDATE reservations SET status = 'closed', status_changed_at = UTC_TIMESTAMP(6) WHERE id = ?", [$u['rid']]);
             $this->notifyAffected($db, ['id' => $u['rid'], 'author_account_id' => $u['author'], 'gift_pool_id' => $u['pool']], $reason, null);
+            if ($u['pool'] !== null) {
+                CollectiveService::closeByWishChange($db, $u['pool']);
+            }
         }
     }
 

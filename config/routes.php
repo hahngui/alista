@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\CollectiveController;
 use App\Controllers\FamilyController;
 use App\Controllers\HealthController;
 use App\Controllers\HomeController;
@@ -114,6 +115,13 @@ return static function (Router $r): void {
     $r->post('/reservas/{id:\d+}/{acao:comprei|entreguei|reservado|liberar}', [ReservationController::class, 'transition']);
     $r->get('/vou-presentear', [ReservationController::class, 'index']);
     $r->get('/vou-presentear/{id:\d+}', [ReservationController::class, 'show']);
+
+    // Presentes coletivos (E4, PRD 11)
+    $r->get('/coletivos/novo', [CollectiveController::class, 'createForm']);
+    $r->post('/coletivos', [CollectiveController::class, 'create']);
+    $r->get('/vou-presentear/coletivos/{id:\d+}', [CollectiveController::class, 'show']);
+    $r->post('/vou-presentear/coletivos/{id:\d+}/{acao:participar|recusar|desistir|contestar|convidar|meta|avancar|cancelar}', [CollectiveController::class, 'act']);
+    $r->post('/vou-presentear/coletivos/{id:\d+}/membros/{m:\d+}/{acao:confirmar|devolvido|acordo}', [CollectiveController::class, 'memberAct']);
 
     // Operação (PRD 18.4)
     $r->get('/saude', [HealthController::class, 'health']);

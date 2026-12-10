@@ -39,5 +39,6 @@ $base = '/familia/perfis/' . (int) $profile['id'];
   <?php else: ?>
     <?= UI::wishList(['role' => 'giver', 'items' => $wishes]) ?>
   <?php endif ?>
+  <p><?= UI::link(['label' => 'Organizar um presente coletivo para ' . $profile['display_name'], 'href' => '/coletivos/novo?perfil=' . (int) $profile['id']]) ?></p>
   <?= UI::privacyNote(['text' => $profile['display_name'] . ' não vê quem escolheu nem quando.']) ?>
 </section>

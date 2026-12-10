@@ -74,3 +74,7 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 @media (max-width: 520px) {
   .al-form__row--stack { grid-template-columns: 1fr; }
 }
+
+/* E4: coletivos, amigo-secreto, perguntas, ideias */
+.al-input--compact { min-height: 44px; width: 9em; padding: 8px 10px; }
+.al-confirm-form { display: inline-flex; gap: var(--space-8); align-items: center; }
