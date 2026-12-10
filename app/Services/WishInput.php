@@ -1,0 +1,174 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use ALista\Mask;
+use App\Services\Import\Money;
+
+/**
+ * Validação e normalização dos campos de um desejo (PRD 7 e 7.1).
+ * Rascunho exige só título e tipo; publicar valida tudo.
+ */
+final class WishInput
+{
+    public const array TYPES = [
+        'product' => 'Produto específico',
+        'idea' => 'Ideia aberta',
+        'experience' => 'Experiência',
+        'goal' => 'Contribuição para um objetivo',
+    ];
+
+    public const array CATEGORIES = [
+        'Casa', 'Cozinha', 'Livros', 'Moda', 'Beleza e cuidado', 'Eletrônicos', 'Esporte', 'Brinquedos', 'Jogos',
+        'Música', 'Viagem', 'Experiências', 'Papelaria', 'Jardim', 'Pets', 'Bebê', 'Outros',
+    ];
+
+    public const array ALTERNATIVES = [
+        'unanswered' => 'Sem resposta',
+        'exact' => 'Quero este modelo',
+        'similar' => 'Aceito algo parecido',
+    ];
+
+    /** Campos de conteúdo que contam como edição do usuário (o enriquecimento tardio respeita). */
+    public const array CONTENT_FIELDS = ['title', 'description', 'category', 'variant_size', 'variant_color', 'variant_model', 'variant_sku', 'manual_price_cents', 'type', 'alternatives'];
+
+    /**
+     * @param array<string,mixed> $in
+     * @return array{0:array<string,mixed>,1:array<string,string>} [dados limpos, erros por campo]
+     */
+    public static function validate(array $in, int $maxQuantity = 99): array
+    {
+        $errors = [];
+        $out = [];
+
+        $title = self::text($in['title'] ?? '');
+        $len = mb_strlen($title);
+        if ($len < 2) {
+            $errors['title'] = 'Dê um nome ao desejo, com pelo menos 2 letras.';
+        } elseif ($len > 120) {
+            $errors['title'] = 'Use até 120 caracteres no nome.';
+        }
+        $out['title'] = $title;
+
+        $type = (string) ($in['type'] ?? 'product');
+        if (!isset(self::TYPES[$type])) {
+            $errors['type'] = 'Escolha o tipo de desejo.';
+            $type = 'product';
+        }
+        $out['type'] = $type;
+
+        $desc = self::multiline($in['description'] ?? '');
+        if (mb_strlen($desc) > 1500) {
+            $errors['description'] = 'Use até 1.500 caracteres na descrição.';
+        }
+        $out['description'] = $desc === '' ? null : $desc;
+
+        $cat = trim((string) ($in['category'] ?? ''));
+        if ($cat !== '' && !in_array($cat, self::CATEGORIES, true)) {
+            $cat = '';
+        }
+        $out['category'] = $cat === '' ? null : $cat;
+
+        $qty = filter_var($in['quantity'] ?? 1, FILTER_VALIDATE_INT);
+        if ($qty === false || $qty < 1 || $qty > $maxQuantity) {
+            $errors['quantity'] = "Escolha de 1 a $maxQuantity unidades.";
+            $qty = 1;
+        }
+        $out['quantity'] = $qty;
+
+        foreach (['variant_size' => 'tamanho', 'variant_color' => 'cor', 'variant_model' => 'modelo', 'variant_sku' => 'código'] as $f => $label) {
+            $v = self::text($in[$f] ?? '');
+            if (mb_strlen($v) > 120) {
+                $errors[$f] = "Use até 120 caracteres em $label.";
+            }
+            $out[$f] = $v === '' ? null : $v;
+        }
+
+        $alt = (string) ($in['alternatives'] ?? 'unanswered');
+        $out['alternatives'] = isset(self::ALTERNATIVES[$alt]) ? $alt : 'unanswered';
+
+        $out['is_favorite'] = !empty($in['is_favorite']) ? 1 : 0;
+
+        $price = trim((string) ($in['manual_price'] ?? ''));
+        $currency = Money::normalizeCurrency((string) ($in['manual_currency'] ?? 'BRL')) ?? 'BRL';
+        if ($price === '') {
+            $out['manual_price_cents'] = null;
+            $out['manual_currency'] = null;
+        } else {
+            $value = $currency === 'BRL' ? Mask::moedaParaFloat($price) : null;
+            $cents = $value !== null ? (int) round($value * 100) : Money::toCents($price, $currency);
+            if ($cents === null || $cents <= 0) {
+                $errors['manual_price'] = 'Digite um valor como R$ 149,90, ou deixe em branco.';
+                $out['manual_price_cents'] = null;
+                $out['manual_currency'] = null;
+            } else {
+                $out['manual_price_cents'] = $cents;
+                $out['manual_currency'] = $currency;
+            }
+        }
+
+        $url = trim((string) ($in['source_url'] ?? ''));
+        if ($url !== '' && (!preg_match('#^https?://#i', $url) || filter_var($url, FILTER_VALIDATE_URL) === false || strlen($url) > 2048)) {
+            $errors['source_url'] = 'Cole um link completo, começando com https://';
+            $url = '';
+        }
+        $out['source_url'] = $url === '' ? null : $url;
+
+        $groups = $in['groups'] ?? [];
+        $out['groups'] = array_values(array_unique(array_filter(array_map('intval', is_array($groups) ? $groups : []), static fn ($g) => $g > 0)));
+
+        return [$out, $errors];
+    }
+
+    /** Uma linha de texto simples: sem tags, sem controles, espaços normalizados. */
+    public static function text(mixed $v): string
+    {
+        $s = is_scalar($v) ? (string) $v : '';
+        $s = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $s) ?? '';
+        return trim(preg_replace('/\s+/u', ' ', strip_tags($s)) ?? '');
+    }
+
+    /** Texto simples com quebras de linha preservadas. */
+    public static function multiline(mixed $v): string
+    {
+        $s = is_scalar($v) ? (string) $v : '';
+        $s = str_replace(["\r\n", "\r"], "\n", $s);
+        $s = preg_replace('/[\x00-\x09\x0B-\x1F\x7F]/u', ' ', $s) ?? '';
+        $s = strip_tags($s);
+        $s = preg_replace("/\n{3,}/", "\n\n", $s) ?? $s;
+        return trim($s);
+    }
+
+    public static function urlHash(?string $url): ?string
+    {
+        if ($url === null || $url === '') {
+            return null;
+        }
+        return hash('sha256', self::canonicalUrl($url), true);
+    }
+
+    /**
+     * URL comparável: sem fragmento, sem parâmetros de rastreamento, host minúsculo.
+     * Preserva parâmetros que identificam produto ou variação (PRD 5.2).
+     */
+    public static function canonicalUrl(string $url): string
+    {
+        $p = parse_url(trim($url));
+        if ($p === false || !isset($p['host'])) {
+            return trim($url);
+        }
+        $q = [];
+        parse_str($p['query'] ?? '', $q);
+        foreach (array_keys($q) as $k) {
+            $lk = strtolower((string) $k);
+            if (str_starts_with($lk, 'utm_') || in_array($lk, ['gclid', 'fbclid', 'msclkid', 'ref', 'ref_', 'tag', 'affiliate', 'aff', 'srsltid', 'mc_cid', 'mc_eid', 'spm', 'source', 'cmp', '_ga'], true)) {
+                unset($q[$k]);
+            }
+        }
+        ksort($q);
+        $host = strtolower(preg_replace('/^www\./', '', $p['host']) ?? $p['host']);
+        $path = rtrim($p['path'] ?? '/', '/') ?: '/';
+        return strtolower($p['scheme'] ?? 'https') . '://' . $host . $path . ($q ? '?' . http_build_query($q) : '');
+    }
+}

@@ -24,6 +24,25 @@ final class WishPolicy
         );
     }
 
+    /** Titular do perfil pessoal ou responsável pelo perfil administrado (PRD 3, 10). */
+    public function canManageProfile(int $accountId, int $profileId): bool
+    {
+        return (bool) $this->db->scalar(
+            "SELECT 1 FROM profiles p
+              WHERE p.id = :p AND p.status = 'active' AND (
+                    (p.kind = 'personal' AND p.account_id = :a1)
+                 OR (p.kind = 'managed' AND EXISTS (SELECT 1 FROM profile_managers pm WHERE pm.profile_id = p.id AND pm.account_id = :a2)))",
+            ['p' => $profileId, 'a1' => $accountId, 'a2' => $accountId],
+        );
+    }
+
+    /** Pode editar o desejo (titular ou responsável pelo perfil destinatário). */
+    public function canManageWish(int $accountId, int $wishId): bool
+    {
+        $profileId = $this->db->scalar('SELECT profile_id FROM wishes WHERE id = ?', [$wishId]);
+        return $profileId !== null && $this->canManageProfile($accountId, (int) $profileId);
+    }
+
     /** Pode ver como quem presenteia (familiar autorizado ou responsável por perfil administrado). */
     public function canViewAsGiver(int $accountId, int $wishId): bool
     {

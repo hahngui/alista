@@ -50,7 +50,22 @@ return [
         'from'           => 'A Lista <ola@alista.com.br>',
     ],
     'ai' => [
-        'openai_key'    => '',
-        'anthropic_key' => '',
+        'openai_key'      => '',
+        'anthropic_key'   => '',
+        // Modelos configuráveis (PRD 6.1); confirme disponibilidade e preço antes de publicar.
+        'openai_model'    => 'gpt-6.2-astra',
+        'anthropic_model' => 'claude-opus-5-5',
+        'anthropic_effort'=> 'low',
+        'user_daily_calls'=> 60,            // teto por usuário em 24 h
+        'global_daily_usd'=> 5.0,           // orçamento global em 24 h
+        // US$ por milhão de tokens [entrada, saída], para estimar custo no painel.
+        'pricing' => [
+            'claude-opus-5-5' => [4.0, 20.0],
+        ],
+    ],
+    'limits' => [
+        'max_quantity'    => 99,            // PRD 8.1, limite operacional
+        'http_timeout'    => 6,             // busca de página (s), meta de 8 s no total
+        'http_max_bytes'  => 3000000,
     ],
 ];
