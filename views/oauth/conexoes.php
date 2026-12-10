@@ -1,5 +1,8 @@
 <?php use ALista\UI; use App\Core\Form; ?>
-<h1 class="al-page-title">Assistentes conectados</h1>
+<header class="al-page-head al-page-head--back">
+  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title">Assistentes conectados</h1>
+</header>
 <p class="al-section__text">ChatGPT, Claude e outros assistentes que podem ver e mexer na sua lista em seu nome.</p>
 <?php if ($grants === []): ?>
 <?= UI::emptyState(['title' => 'Nenhum assistente conectado', 'text' => 'Você pode usar A Lista conversando com o ChatGPT ou o Claude.', 'action' => ['label' => 'Ver como conectar', 'href' => '/conectar-assistente']]) ?>
