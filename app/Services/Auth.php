@@ -174,6 +174,9 @@ final class Auth
             [$reason, $accountId, $keep],
         )->rowCount();
         $this->db->run('DELETE FROM push_subscriptions WHERE account_id = ? AND (session_id IS NULL OR session_id <> ?)', [$accountId, $keep]);
+        // Assistentes conectados (MCP) também são "outros aparelhos".
+        $this->db->run('UPDATE oauth_grants SET revoked_at = UTC_TIMESTAMP(6) WHERE account_id = ? AND revoked_at IS NULL', [$accountId]);
+        $this->db->run('DELETE t FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id WHERE g.account_id = ?', [$accountId]);
         $this->current = null;
         return $n;
     }

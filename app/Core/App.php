@@ -14,7 +14,9 @@ final class App
     /** Rotas que funcionam mesmo com schema incompatível. */
     private const array MAINTENANCE_EXEMPT = ['/saude', '/_diag'];
     /** Prefixos sem CSRF: recebem corpo assinado (ex.: webhook do Resend). */
-    private const array CSRF_EXEMPT_PREFIXES = ['/webhooks/'];
+    private const array CSRF_EXEMPT_PREFIXES = ['/webhooks/', '/mcp', '/oauth/token', '/oauth/registrar', '/oauth/revogar'];
+    /** Prefixos sem sessão de navegador (autenticação por Bearer ou pública): não criam cookie. */
+    private const array SESSIONLESS_PREFIXES = ['/mcp', '/oauth/token', '/oauth/registrar', '/oauth/revogar', '/.well-known/'];
 
     public function __construct(public readonly Container $c, private Router $router)
     {
@@ -49,7 +51,9 @@ final class App
             }
 
             $session = $this->c->get(Session::class);
-            $session->start();
+            if (!self::hasPrefix($request->path, self::SESSIONLESS_PREFIXES)) {
+                $session->start();
+            }
 
             if ($request->isMutation() && !$this->csrfExempt($request->path)) {
                 $token = $request->body['_csrf'] ?? $request->header('x-csrf-token');
@@ -101,8 +105,14 @@ final class App
 
     private function csrfExempt(string $path): bool
     {
-        foreach (self::CSRF_EXEMPT_PREFIXES as $p) {
-            if (str_starts_with($path, $p)) {
+        return self::hasPrefix($path, self::CSRF_EXEMPT_PREFIXES);
+    }
+
+    /** @param list<string> $prefixes */
+    private static function hasPrefix(string $path, array $prefixes): bool
+    {
+        foreach ($prefixes as $p) {
+            if ($path === $p || str_starts_with($path, rtrim($p, '/') . '/')) {
                 return true;
             }
         }

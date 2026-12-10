@@ -34,6 +34,20 @@ final class Request
                 $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = (string) $v;
             }
         }
+        // Apache com mod_php não repassa Authorization em HTTP_*; .htaccess copia para (REDIRECT_)HTTP_AUTHORIZATION.
+        if (!isset($headers['authorization'])) {
+            $auth = $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
+            if ($auth === null && function_exists('getallheaders')) {
+                foreach ((array) getallheaders() as $k => $v) {
+                    if (strtolower((string) $k) === 'authorization') {
+                        $auth = $v;
+                    }
+                }
+            }
+            if (is_string($auth) && $auth !== '') {
+                $headers['authorization'] = $auth;
+            }
+        }
         if (isset($_SERVER['CONTENT_TYPE'])) {
             $headers['content-type'] = (string) $_SERVER['CONTENT_TYPE'];
         }

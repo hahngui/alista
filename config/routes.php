@@ -22,6 +22,8 @@ use App\Controllers\InviteController;
 use App\Controllers\ProfileController;
 use App\Controllers\ReservationController;
 use App\Controllers\TeaseController;
+use App\Controllers\McpController;
+use App\Controllers\OAuthController;
 use App\Core\Router;
 
 /** Todas as rotas da aplicação. Agrupe por área do PRD (4.1). */
@@ -194,6 +196,26 @@ return static function (Router $r): void {
     $r->get('/p/{token:[dl]\d+-[A-Za-z0-9_-]+}', [TeaseController::class, 'show']);
     $r->get('/p/{token:d\d+-[A-Za-z0-9_-]+}/imagem', [TeaseController::class, 'image']);
     $r->get('/surpresa', [TeaseController::class, 'surprise']);
+
+    // MCP: assistentes (ChatGPT, Claude) com OAuth 2.1. Sem sessão nem CSRF, exceto /oauth/autorizar (App::SESSIONLESS_PREFIXES).
+    $r->post('/mcp', [McpController::class, 'handle']);
+    $r->get('/mcp', [McpController::class, 'notAllowed']);
+    $r->delete('/mcp', [McpController::class, 'notAllowed']);
+    $r->add('OPTIONS', '/mcp', [McpController::class, 'preflight']);
+    $r->get('/.well-known/oauth-protected-resource', [McpController::class, 'resourceMetadata']);
+    $r->get('/.well-known/oauth-protected-resource/mcp', [McpController::class, 'resourceMetadata']);
+    $r->get('/.well-known/oauth-authorization-server', [McpController::class, 'serverMetadata']);
+    $r->get('/.well-known/oauth-authorization-server/mcp', [McpController::class, 'serverMetadata']);
+    $r->add('OPTIONS', '/.well-known/{doc:oauth-protected-resource|oauth-authorization-server}', [McpController::class, 'preflight']);
+    $r->add('OPTIONS', '/oauth/{acao:token|registrar|revogar}', [McpController::class, 'preflight']);
+    $r->get('/oauth/autorizar', [OAuthController::class, 'authorize']);
+    $r->post('/oauth/autorizar', [OAuthController::class, 'decide']);
+    $r->post('/oauth/token', [OAuthController::class, 'token']);
+    $r->post('/oauth/registrar', [OAuthController::class, 'register']);
+    $r->post('/oauth/revogar', [OAuthController::class, 'revoke']);
+    $r->get('/conectar-assistente', [OAuthController::class, 'help']);
+    $r->get('/meu-perfil/assistentes', [OAuthController::class, 'connections']);
+    $r->post('/meu-perfil/assistentes/{id:\d+}/desconectar', [OAuthController::class, 'disconnect']);
 
     // Operação (PRD 18.4)
     $r->get('/saude', [HealthController::class, 'health']);

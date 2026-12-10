@@ -120,6 +120,14 @@ return static function (Container $c): void {
         $c->get(AiInterpreter::class), $c->get(MediaService::class), $c->get(Logger::class),
     ));
 
+    // MCP: assistentes conectados por OAuth
+    $c->set(\App\Services\Mcp\OAuthServer::class, static fn (Container $c) => new \App\Services\Mcp\OAuthServer(
+        $c->get(Database::class), $c->get(SafeHttpClient::class), (string) $c->get(Config::class)->get('app.url', ''),
+        (int) $c->get(Config::class)->get('mcp.access_ttl', 3600), (int) $c->get(Config::class)->get('mcp.refresh_ttl', 7776000),
+    ));
+    $c->set(\App\Services\Mcp\McpTools::class, static fn (Container $c) => new \App\Services\Mcp\McpTools($c, (string) $c->get(Config::class)->get('app.url', '')));
+    $c->set(\App\Services\Mcp\McpServer::class, static fn (Container $c) => new \App\Services\Mcp\McpServer($c->get(\App\Services\Mcp\McpTools::class)));
+
     // E1: pessoas, grupos, autenticação e e-mail
     $c->set(Secrets::class, static fn (Container $c) => new Secrets($c->get(Config::class)));
     $c->set(Mailer::class, static function (Container $c): Mailer {

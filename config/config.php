@@ -72,6 +72,8 @@ return [
     ],
     // Notificações no aparelho (Web Push). Gere com: php bin/vapid-keys.php. Vazio = desligado.
     'push' => ['public_key' => '', 'private_key' => '', 'subject' => '', 'openssl_conf' => ''],
+    // MCP (ChatGPT, Claude): validade dos tokens e origens de navegador extras aceitas em /mcp.
+    'mcp' => ['access_ttl' => 3600, 'refresh_ttl' => 90 * 86400, 'allowed_origins' => []],
     // E-mails de quem pode abrir /operacao (painel técnico, sem dados de presentes).
     'ops' => ['operators' => []],
     'prices' => [

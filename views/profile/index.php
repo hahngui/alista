@@ -24,6 +24,7 @@
   <?= UI::groupRow(['name' => 'Perfis que você organiza', 'meta' => 'Listas de quem não usa o app, como crianças', 'href' => '/meu-perfil/perfis']) ?>
   <?= UI::groupRow(['name' => 'Preços acompanhados', 'meta' => 'Aviso quando um preço cair', 'href' => '/precos']) ?>
   <?= UI::groupRow(['name' => 'Avisos', 'meta' => 'Escolha o que chega por e-mail e no celular', 'href' => '/avisos/preferencias?volta=/meu-perfil']) ?>
+  <?= UI::groupRow(['name' => 'ChatGPT e Claude', 'meta' => 'Use sua lista conversando com um assistente', 'href' => '/meu-perfil/assistentes']) ?>
 </section>
 
 <details class="al-more-details al-more-details--section" id="conta">

@@ -97,3 +97,14 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
 - **Avisos**: aprovação, recusa e pedidos de entrada também vão para a central (`NotificationService`, categoria `group`).
 - **Testes HTTP**: `Tests\Support\Browser` simula um navegador (sessão, CSRF, e-mails em memória, `login($email)`).
 - `app.key` (HMAC de códigos, IPs e tokens) é obrigatória em produção, fora do Git.
+
+## MCP e assistentes (ChatGPT, Claude)
+
+- Endpoint `POST /mcp` (Streamable HTTP, só respostas JSON, sem sessão). Fala 2026-07-28 (sem `initialize`, `_meta` por pedido,
+  `server/discover`, cabeçalhos `Mcp-Method`/`Mcp-Name` conferidos) e 2025-03-26 a 2025-11-25 (`initialize`, sem `Mcp-Session-Id`).
+- OAuth 2.1 próprio em `App\Services\Mcp\OAuthServer`: PKCE S256, `iss` na resposta (RFC 9207), clientes por CIMD (client_id URL)
+  ou registro dinâmico, tokens opacos só como hash, refresh com rotação. Metadados em `/.well-known/oauth-*`.
+- Ferramentas em `App\Services\Mcp\McpTools`: sempre pelos serviços, repositórios e projeções existentes. Lista do dono só por
+  `searchForOwner` + `WishProjection::forOwner`; nada de reserva sai para o titular, também pelo MCP (teste em `tests/Database/McpTest.php`).
+- `/mcp`, `/oauth/token|registrar|revogar` e `/.well-known/` não abrem sessão nem pedem CSRF (`App::SESSIONLESS_PREFIXES`).
+- A pessoa vê e desconecta assistentes em `/meu-perfil/assistentes`; "desconectar todos os aparelhos" também derruba assistentes.
