@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File C:\wamp64\www\alista\install\install.ps
 | Configuração | `C:\wamp64\data\alista\config.php` (só Administradores, SYSTEM e a conta do Apache leem). Pergunta Resend (chave, segredo do webhook, remetente), OpenAI, Anthropic e operadores do `/operacao`. Gera `app.key`, senha do banco, token do `/_diag` e chaves VAPID. Variável de sistema `ALISTA_CONFIG`. |
 | Banco | `alista` (utf8mb4) e usuário `alista` com acesso só a ele, em 127.0.0.1:3307. A senha do root é pedida e não é guardada. Aplica `bin/migrate.php`. |
 | VirtualHost | Arquivo próprio `C:\wamp64\data\alista\apache\alista.conf`, incluído por uma linha no fim do `httpd-vhosts.conf` (com cópia de segurança). `httpd -t` antes de reiniciar; se falhar, restaura. |
-| Certificado | win-acme (baixa para `C:\win-acme` se não houver), validação por arquivo, PEM em `C:\wamp64\data\alista\certs`, renovação automática que recarrega o Apache. |
+| Certificado | simple-acme do SABRE (`C:\simple-acme\wacs.exe`), validação por arquivo, PEM em `C:\wamp64\data\alista\certs`, renovação automática que recarrega o Apache. |
 | Worker | Tarefa "A Lista - worker" a cada 5 minutos, como SYSTEM, log em `logs\worker.log`. |
 | Conferência | Testa as chaves nas APIs, `/saude` e `/_diag`, e lista as pendências. |
 
@@ -30,11 +30,11 @@ O Apache é reiniciado só depois de perguntar, porque os outros sites do SABRE 
 | `-WampDir` | `C:\wamp64` | Raiz do WAMP. |
 | `-DataDir` | `C:\wamp64\data\alista` | Dados e configuração. |
 | `-DbPort` | `3307` | Porta do MariaDB. |
-| `-WacsPath` | detecta | Caminho do `wacs.exe`, se o win-acme já estiver em outro lugar. |
+| `-WacsPath` | detecta | Caminho do `wacs.exe`, se não estiver em `C:\simple-acme`. |
 | `-AcmeEmail` | pergunta | E-mail de avisos do Let's Encrypt. |
 | `-Reconfigure` | | Refaz as perguntas das chaves (Enter mantém a atual). |
 | `-SkipCertificate`, `-SkipTask` | | Pula o certificado ou a tarefa agendada. |
-| `-Yes` | | Não pergunta antes de reiniciar o Apache nem de baixar o win-acme. |
+| `-Yes` | | Não pergunta antes de reiniciar o Apache. |
 
 ## Depois de instalar
 

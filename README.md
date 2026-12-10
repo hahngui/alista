@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File C:\wamp64\www\alista\install\install.ps
 
 O instalador (`install/install.ps1`) confere WAMP/PHP/MariaDB/Apache, cria `C:/wamp64/data/alista`, pergunta as chaves
 (Resend, OpenAI, Anthropic, operadores) e gera o resto, cria banco e usuário, aplica as migrações, cria o VirtualHost,
-emite o certificado com win-acme, agenda o worker a cada 5 minutos e confere `/saude` e `/_diag`. Pode ser rodado de novo:
+emite o certificado com o simple-acme (`C:\simple-acme`), agenda o worker a cada 5 minutos e confere `/saude` e `/_diag`. Pode ser rodado de novo:
 só faz o que falta. `-Reconfigure` refaz as perguntas das chaves. Detalhes em [install/README.md](install/README.md).
 
 DocumentRoot em `C:/wamp64/www/alista/public`. Configuração real em `C:/wamp64/data/alista/config.php`,

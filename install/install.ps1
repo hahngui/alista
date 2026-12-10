@@ -10,7 +10,7 @@
          gerando sozinho app.key, senha do banco, token do diagnóstico e chaves VAPID;
       4. cria o banco e o usuário exclusivos no MariaDB e aplica as migrações;
       5. define ALISTA_CONFIG e cria o VirtualHost (arquivo próprio, incluído no httpd-vhosts.conf);
-      6. emite o certificado Let's Encrypt com win-acme (baixa o win-acme se não houver) e ativa o HTTPS;
+      6. emite o certificado Let's Encrypt com o simple-acme do SABRE (C:\simple-acme\wacs.exe) e ativa o HTTPS;
       7. agenda o worker a cada 5 minutos no Agendador de Tarefas;
       8. confere tudo no fim (/saude, /_diag, chaves das APIs).
 
@@ -377,7 +377,7 @@ Step "Certificado HTTPS ($Domain e www.$Domain)"
 if ($SkipCertificate) {
     Info 'Pulado (-SkipCertificate).'
 } elseif ($tlsReady) {
-    Ok "Certificado já existe em $CertDir; o win-acme renova sozinho."
+    Ok "Certificado já existe em $CertDir; o simple-acme renova sozinho."
 } elseif ($r -ne 'ok') {
     Warn 'Certificado não emitido porque o Apache não foi reiniciado.'
 } else {
@@ -397,29 +397,16 @@ if ($SkipCertificate) {
         } catch { Warn "Não consegui conferir o DNS: $($_.Exception.Message)" }
 
         if (-not $WacsPath) {
-            foreach ($c in @('C:\win-acme\wacs.exe', 'C:\Program Files\win-acme\wacs.exe', 'C:\tools\win-acme\wacs.exe', "$WampDir\win-acme\wacs.exe")) { if (Test-Path $c) { $WacsPath = $c; break } }
+            foreach ($c in @('C:\simple-acme\wacs.exe', 'C:\win-acme\wacs.exe', 'C:\Program Files\simple-acme\wacs.exe')) { if (Test-Path $c) { $WacsPath = $c; break } }
         }
         if (-not $WacsPath -or -not (Test-Path $WacsPath)) {
-            if (Confirm 'win-acme não encontrado. Baixar a versão mais recente do GitHub para C:\win-acme?') {
-                $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/win-acme/win-acme/releases/latest' -Headers @{ 'User-Agent' = 'alista-installer' }
-                $asset = $rel.assets | Where-Object { $_.name -match '\.x64\.trimmed\.zip$' } | Select-Object -First 1
-                if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -match '\.x64\.pluggable\.zip$' } | Select-Object -First 1 }
-                if (-not $asset) { Fail 'Não achei o pacote x64 do win-acme no GitHub. Baixe de https://www.win-acme.com e use -WacsPath.' }
-                $zip = Join-Path $env:TEMP $asset.name
-                Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -UseBasicParsing
-                Expand-Archive -Path $zip -DestinationPath 'C:\win-acme' -Force
-                $WacsPath = 'C:\win-acme\wacs.exe'
-                Ok "win-acme $($rel.tag_name) instalado em C:\win-acme"
-            }
-        }
-        if (-not $WacsPath -or -not (Test-Path $WacsPath)) {
-            Warn 'Sem win-acme, o certificado não foi emitido. Rode de novo com -WacsPath.'
+            Warn 'Não achei o wacs.exe (esperado em C:\simple-acme). O certificado não foi emitido; rode de novo com -WacsPath.'
         } else {
             if (-not $AcmeEmail) { $AcmeEmail = Ask "E-mail para avisos do Let's Encrypt (vencimento)" }
             # Recarrega o Apache depois de cada renovação.
             $reload = Join-Path $DataDir 'apache\recarregar-apache.ps1'
             Set-Content -Path $reload -Encoding ASCII -Value @"
-# Chamado pelo win-acme depois de emitir ou renovar o certificado de A Lista.
+# Chamado pelo simple-acme depois de emitir ou renovar o certificado de A Lista.
 & "$httpd" -t
 if (`$LASTEXITCODE -eq 0) { Restart-Service -Name '$($apacheSvc.Name)' -Force }
 "@
@@ -430,9 +417,9 @@ if (`$LASTEXITCODE -eq 0) { Restart-Service -Name '$($apacheSvc.Name)' -Force }
                 '--accepttos', '--emailaddress', $AcmeEmail)
             & $WacsPath @wargs
             if (-not ((Test-Path "$CertDir\alista-chain.pem") -and (Test-Path "$CertDir\alista-key.pem"))) {
-                Warn "O win-acme não gerou os arquivos em $CertDir. Veja a saída acima; o site segue só em HTTP."
+                Warn "O simple-acme não gerou os arquivos em $CertDir. Veja a saída acima; o site segue só em HTTP."
             } else {
-                Ok 'Certificado emitido; renovação automática agendada pelo win-acme'
+                Ok "Certificado emitido com $WacsPath; a renovação automática fica na tarefa do simple-acme"
                 $tlsReady = $true
                 Write-VhostConf $true
                 $r2 = Apply-Apache 'ativar o HTTPS'
