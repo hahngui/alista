@@ -70,6 +70,9 @@ return [
             'claude-opus-5-5' => [4.0, 20.0],
         ],
     ],
+    'prices' => [
+        'interval_hours'  => 24,            // PRD 14: uma consulta por dia por oferta; mínimo operacional 6 h
+    ],
     'limits' => [
         'max_quantity'    => 99,            // PRD 8.1, limite operacional
         'http_timeout'    => 6,             // busca de página (s), meta de 8 s no total

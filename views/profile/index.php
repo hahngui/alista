@@ -10,6 +10,8 @@
 
 <section class="al-section" aria-labelledby="conta">
   <h2 id="conta">Conta</h2>
+  <?= UI::groupRow(['name' => 'Preços acompanhados', 'meta' => 'Avisos de queda de preço, só para você', 'href' => '/precos']) ?>
+  <?= UI::groupRow(['name' => 'Datas e lembretes', 'meta' => 'Aniversários, ocasiões e horário dos avisos', 'href' => '/ocasioes']) ?>
   <?= UI::groupRow(['name' => 'Perguntas', 'meta' => 'Responda e veja respostas sem identificar ninguém', 'href' => '/perguntas']) ?>
   <?= UI::groupRow(['name' => 'Perfis que você organiza', 'meta' => 'Crie e gerencie perfis administrados', 'href' => '/meu-perfil/perfis']) ?>
   <?= UI::groupRow(['name' => 'E-mail de acesso', 'meta' => $email, 'href' => '/meu-perfil/email']) ?>

@@ -40,6 +40,8 @@ use App\Services\ReservationService;
 use App\Services\CollectiveService;
 use App\Services\ExchangeService;
 use App\Services\IdeaService;
+use App\Services\DiscoveryService;
+use App\Services\PriceService;
 use App\Services\OccasionService;
 use App\Services\QuestionService;
 use App\Services\WishService;
@@ -85,6 +87,13 @@ return static function (Container $c): void {
     $c->set(ExchangeService::class, static fn (Container $c) => new ExchangeService($c->get(Database::class), $c->get(GroupPolicy::class), $c->get(ProfilePolicy::class), $c->get(NotificationService::class)));
     $c->set(QuestionService::class, static fn (Container $c) => new QuestionService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
     $c->set(OccasionService::class, static fn (Container $c) => new OccasionService($c->get(Database::class), $c->get(GroupPolicy::class), $c->get(ProfilePolicy::class), $c->get(NotificationService::class)));
+    $c->set(PriceService::class, static fn (Container $c) => new PriceService(
+        $c->get(Database::class), $c->get(WishPolicy::class), $c->get(SafeHttpClient::class), new PageExtractor(), $c->get(NotificationService::class),
+        $c->get(Logger::class), (int) $c->get(Config::class)->get('prices.interval_hours', 24),
+    ));
+    $c->set(DiscoveryService::class, static fn (Container $c) => new DiscoveryService(
+        $c->get(Database::class), $c->get(WishPolicy::class), $c->get(AiGateway::class), $c->get(SafeHttpClient::class), new PageExtractor(), $c->get(UrlGuard::class),
+    ));
     $c->set(IdeaService::class, static fn (Container $c) => new IdeaService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
     $c->set(WishService::class, static fn (Container $c) => new WishService($c->get(Database::class), $c->get(WishPolicy::class), $c->get(UnitService::class), (int) $c->get(Config::class)->get('limits.max_quantity', 99)));
     $c->set(ImportService::class, static fn (Container $c) => new ImportService(

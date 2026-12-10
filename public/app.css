@@ -88,3 +88,4 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-answer { margin: var(--space-4) 0; padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--surface); }
 .al-disclosure--small { margin: var(--space-4) 0 0; }
 .al-disclosure--small > summary { font-weight: 500; font-size: var(--text-sm, 0.875rem); min-height: 36px; }
+.al-actions--wrap { flex-wrap: wrap; gap: var(--space-8); }

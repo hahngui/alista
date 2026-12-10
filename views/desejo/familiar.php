@@ -118,13 +118,17 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
             <small><?= $e(WishPresenter::offerLabel($o)) ?></small>
             <?php $obs = WishPresenter::observedLabel($o['observed_at']); if ($obs && $o['source'] !== 'manual'): ?><small><?= $e($obs) ?>. Pode ter mudado.</small><?php endif ?>
           </div>
-          <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow']]) ?>
+          <div class="al-row__actions">
+            <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow']]) ?>
+            <?= UI::button(['label' => 'Acompanhar preço', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'trending-down', 'href' => '/precos/novo?oferta=' . (int) $o['id']]) ?>
+          </div>
         </li>
         <?php endforeach ?>
       </ul>
       <p class="al-help">Abrir a loja não marca nada. Depois de comprar, volte aqui e toque em "Já comprei".</p>
     </section>
     <?php endif ?>
+    <?php $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; ?>
     <?php $askProfileId = (int) $recipient['id']; $askWishId = $id; $askName = $name; $askBack = '/desejos/' . $id; require __DIR__ . '/../perguntas/_perguntar.php'; ?>
   </div>
 </article>

@@ -85,12 +85,17 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
             <small><?= $e(WishPresenter::offerLabel($o)) ?></small>
             <?php $obs = WishPresenter::observedLabel($o['observed_at']); if ($obs && $o['source'] !== 'manual'): ?><small><?= $e($obs) ?></small><?php endif ?>
           </div>
-          <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow']]) ?>
+          <div class="al-row__actions">
+            <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow']]) ?>
+            <?= UI::button(['label' => 'Acompanhar preço', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'trending-down', 'href' => '/precos/novo?oferta=' . (int) $o['id']]) ?>
+          </div>
         </li>
         <?php endforeach ?>
       </ul>
     </section>
     <?php endif ?>
+
+    <?php if ($status === 'active'): $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; endif ?>
 
     <div class="al-actions">
       <?php if ($status === 'active'): ?>

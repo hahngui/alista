@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Controllers\AuthController;
 use App\Controllers\CollectiveController;
+use App\Controllers\DiscoveryController;
 use App\Controllers\ExchangeController;
 use App\Controllers\FamilyController;
 use App\Controllers\HealthController;
@@ -13,6 +14,7 @@ use App\Controllers\ImportController;
 use App\Controllers\MediaController;
 use App\Controllers\MyListController;
 use App\Controllers\OccasionController;
+use App\Controllers\PriceController;
 use App\Controllers\WishController;
 use App\Controllers\InviteController;
 use App\Controllers\ProfileController;
@@ -143,6 +145,18 @@ return static function (Router $r): void {
     $r->get('/ocasioes/{id:\d+}/editar', [OccasionController::class, 'editForm']);
     $r->post('/ocasioes/{id:\d+}/{acao:editar|cancelar}', [OccasionController::class, 'act']);
     $r->post('/reservas/{id:\d+}/ocasiao', [OccasionController::class, 'tagReservation']);
+
+    // Descoberta e preços (E5, PRD 6.2, 6.3 e 14)
+    $r->get('/minha-lista/inspiracao', [DiscoveryController::class, 'inspiration']);
+    $r->post('/minha-lista/inspiracao', [DiscoveryController::class, 'suggest']);
+    $r->post('/minha-lista/inspiracao/adicionar', [DiscoveryController::class, 'adopt']);
+    $r->post('/desejos/{id:\d+}/opcoes', [DiscoveryController::class, 'search']);
+    $r->get('/pesquisas/{id:\d+}', [DiscoveryController::class, 'show']);
+    $r->post('/pesquisas/{id:\d+}/adicionar', [DiscoveryController::class, 'addOption']);
+    $r->get('/precos', [PriceController::class, 'index']);
+    $r->get('/precos/novo', [PriceController::class, 'createForm']);
+    $r->post('/precos', [PriceController::class, 'create']);
+    $r->post('/precos/{id:\d+}/{acao:pausar|retomar|remover}', [PriceController::class, 'act']);
 
     // Perguntas anônimas e ideias privadas (E4, PRD 13)
     $r->get('/perguntas', [QuestionController::class, 'index']);

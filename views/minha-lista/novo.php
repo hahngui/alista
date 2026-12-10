@@ -48,6 +48,12 @@ echo $dropzone;
   </form>
 </section>
 
+<section class="al-section" id="inspiracao">
+  <h2>Sem ideias?</h2>
+  <p class="al-section__text">Responda algumas perguntas rápidas e receba sugestões para começar.</p>
+  <?= UI::button(['label' => 'Buscar inspiração', 'variant' => 'ghost', 'icon' => 'gift', 'href' => '/minha-lista/inspiracao']) ?>
+</section>
+
 <?php if (!$aiAvailable): ?>
 <?= UI::privacyNote(['text' => 'A leitura de imagens depende da ajuda automática, que está desligada agora. Links e digitação continuam funcionando.']) ?>
 <?php endif ?>
