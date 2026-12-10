@@ -335,7 +335,7 @@ function Apply-Apache([string]$what) {
     $t = & $httpd -t 2>&1
     $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0) { return "configuração inválida: $($t -join ' ')" }
-    if (-not (Confirm "Reiniciar o Apache agora para $what? Os outros sites ficam fora por alguns segundos.")) { return 'adiado' }
+    if (-not (Confirm "Reiniciar o Apache agora para ${what}? Os outros sites ficam fora por alguns segundos.")) { return 'adiado' }
     Restart-Service -Name $apacheSvc.Name -Force
     Start-Sleep -Seconds 3
     if ((Get-Service -Name $apacheSvc.Name).Status -ne 'Running') { return 'o Apache não voltou' }
@@ -344,7 +344,7 @@ function Apply-Apache([string]$what) {
 
 Step 'VirtualHost'
 $httpdText = Get-Content $httpdConf -Raw
-foreach ($mod in @('rewrite_module', 'headers_module')) {
+foreach ($mod in @('rewrite_module', 'headers_module', 'env_module')) {
     if ($httpdText -notmatch "(?m)^\s*LoadModule\s+$mod") { Fail "O módulo $mod do Apache está desligado em $httpdConf. Ative pelo menu do WAMP e rode de novo." }
 }
 $tlsReady = (Test-Path "$CertDir\alista-chain.pem") -and (Test-Path "$CertDir\alista-key.pem")
@@ -363,7 +363,10 @@ if ($vhostsText -notmatch [regex]::Escape($includeLine)) {
 
 $r = Apply-Apache 'ativar o site em HTTP'
 if ($r -ne 'ok' -and $r -ne 'adiado') {
-    if ($vhostsBackup) { Copy-Item $vhostsBackup $vhostsFile -Force; Info 'httpd-vhosts.conf restaurado.' }
+    # Tira a linha de inclusão de A Lista, para o Apache dos outros sites seguir válido.
+    $clean = (Get-Content $vhostsFile) | Where-Object { $_ -ne $includeLine -and $_ -ne '# A Lista' }
+    Set-Content -Path $vhostsFile -Value $clean -Encoding Default
+    Info 'Inclusão de A Lista retirada do httpd-vhosts.conf; os outros sites seguem como estavam.'
     Fail "Apache: $r"
 }
 if ($r -eq 'adiado') { Warn 'Apache não reiniciado; o site e o certificado ficam para a próxima execução.' }
