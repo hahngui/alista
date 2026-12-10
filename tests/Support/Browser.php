@@ -20,6 +20,8 @@ final class Browser
 {
     public App $app;
     public MemoryMailer $mail;
+    /** Configuração alternativa para as próximas requisições (por exemplo, operadores do painel). */
+    public ?\App\Core\Config $config = null;
     /** @var array<string,mixed> */
     private array $session = [];
 
@@ -31,7 +33,7 @@ final class Browser
 
     private function boot(Database $db): App
     {
-        $app = App::boot(DatabaseTestCase::testConfig());
+        $app = App::boot($this->config ?? DatabaseTestCase::testConfig());
         $app->c->instance(Database::class, $db);
         $app->c->instance(Mailer::class, $this->mail);
         return $app;

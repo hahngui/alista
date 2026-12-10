@@ -70,6 +70,8 @@ return [
             'claude-opus-5-5' => [4.0, 20.0],
         ],
     ],
+    // E-mails de quem pode abrir /operacao (painel técnico, sem dados de presentes).
+    'ops' => ['operators' => []],
     'prices' => [
         'interval_hours'  => 24,            // PRD 14: uma consulta por dia por oferta; mínimo operacional 6 h
     ],

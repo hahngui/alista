@@ -2,7 +2,9 @@
 <div class="al-auth">
 <?= UI::logo(['layout' => 'horizontal']) ?>
 <h1 class="al-auth__title">Entrar em A Lista</h1>
-<?php if (!empty($invite)): ?>
+<?php if (!empty($deleted)): ?>
+<?= UI::alert(['tone' => 'success', 'message' => 'Sua conta foi excluída. Obrigado por ter usado A Lista.']) ?>
+<?php elseif (!empty($invite)): ?>
 <?= UI::alert(['message' => 'Entre para pedir entrada no grupo ' . $invite . '. Um administrador aprova o pedido.']) ?>
 <?php elseif (!empty($lost)): ?>
 <?= UI::alert(['message' => 'Entre para continuar de onde você parou.']) ?>

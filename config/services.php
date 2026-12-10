@@ -42,7 +42,9 @@ use App\Services\ExchangeService;
 use App\Services\IdeaService;
 use App\Services\DiscoveryService;
 use App\Services\PriceService;
+use App\Services\AccountDataService;
 use App\Services\CommunicationService;
+use App\Services\OpsService;
 use App\Services\OccasionService;
 use App\Services\QuestionService;
 use App\Services\WishService;
@@ -95,6 +97,8 @@ return static function (Container $c): void {
     $c->set(DiscoveryService::class, static fn (Container $c) => new DiscoveryService(
         $c->get(Database::class), $c->get(WishPolicy::class), $c->get(AiGateway::class), $c->get(SafeHttpClient::class), new PageExtractor(), $c->get(UrlGuard::class),
     ));
+    $c->set(AccountDataService::class, static fn (Container $c) => new AccountDataService($c->get(Database::class), $c->get(NotificationService::class), $c->get(Audit::class)));
+    $c->set(OpsService::class, static fn (Container $c) => new OpsService($c->get(Database::class), $c->get(DiagnosticsService::class)));
     $c->set(CommunicationService::class, static fn (Container $c) => new CommunicationService(
         $c->get(Database::class), $c->get(EmailService::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(GroupPolicy::class), $c->get(Logger::class),
     ));

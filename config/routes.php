@@ -14,6 +14,7 @@ use App\Controllers\ImportController;
 use App\Controllers\MediaController;
 use App\Controllers\MyListController;
 use App\Controllers\NoticeController;
+use App\Controllers\OpsController;
 use App\Controllers\OccasionController;
 use App\Controllers\PriceController;
 use App\Controllers\WishController;
@@ -89,6 +90,11 @@ return static function (Router $r): void {
     $r->post('/meu-perfil/email/confirmar', [ProfileController::class, 'emailReauthSend']);
     $r->post('/meu-perfil/email/confirmar/codigo', [ProfileController::class, 'emailReauthVerify']);
     $r->post('/meu-perfil/email/cancelar', [ProfileController::class, 'cancelEmailChange']);
+    $r->get('/meu-perfil/exportar', [ProfileController::class, 'exportData']);
+    $r->get('/meu-perfil/excluir', [ProfileController::class, 'deleteForm']);
+    $r->post('/meu-perfil/excluir', [ProfileController::class, 'deleteAccount']);
+    $r->post('/meu-perfil/excluir/confirmar', [ProfileController::class, 'deleteReauthSend']);
+    $r->post('/meu-perfil/excluir/confirmar/codigo', [ProfileController::class, 'deleteReauthVerify']);
 
     // Minha lista e desejos (E2, PRD 5)
     $r->get('/minha-lista', [MyListController::class, 'index']);
@@ -182,4 +188,5 @@ return static function (Router $r): void {
     // Operação (PRD 18.4)
     $r->get('/saude', [HealthController::class, 'health']);
     $r->get('/_diag', [HealthController::class, 'diagnostics']);
+    $r->get('/operacao', [OpsController::class, 'index']);
 };

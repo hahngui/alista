@@ -21,6 +21,8 @@ return [
         'name'   => 'alista',   // o prefixo __Host- exige HTTPS
         'secure' => false,
     ],
+    // Quem pode abrir o painel /operacao:
+    // 'ops' => ['operators' => ['voce@exemplo.com']],
     // Produção:
     // 'paths' => [
     //     'data' => 'C:/wamp64/data/alista', 'logs' => 'C:/wamp64/data/alista/logs',

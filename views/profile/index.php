@@ -16,6 +16,8 @@
   <?= UI::groupRow(['name' => 'Perfis que você organiza', 'meta' => 'Crie e gerencie perfis administrados', 'href' => '/meu-perfil/perfis']) ?>
   <?= UI::groupRow(['name' => 'E-mail de acesso', 'meta' => $email, 'href' => '/meu-perfil/email']) ?>
   <?= UI::groupRow(['name' => 'Aparelhos conectados', 'meta' => 'Veja e desconecte sessões', 'href' => '/meu-perfil/sessoes']) ?>
+  <?= UI::groupRow(['name' => 'Baixar meus dados', 'meta' => 'Arquivo com seus perfis, desejos e preferências', 'href' => '/meu-perfil/exportar']) ?>
+  <?= UI::groupRow(['name' => 'Excluir conta', 'meta' => 'Veja o que acontece antes de confirmar', 'href' => '/meu-perfil/excluir']) ?>
   <form method="post" action="/sair" class="al-form">
     <?= Form::csrf($csrf) ?>
     <?= UI::button(['label' => 'Sair deste aparelho', 'type' => 'submit', 'variant' => 'secondary', 'icon' => 'log-out']) ?>

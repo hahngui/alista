@@ -1,0 +1,57 @@
+<h1 class="al-page-title">Operação</h1>
+<p class="al-section__text">Só números e estados técnicos. Presentes, reservas, pares e conversas não aparecem aqui.</p>
+
+<section class="al-section" aria-labelledby="saude">
+  <h2 id="saude">Saúde</h2>
+  <dl class="al-ops">
+    <?php foreach ($report['diagnostics']['checks'] as $name => $c): ?>
+      <div class="al-ops__row"><dt><?= $e($name) ?></dt><dd><span class=\"al-ops__state al-ops__state--<?= $c['ok'] ? 'ok' : 'warn' ?>\"><?= $c['ok'] ? 'ok' : 'atenção' ?></span> <?= $e($c['detail']) ?></dd></div>
+    <?php endforeach ?>
+  </dl>
+</section>
+
+<section class="al-section" aria-labelledby="worker">
+  <h2 id="worker">Tarefas periódicas</h2>
+  <p class="al-section__text"><?= $report['worker_age'] === null ? 'O worker ainda não rodou. Agende bin/worker.php a cada 5 minutos.' : 'Última execução há ' . (int) $report['worker_age'] . ' min.' ?></p>
+  <dl class="al-ops">
+    <?php foreach ($report['worker'] as $w): ?>
+      <div class="al-ops__row"><dt><?= $e($w['task']) ?></dt><dd><span class=\"al-ops__state al-ops__state--<?= $w['ok'] ? 'ok' : 'warn' ?>\"><?= $w['ok'] ? 'ok' : 'atenção' ?></span> <?= $e((string) $w['result']) ?></dd></div>
+    <?php endforeach ?>
+  </dl>
+</section>
+
+<section class="al-section" aria-labelledby="filas">
+  <h2 id="filas">Filas e pendências</h2>
+  <dl class="al-ops">
+    <?php foreach ($report['queues'] as $q): ?>
+      <div class="al-ops__row"><dt><?= $e($q['label']) ?></dt><dd><?= (int) $q['value'] ?></dd></div>
+    <?php endforeach ?>
+  </dl>
+</section>
+
+<section class="al-section" aria-labelledby="emails">
+  <h2 id="emails">E-mails nas últimas 24 h</h2>
+  <?php if ($report['emails'] === []): ?><p class="al-section__text">Nenhum e-mail.</p><?php else: ?>
+  <dl class="al-ops">
+    <?php foreach ($report['emails'] as $m): ?>
+      <div class="al-ops__row"><dt><?= $e($m['status']) ?></dt><dd><?= (int) $m['n'] ?></dd></div>
+    <?php endforeach ?>
+  </dl>
+  <?php endif ?>
+</section>
+
+<section class="al-section" aria-labelledby="provedores">
+  <h2 id="provedores">Provedores externos nas últimas 24 h</h2>
+  <?php if ($report['providers'] === []): ?><p class="al-section__text">Nenhuma chamada.</p><?php else: ?>
+  <div class="al-table-wrap">
+  <table class="al-table">
+    <thead><tr><th scope="col">Provedor</th><th scope="col">Operação</th><th scope="col">Chamadas</th><th scope="col">Falhas</th><th scope="col">Tempo médio</th><th scope="col">Tokens</th><th scope="col">Custo (US$)</th></tr></thead>
+    <tbody>
+    <?php foreach ($report['providers'] as $p): ?>
+      <tr><td><?= $e($p['provider']) ?></td><td><?= $e($p['operation']) ?></td><td><?= (int) $p['calls'] ?></td><td><?= (int) $p['errors'] ?></td><td><?= (int) $p['avg_ms'] ?> ms</td><td><?= (int) $p['tin'] + (int) $p['tout'] ?></td><td><?= number_format((int) $p['cost'] / 1_000_000, 4, ',', '.') ?></td></tr>
+    <?php endforeach ?>
+    </tbody>
+  </table>
+  </div>
+  <?php endif ?>
+</section>

@@ -8,6 +8,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Policies\ProfilePolicy;
+use App\Services\AccountDataService;
 use App\Services\AccountService;
 use App\Services\AuthCodeService;
 use App\Services\Email;
@@ -379,6 +380,81 @@ final class ProfileController extends Controller
         $s->forget('_email_change');
         $s->forget('_reauth');
         return Response::redirect('/meu-perfil/email');
+    }
+
+    /* ------------------------------------------------------------ exportação e exclusão (PRD 20.3, CA-60, CA-63) */
+
+    public function exportData(Request $request): Response
+    {
+        $account = $this->account($request);
+        $data = $this->c->get(AccountDataService::class)->export($account);
+        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return new Response($json, 200, [
+            'Content-Type' => 'application/json; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="a-lista-meus-dados-' . gmdate('Y-m-d') . '.json"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    public function deleteForm(Request $request): Response
+    {
+        $account = $this->account($request);
+        $step = 'reauth';
+        if ($this->auth()->recentlyReauthenticated()) {
+            $step = 'confirm';
+        } elseif (is_array($this->c->get(Session::class)->get('_reauth'))) {
+            $step = 'reauth_code';
+        }
+        return $this->page('profile/delete', 'meu-perfil', [
+            'title' => 'Excluir conta', 'step' => $step,
+            'blockers' => $this->c->get(AccountDataService::class)->blockers($account),
+        ]);
+    }
+
+    public function deleteReauthSend(Request $request): Response
+    {
+        $account = $this->account($request);
+        $r = $this->c->get(AuthCodeService::class)->request((string) $this->auth()->email(), $request->ip, 'reauth', $account);
+        if ($r['status'] !== 'sent') {
+            return $this->back('/meu-perfil/excluir', $this->sendError($r), 'error');
+        }
+        $this->c->get(Session::class)->set('_reauth', ['challenge_id' => $r['challenge_id']]);
+        return $this->back('/meu-perfil/excluir', 'Enviamos um código para o seu e-mail.');
+    }
+
+    public function deleteReauthVerify(Request $request): Response
+    {
+        $account = $this->account($request);
+        $s = $this->c->get(Session::class);
+        $re = $s->get('_reauth');
+        if (!is_array($re)) {
+            return Response::redirect('/meu-perfil/excluir');
+        }
+        $r = $this->c->get(AuthCodeService::class)->verify((int) $re['challenge_id'], (string) $request->input('code', ''), $request->ip, 'reauth');
+        if ($r['status'] !== 'ok' || $r['account_id'] !== $account) {
+            return $this->back('/meu-perfil/excluir', $this->verifyError($r), 'error');
+        }
+        $s->forget('_reauth');
+        $this->auth()->markReauthenticated();
+        return $this->back('/meu-perfil/excluir', 'Confirmado.');
+    }
+
+    public function deleteAccount(Request $request): Response
+    {
+        $account = $this->account($request);
+        if (!$this->auth()->recentlyReauthenticated()) {
+            return $this->back('/meu-perfil/excluir', 'Confirme que é você antes de excluir a conta.', 'error');
+        }
+        if (mb_strtolower(trim((string) $request->input('confirm', ''))) !== 'excluir') {
+            return $this->back('/meu-perfil/excluir', 'Digite EXCLUIR para confirmar.', 'error');
+        }
+        try {
+            $this->c->get(AccountDataService::class)->delete($account);
+        } catch (HttpException $e) {
+            return $this->back('/meu-perfil/excluir', $e->getMessage(), 'error');
+        }
+        $this->auth()->logout();
+        return Response::redirect('/entrar?conta=excluida');
     }
 
     /** Nome amigável do aparelho a partir do User-Agent (sem guardar nada além do texto truncado). */

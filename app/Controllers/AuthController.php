@@ -39,6 +39,7 @@ final class AuthController extends Controller
             'email' => $this->session()->get(self::LOGIN)['email'] ?? '',
             'invite' => $this->session()->get('_invite_name'),
             'lost' => isset($request->query['volta']),
+            'deleted' => ($request->query['conta'] ?? '') === 'excluida',
             'noindex' => true,
         ]);
     }
