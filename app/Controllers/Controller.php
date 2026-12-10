@@ -37,6 +37,7 @@ abstract class Controller
             'user' => $auth->displayName(),
             'actingAs' => $auth->actingAsName(),
             'flash' => $this->takeFlash(),
+            'unread' => ($id = $auth->accountId()) !== null ? $this->c->get(\App\Services\NotificationService::class)->unreadCount($id) : 0,
         ];
         return $this->view($template, $data, $status);
     }

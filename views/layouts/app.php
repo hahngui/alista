@@ -2,7 +2,7 @@
 /**
  * Layout das áreas autenticadas: cabeçalho, conteúdo e as cinco áreas do PRD 4.1.
  * Variáveis: $content, $title, $area (chave em App\Core\Nav), $user (nome de exibição),
- * $actingAs (nome do perfil em nome de quem a pessoa atua, PRD 4.1), $csrf.
+ * $actingAs (nome do perfil em nome de quem a pessoa atua, PRD 4.1), $unread (avisos não lidos), $csrf.
  */
 use ALista\UI;
 use App\Core\Nav;
@@ -23,7 +23,11 @@ use App\Core\Nav;
 <body class="al-root al-page">
 <a class="al-sr al-skip" href="#conteudo">Pular para o conteúdo</a>
 <div class="al-screen">
-<?= UI::appHeader(['user' => $user ?? null, 'end' => isset($user) ? UI::avatar(['name' => $user]) : '']) ?>
+<?php
+$bell = '<a class="al-iconbtn al-bell" href="/avisos" aria-label="' . $e(!empty($unread) ? 'Avisos, ' . $unread . ' não lidos' : 'Avisos') . '">' . UI::icon('bell')
+    . (!empty($unread) ? '<span class="al-bell__count" aria-hidden="true">' . ($unread > 9 ? '9+' : (int) $unread) . '</span>' : '') . '</a>';
+?>
+<?= UI::appHeader(['user' => $user ?? null, 'end' => isset($user) ? '<div class="al-header-end">' . $bell . '<a href="/meu-perfil" aria-label="Meu perfil">' . UI::avatar(['name' => $user, 'decorative' => true]) . '</a></div>' : '']) ?>
 <main id="conteudo" class="al-screen__content">
 <?php if (!empty($actingAs)): ?>
 <?= UI::actingAs(['name' => $actingAs, 'kind' => 'managed', 'switchHref' => '/meu-perfil/perfis', 'class' => 'al-acting-bar']) ?>

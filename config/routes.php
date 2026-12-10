@@ -13,6 +13,7 @@ use App\Controllers\QuestionController;
 use App\Controllers\ImportController;
 use App\Controllers\MediaController;
 use App\Controllers\MyListController;
+use App\Controllers\NoticeController;
 use App\Controllers\OccasionController;
 use App\Controllers\PriceController;
 use App\Controllers\WishController;
@@ -157,6 +158,16 @@ return static function (Router $r): void {
     $r->get('/precos/novo', [PriceController::class, 'createForm']);
     $r->post('/precos', [PriceController::class, 'create']);
     $r->post('/precos/{id:\d+}/{acao:pausar|retomar|remover}', [PriceController::class, 'act']);
+
+    // Central de avisos, preferências e webhooks (E6, PRD 15)
+    $r->get('/avisos', [NoticeController::class, 'index']);
+    $r->post('/avisos/lidos', [NoticeController::class, 'readAll']);
+    $r->get('/avisos/preferencias', [NoticeController::class, 'prefs']);
+    $r->post('/avisos/preferencias', [NoticeController::class, 'savePrefs']);
+    $r->get('/avisos/desligar/{token:[A-Za-z0-9_.-]+}', [NoticeController::class, 'unsubscribeForm']);
+    $r->post('/avisos/desligar/{token:[A-Za-z0-9_.-]+}', [NoticeController::class, 'unsubscribe']);
+    $r->get('/avisos/{id:\d+}', [NoticeController::class, 'open']);
+    $r->post('/webhooks/resend', [NoticeController::class, 'resendWebhook']);
 
     // Perguntas anônimas e ideias privadas (E4, PRD 13)
     $r->get('/perguntas', [QuestionController::class, 'index']);
