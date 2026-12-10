@@ -242,7 +242,7 @@ if ($probe -eq 'ok') {
     Ok "Usuário $DbUser já entra no banco $DbName"
 } else {
     Info "Vou criar o banco e o usuário. Preciso da senha do root do MariaDB (não é guardada)."
-    $rootPass = Ask 'Senha do root do MariaDB (Enter se for vazia)' -Secret
+    $rootPass = Ask 'Senha do root do MariaDB' -Secret
     $sql = @"
 CREATE DATABASE IF NOT EXISTS ``$DbName`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '$DbUser'@'localhost' IDENTIFIED BY '$dbPassword';
@@ -324,7 +324,8 @@ $common
 </VirtualHost>
 "@
     } else {
-        $text += "</VirtualHost>`r`n"
+        # O here-string termina sem quebra de linha: sem ela, </VirtualHost> grudaria na linha do CustomLog.
+        $text += "`r`n</VirtualHost>`r`n"
     }
     [IO.File]::WriteAllText($ApacheConf, $text, (New-Object System.Text.UTF8Encoding($false)))
 }
