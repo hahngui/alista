@@ -1,0 +1,42 @@
+name: Testes
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: alista_test
+          MARIADB_USER: alista
+          MARIADB_PASSWORD: alista
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, intl, sodium, curl
+          coverage: none
+      - name: Configuração de teste
+        run: |
+          cat > config/local.php <<'PHP'
+          <?php return [
+            'app' => ['env' => 'test'],
+            'db' => ['host' => '127.0.0.1', 'port' => 3306, 'database' => 'alista_test', 'username' => 'alista', 'password' => 'alista'],
+            'session' => ['name' => 'alista', 'secure' => false],
+            'testing' => ['db' => 'alista_test'],
+          ];
+          PHP
+      - name: Sintaxe
+        run: find app bin config database public tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Testes
+        env:
+          ALISTA_REQUIRE_DB: '1'
+        run: php bin/test.php

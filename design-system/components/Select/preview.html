@@ -1,0 +1,12 @@
+<!-- @dsCard group="Formulários" height=120 -->
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Select</title>
+<style>html,body{margin:0;background:var(--background);} body{padding:20px;}</style></head>
+<body>
+<div class="al-root">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:620px"><div class="al-field"><label class="al-label" for="opcao-1">Ocasião</label><select class="al-select" id="opcao-1" name="ocasiao"><option value="" selected disabled>Escolha</option><option value="aniversario">Aniversário</option><option value="natal">Natal</option><option value="casamento">Casamento</option><option value="outro">Outro</option></select></div><div class="al-field"><label class="al-label" for="opcao-2">Prioridade</label><select class="al-select" id="opcao-2" name="prioridade"><option value="alta">Quero muito</option><option value="media" selected>Gostaria</option><option value="baixa">Se sobrar</option></select></div></div>
+</div>
+<script>window.ALista && ALista.init(document);</script>
+</body>
+</html>

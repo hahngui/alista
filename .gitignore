@@ -1,0 +1,10 @@
+# Credenciais e configuração local: nunca no Git
+/config/local.php
+.env
+# Dados de execução (em produção ficam em C:/wamp64/data/alista)
+/storage/logs/*
+/storage/cache/*
+/storage/private/*
+!/storage/**/.gitkeep
+.DS_Store
+Thumbs.db

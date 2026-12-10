@@ -1,0 +1,151 @@
+/* A Lista — generated from tokens.json */
+:root, [data-theme="light"] {
+  --brand-coral: #e85e50; /* Expressão da marca: símbolo, grafismo do laço, ilustrações e realces. Nunca como fundo de texto branco (3,42:1) nem como texto sobre `background` (3,17:1); só marcas gráficas e texto ≥24px. */
+  --brand-plum: #572b49; /* Estrutura: títulos, logotipo, texto e borda do botão secundário, chips e abas selecionados, foco de teclado. 10,56:1 sobre `background`, 11,37:1 sobre `surface`. */
+  --brand-cream: #fff5eb; /* Creme da marca: fundo do quadro de produto (thumb) e faixas sólidas atrás da marca em fotos. */
+  --brand-blush: #f8d8d4; /* Rosa suave de apoio: avatar, número de passo, estado “Reservado por você”, faixa do grafismo, ícone de toast e marca negativa sobre ameixa. `brand-plum` sobre ele: 8,54:1. */
+  --brand-action: #b83b32; /* Coral de ação: fundo de CTA com texto `surface` (5,66:1). Único coral permitido atrás de texto. */
+  --brand-action-hover: #9f3129; /* Adição do DS (não está no kit): hover e pressão do botão primário. Texto `surface` sobre ele: 7,13:1. */
+  --background: #fff5eb; /* Fundo de página e de tela. Texto: `text` (14,50:1), `brand-plum` (10,56:1), `text-secondary` (5,51:1). */
+  --surface: #ffffff; /* Cartões, painéis, campos, diálogos, cabeçalho e navegação; também o texto sobre `brand-action`, `brand-plum`, `dark-surface` e os estados de feedback. */
+  --text: #29212a; /* Texto principal: corpo, nomes de desejos, valores de campo. Sobre `background`, `surface`, `brand-blush`, `state-neutral` e os fundos `*-soft`. */
+  --text-secondary: #6e6069; /* Texto auxiliar, ajuda de campo, navegação inativa e contorno de caixa de seleção e interruptor (5,93:1 sobre `surface`, 5,51:1 sobre `background`, 5,31:1 sobre `state-neutral`). */
+  --border: #e5dad9; /* Divisores e contorno de cartões e campos. Decorativo: 1,37:1 sobre `surface`, abaixo de 3:1 para contorno de controle — os campos dependem do rótulo permanente e do foco em `brand-plum`. */
+  --success: #276747; /* Sucesso: texto e ícone sobre `success-soft` (5,83:1) ou fundo com texto `surface` (6,74:1). Sempre com palavra ou ícone. */
+  --success-soft: #e7f1ea; /* Adição do DS: fundo do alerta de sucesso; texto `success` (5,83:1) ou `text`. */
+  --warning: #805619; /* Atenção: texto e ícone sobre `warning-soft` (5,59:1) ou fundo com texto `surface` (6,44:1). Sempre com palavra ou ícone. */
+  --warning-soft: #f8eedc; /* Adição do DS: fundo do alerta de atenção; texto `warning` (5,59:1) ou `text`. */
+  --error: #a92835; /* Erro de validação e falhas: borda de 2 px no campo, mensagem e ícone; sobre `error-soft` 5,81:1; com texto `surface` 6,90:1. Sempre com mensagem escrita. */
+  --error-soft: #fbe7e7; /* Adição do DS: fundo do alerta de erro; texto `error` (5,81:1) ou `text`. */
+  --state-neutral: #f7f1f0; /* Fundo do estado “Já foi escolhido”, do alerta informativo, de campos somente leitura e de hover de botões discretos; texto `brand-plum` (10,18:1). */
+  --dark-surface: #351b2d; /* Superfície escura: toast, peças de comunicação e áreas de marca negativa; texto `surface` (15,6:1) ou `brand-blush` (11,71:1). */
+  --overlay: rgba(41, 33, 42, 0.56); /* Adição do DS: véu atrás de diálogos (`::backdrop`). */
+}
+:root {
+  --space-4: 4px; /* Unidade da grade de 4 px; espaço entre ícone e texto curto. */
+  --space-8: 8px; /* Intervalo entre botões lado a lado, chips e toasts. */
+  --space-12: 12px; /* Intervalo mínimo entre cartões; padding do cartão de desejo; gap thumb–texto. */
+  --space-16: 16px; /* Intervalo confortável entre cartões e passos. */
+  --space-20: 20px; /* Margem lateral de telas móveis; padding de cabeçalho e conteúdo. */
+  --space-24: 24px; /* Padding de painéis, diálogos e passos; gap entre colunas. */
+  --space-32: 32px; /* Separação entre seções dentro de uma tela. */
+  --space-40: 40px; /* Respiro de blocos de destaque. */
+  --space-48: 48px; /* Separação entre grandes seções de página; gap do hero. */
+  --space-64: 64px; /* Respiro de hero e topo de landing. */
+  --radius-small: 8px; /* Peças internas pequenas: barras de carregamento, marcadores. */
+  --radius-control: 12px; /* Botões, campos, thumb, estados de reserva, alertas e toasts. */
+  --radius-card: 20px; /* Cartões, painéis, diálogos e passos. */
+  --radius-pill: 999px; /* Chips, botões de ícone e interruptor. */
+  --touch-target: 48px; /* Área de toque mínima de qualquer controle; botões têm altura mínima de 48 px. */
+  --control-height-lg: 52px; /* Altura de campos de texto e seleção (controles do kit ficam entre 48 e 56 px). */
+  --icon-size: 24px; /* Grade dos ícones de linha (traço 2 px). */
+  --thumb-size: 76px; /* Quadro de ilustração do produto no cartão de desejo e no estado vazio. */
+  --avatar-size: 44px; /* Avatar médio com inicial (cabeçalho e grupos). */
+  --logo-min-width: 138px; /* Largura mínima da marca horizontal em telas (35 mm no impresso). */
+  --symbol-min: 48px; /* Tamanho mínimo do símbolo normal; abaixo disso, use o símbolo micro (24–32 px). */
+  --focus-ring-width: 3px; /* Espessura do anel de foco em `brand-plum`, com afastamento de 3 px. */
+  --duration-fast: 150ms; /* Hover, pressão e troca de estado de controles. */
+  --duration-normal: 220ms; /* Entrada de toasts, interruptor e troca de estado de reserva. Desligue com prefers-reduced-motion. */
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: "Inter Display", Inter, system-ui, sans-serif;
+  --text-display: 700 48px/52px var(--font-display); /* Capa, hero de landing e peças de lançamento. Uma por tela. */
+  --text-h1: 700 36px/42px var(--font-display); /* Título de página. */
+  --text-h2: 700 28px/34px var(--font-display); /* Título de tela no app e de seção. */
+  --text-h3: 600 22px/28px var(--font-display); /* Título de cartão, diálogo, estado vazio e bloco. */
+  --text-body: 400 16px/24px var(--font-sans); /* Texto corrido e valores de campo. */
+  --text-body-strong: 600 16px/24px var(--font-sans); /* Nome do desejo, rótulo de campo, nome de grupo. */
+  --text-small: 400 14px/20px var(--font-sans); /* Texto auxiliar: ajuda de campo, descrição, notas de privacidade. Peso 400–500. */
+  --text-caption: 500 12px/16px var(--font-sans); /* Legenda, navegação inferior, metadados. */
+  --text-button: 600 16px/20px var(--font-sans); /* Texto de botões, chips e links de ação. */
+  --text-eyebrow: 700 12px/16px var(--font-sans); /* Sobretítulo em caixa alta acima de títulos e rótulos de seção. Sempre em `brand-plum`. */
+}
+.display {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variation-settings: 'opsz' 32;
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variation-settings: 'opsz' 32;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variation-settings: 'opsz' 32;
+}
+.h3 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'opsz' 32;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.button {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin-opsz-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin-ext-opsz-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}

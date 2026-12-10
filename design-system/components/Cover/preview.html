@@ -1,0 +1,69 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>A Lista</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--background); color:var(--brand-plum); font-family:var(--font-display); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .plum { fill:var(--brand-plum); }
+  .coral { fill:var(--brand-coral); }
+  .blush { fill:var(--brand-blush); }
+  .action { fill:var(--brand-action); }
+  .blk { rx:var(--radius-card); }
+  .tile { rx:var(--radius-control); }
+  .pill-b { fill:var(--brand-blush); rx:6px; }
+  .pill-c { fill:var(--brand-coral); rx:6px; }
+  .disc { fill:var(--brand-cream); }
+  .words { position:absolute; left:var(--space-32); bottom:var(--space-32); max-width:440px; }
+  .name { margin:0; font-size:100px; line-height:.92; font-weight:700; letter-spacing:-.035em; font-variation-settings:'opsz' 32; color:var(--brand-plum); }
+  .tag { margin:var(--space-12) 0 0 4px; font-family:var(--font-sans); font-size:14px; line-height:20px; color:var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      brand-plum 176×288 bled top and bottom (a estrutura, maior) · brand-coral 240×128 sangrando à direita (a expressão) · brand-blush 152×120 (apoio) · brand-action 72×120 uma vez (só CTA) — ≈38% de 960×288
+  arrangement uma laje alta em ameixa com satélites à direita: coral em cima, rosa e coral de ação embaixo, calhas de space-16
+  pattern     pílulas de ponta redonda, do "linhas contínuas, curvas e cantos arredondados" e do traço round-cap do laço: 18 pílulas 12 px de altura em passo space-24 sobre a ameixa (rosa) e 5 discos creme sobre o coral
+  scales      lados em múltiplos de space-8; calhas space-16; passo space-24/space-32; cantos radius-card e radius-control; pílula rx 6 (metade de space-12)
+-->
+<rect class="plum blk" x="24" y="-24" width="176" height="336" rx="20"/>
+<rect class="coral blk" x="216" y="24" width="288" height="128" rx="20"/>
+<rect class="blush blk" x="216" y="168" width="152" height="96" rx="20"/>
+<rect class="action tile" x="384" y="168" width="72" height="96" rx="12"/>
+<rect class="pill-b" x="48" y="32" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="96" y="32" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="144" y="32" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="72" y="72" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="120" y="72" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="48" y="112" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="96" y="112" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="144" y="112" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="72" y="152" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="120" y="152" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="48" y="192" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="96" y="192" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="144" y="192" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="72" y="232" width="32" height="12" rx="6"/>
+<rect class="pill-b" x="120" y="232" width="32" height="12" rx="6"/>
+<circle class="disc" cx="256" cy="88" r="12"/>
+<circle class="disc" cx="304" cy="88" r="12"/>
+<circle class="disc" cx="352" cy="88" r="12"/>
+<circle class="disc" cx="400" cy="88" r="12"/>
+<circle class="disc" cx="448" cy="88" r="12"/>
+</svg>
+</div>
+<div class="words">
+  <h1 class="name">A Lista</h1>
+  <p class="tag">Desejos compartilhados. Surpresas preservadas.</p>
+</div>
+</div>
+</body>
+</html>

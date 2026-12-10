@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Core;
+
+final class Request
+{
+    /** @var array<string,string> parâmetros de rota */
+    public array $params = [];
+
+    /**
+     * @param array<string,mixed> $query
+     * @param array<string,mixed> $body
+     * @param array<string,string> $headers chaves em minúsculas
+     * @param array<string,string> $cookies
+     */
+    public function __construct(
+        public readonly string $method,
+        public readonly string $path,
+        public readonly array $query = [],
+        public readonly array $body = [],
+        public readonly array $headers = [],
+        public readonly array $cookies = [],
+        public readonly string $ip = '0.0.0.0',
+        public readonly string $rawBody = '',
+    ) {
+    }
+
+    public static function fromGlobals(): self
+    {
+        $headers = [];
+        foreach ($_SERVER as $k => $v) {
+            if (str_starts_with($k, 'HTTP_')) {
+                $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = (string) $v;
+            }
+        }
+        if (isset($_SERVER['CONTENT_TYPE'])) {
+            $headers['content-type'] = (string) $_SERVER['CONTENT_TYPE'];
+        }
+        $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+        $raw = (string) file_get_contents('php://input');
+        $body = $_POST;
+        if ($body === [] && str_contains($headers['content-type'] ?? '', 'application/json') && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            $body = is_array($decoded) ? $decoded : [];
+        }
+        return new self(
+            strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')),
+            '/' . trim(rawurldecode($path), '/'),
+            $_GET,
+            $body,
+            $headers,
+            $_COOKIE,
+            (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'),
+            $raw,
+        );
+    }
+
+    public function input(string $key, mixed $default = null): mixed
+    {
+        return $this->body[$key] ?? $this->query[$key] ?? $default;
+    }
+
+    public function header(string $name): ?string
+    {
+        return $this->headers[strtolower($name)] ?? null;
+    }
+
+    public function param(string $name): ?string
+    {
+        return $this->params[$name] ?? null;
+    }
+
+    public function isMutation(): bool
+    {
+        return !in_array($this->method, ['GET', 'HEAD', 'OPTIONS'], true);
+    }
+
+    public function wantsJson(): bool
+    {
+        return str_contains($this->header('accept') ?? '', 'application/json')
+            || str_starts_with($this->path, '/api/');
+    }
+}

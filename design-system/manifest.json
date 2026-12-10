@@ -1,0 +1,1339 @@
+{
+  "manifestVersion": 3,
+  "name": "A Lista",
+  "namespace": "ALista",
+  "files": [
+    "assets/App e favicon/README.md",
+    "assets/Comunicacao/README.md",
+    "assets/Grafismo/README.md",
+    "assets/Manual/README.md",
+    "assets/Marca/README.md",
+    "assets/Simbolo/README.md",
+    "components/Alert/README.md",
+    "components/AppHeader/README.md",
+    "components/Avatar/README.md",
+    "components/BottomNav/README.md",
+    "components/Button/README.md",
+    "components/Checkbox/README.md",
+    "components/Chip/README.md",
+    "components/Dialog/README.md",
+    "components/EmptyState/README.md",
+    "components/FavoriteButton/README.md",
+    "components/GroupRow/README.md",
+    "components/Icon/README.md",
+    "components/IconButton/README.md",
+    "components/Landing/README.md",
+    "components/LandingHero/README.md",
+    "components/Link/README.md",
+    "components/Logo/README.md",
+    "components/NovoDesejo/README.md",
+    "components/PerspectiveSwitch/README.md",
+    "components/PrivacyNote/README.md",
+    "components/ReservationState/README.md",
+    "components/Select/README.md",
+    "components/ShareLink/README.md",
+    "components/Skeleton/README.md",
+    "components/StepCard/README.md",
+    "components/Switch/README.md",
+    "components/Tabs/README.md",
+    "components/TextArea/README.md",
+    "components/TextField/README.md",
+    "components/Toast/README.md",
+    "components/TresPerspectivas/README.md",
+    "components/WishCard/README.md",
+    "components/bundle.css",
+    "components/bundle.js",
+    "components/index.d.ts",
+    "fonts/inter-latin-ext-opsz-normal.woff2",
+    "fonts/inter-latin-opsz-normal.woff2",
+    "licenses/Inter-OFL.txt",
+    "licenses/Lucide-ISC.txt",
+    "php/README.md",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Alert",
+      "group": "Feedback",
+      "summary": "Aviso dentro da página, em quatro tons: informativo, sucesso, atenção e erro."
+    },
+    {
+      "name": "AppHeader",
+      "group": "Navegação",
+      "summary": "Cabeçalho do app: marca e avatar na raiz, ou voltar e título nas telas internas."
+    },
+    {
+      "name": "Avatar",
+      "group": "Pessoas",
+      "summary": "Avatar com inicial (ou foto autorizada) em três tamanhos."
+    },
+    {
+      "name": "BottomNav",
+      "group": "Navegação",
+      "summary": "Navegação inferior com Início, Desejos e Grupos."
+    },
+    {
+      "name": "Button",
+      "group": "Ações",
+      "summary": "Botão de ação: primário em coral de ação ou secundário com contorno ameixa."
+    },
+    {
+      "name": "Checkbox",
+      "group": "Formulários",
+      "summary": "Caixa de seleção para opções independentes, como “Já comprei”."
+    },
+    {
+      "name": "Chip",
+      "group": "Seleção",
+      "summary": "Chip de filtro ou categoria, alternável; em grupo com UI::chips()."
+    },
+    {
+      "name": "Dialog",
+      "group": "Feedback",
+      "summary": "Diálogo de confirmação sobre um véu, para decisões que mudam o que outras pessoas veem."
+    },
+    {
+      "name": "EmptyState",
+      "group": "Lista",
+      "summary": "Tela sem conteúdo: símbolo em coral, título, uma frase e a ação primária."
+    },
+    {
+      "name": "FavoriteButton",
+      "group": "Ações",
+      "summary": "Coração de favorito pessoal: contorno quando desligado, preenchido quando ligado."
+    },
+    {
+      "name": "GroupRow",
+      "group": "Pessoas",
+      "summary": "Linha de pessoa ou grupo com avatar, nome e contexto."
+    },
+    {
+      "name": "Icon",
+      "group": "Marca",
+      "summary": "Ícones de linha de 24 px com traço de 2 px e pontas redondas (Lucide 0.460.0), mais as ilustrações de produto do kit."
+    },
+    {
+      "name": "IconButton",
+      "group": "Ações",
+      "summary": "Botão só com ícone, para ações secundárias em barras e cartões."
+    },
+    {
+      "name": "Landing",
+      "group": "Telas",
+      "summary": "Landing page do A Lista recomposta com o sistema: marca, LandingHero e três StepCard, com os textos oficiais do kit.",
+      "page": true
+    },
+    {
+      "name": "LandingHero",
+      "group": "Comunicação",
+      "summary": "Abertura da landing page com sobretítulo, título grande, texto, CTA e o ícone do app sobre ameixa."
+    },
+    {
+      "name": "Link",
+      "group": "Ações",
+      "summary": "Link de ação curto em ameixa, com seta opcional, como o “Ver detalhes ›” do cartão."
+    },
+    {
+      "name": "Logo",
+      "group": "Marca",
+      "summary": "Marca do A Lista renderizada a partir dos SVG exatos do brand kit, em todas as assinaturas e versões de cor."
+    },
+    {
+      "name": "NovoDesejo",
+      "group": "Telas",
+      "summary": "Tela de cadastro de desejo montada só com componentes do sistema: TextField (com máscara de moeda e data), Select, Chip em grupo de escolha única, TextArea com…",
+      "page": true
+    },
+    {
+      "name": "PerspectiveSwitch",
+      "group": "Seleção",
+      "summary": "Grupo de botões para escolher uma entre poucas opções, como a perspectiva de uma lista."
+    },
+    {
+      "name": "PrivacyNote",
+      "group": "Privacidade",
+      "summary": "Nota curta com cadeado que lembra quem vê o quê."
+    },
+    {
+      "name": "ReservationState",
+      "group": "Privacidade",
+      "summary": "Selo que diz a quem presenteia se um desejo já foi escolhido."
+    },
+    {
+      "name": "Select",
+      "group": "Formulários",
+      "summary": "Lista de opções nativa, com o mesmo visual dos campos."
+    },
+    {
+      "name": "ShareLink",
+      "group": "Formulários",
+      "summary": "Link do convite com botão Copiar; ao copiar, um toast confirma."
+    },
+    {
+      "name": "Skeleton",
+      "group": "Feedback",
+      "summary": "Cartões de carregamento no formato do WishCard."
+    },
+    {
+      "name": "StepCard",
+      "group": "Comunicação",
+      "summary": "Cartão de passo para landing e onboarding."
+    },
+    {
+      "name": "Switch",
+      "group": "Formulários",
+      "summary": "Interruptor para preferências que valem na hora, sem botão de salvar."
+    },
+    {
+      "name": "Tabs",
+      "group": "Seleção",
+      "summary": "Abas para alternar seções da mesma tela, com navegação por setas."
+    },
+    {
+      "name": "TextArea",
+      "group": "Formulários",
+      "summary": "Campo de texto longo com contador de caracteres."
+    },
+    {
+      "name": "TextField",
+      "group": "Formulários",
+      "summary": "Campo de texto com rótulo permanente, ajuda, erro e máscaras brasileiras (moeda, data, hora, telefone, CEP, CPF/CNPJ, cartão)."
+    },
+    {
+      "name": "Toast",
+      "group": "Feedback",
+      "summary": "Aviso curto e temporário no rodapé da tela, em dark-surface."
+    },
+    {
+      "name": "TresPerspectivas",
+      "group": "Telas",
+      "summary": "Tela de referência com a mesma lista vista por três papéis: AppHeader, WishCard, ReservationState, PrivacyNote, Button e BottomNav, montados por UI::screen().",
+      "page": true
+    },
+    {
+      "name": "WishCard",
+      "group": "Lista",
+      "summary": "Cartão de um desejo; o rodapé muda conforme quem está vendo, e a regra de privacidade fica dentro do componente."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Marca",
+      "tile": "l",
+      "order": [
+        "logo_horizontal_cor.svg",
+        "logo_horizontal_cor.pdf",
+        "logo_horizontal_cor_460px.png",
+        "logo_horizontal_cor_920px.png",
+        "logo_horizontal_cor_1840px.png",
+        "logo_horizontal_negativa_cor.svg",
+        "logo_horizontal_negativa_cor.pdf",
+        "logo_horizontal_negativa_cor_460px.png",
+        "logo_horizontal_negativa_cor_920px.png",
+        "logo_horizontal_negativa_cor_1840px.png",
+        "logo_horizontal_negativa.svg",
+        "logo_horizontal_negativa.pdf",
+        "logo_horizontal_negativa_460px.png",
+        "logo_horizontal_negativa_920px.png",
+        "logo_horizontal_negativa_1840px.png",
+        "logo_horizontal_mono_ameixa.svg",
+        "logo_horizontal_mono_ameixa.pdf",
+        "logo_horizontal_mono_ameixa_460px.png",
+        "logo_horizontal_mono_ameixa_920px.png",
+        "logo_horizontal_mono_ameixa_1840px.png",
+        "logo_horizontal_mono_preto.svg",
+        "logo_horizontal_mono_preto.pdf",
+        "logo_horizontal_mono_preto_460px.png",
+        "logo_horizontal_mono_preto_920px.png",
+        "logo_horizontal_mono_preto_1840px.png",
+        "logo_vertical_cor.svg",
+        "logo_vertical_cor.pdf",
+        "logo_vertical_cor_510px.png",
+        "logo_vertical_cor_1020px.png",
+        "logo_com_descritor.svg",
+        "logo_com_descritor.pdf",
+        "logo_com_descritor_1120px.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Marca/logo_horizontal_cor.svg",
+          "id": "759c56222d4cc1f45d40ec031b304801"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_cor_460px.png",
+          "id": "47c58437f8e673ea07fdf415ae0cef5b"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_cor_920px.png",
+          "id": "e8726c02305dfd41c3e7510c9640a203"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_cor_1840px.png",
+          "id": "86677764d0f1e1fcbb42e0304caf3029"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_cor.svg",
+          "id": "b616c49d6f40b45336337aa110938ee1"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_cor_460px.png",
+          "id": "c17e193a6e664c8f2f057f3726b52d0a"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_cor_920px.png",
+          "id": "64308374c4be5fb2d08355f42bc84266"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_cor_1840px.png",
+          "id": "8bd2d2991f009774d5fe39d79da8d709"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa.svg",
+          "id": "7cb74ba02256c666d6da4c35ce82ebc8"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_460px.png",
+          "id": "013421f5deac6f79ed6051404c4dbc77"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_920px.png",
+          "id": "1966eb72fe4a0ebe268c119af50e5f84"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_1840px.png",
+          "id": "f5a4370a5e18d11c863bf63be9b36b37"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_ameixa.svg",
+          "id": "02a3bc5bf248055604395a42331ce21a"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_ameixa_460px.png",
+          "id": "86608b11213c7aee006f0a55639e4283"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_ameixa_920px.png",
+          "id": "c6ec57aa2602f869d999034b44213853"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_ameixa_1840px.png",
+          "id": "be44fa66eb09e09647bc4150cdb5119f"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_preto.svg",
+          "id": "d0a417a6b7f890a747d677fdb625aa4c"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_preto_460px.png",
+          "id": "052b574a8f45062a6322ed0b008d4e92"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_preto_920px.png",
+          "id": "5eb8fdf1bc7195178730576708bbca31"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_preto_1840px.png",
+          "id": "7573c20379dc568a3dd799e60009b531"
+        },
+        {
+          "path": "assets/Marca/logo_vertical_cor.svg",
+          "id": "9cfa715b5e0813586c4e1083deaa1687"
+        },
+        {
+          "path": "assets/Marca/logo_vertical_cor_510px.png",
+          "id": "119ffe089ce9e559cfff762e7fbaf389"
+        },
+        {
+          "path": "assets/Marca/logo_vertical_cor_1020px.png",
+          "id": "111b82c1a7dd0be7c7bcb63d6a1f0248"
+        },
+        {
+          "path": "assets/Marca/logo_com_descritor.svg",
+          "id": "79905c6e7124dde62458d39ba070c243"
+        },
+        {
+          "path": "assets/Marca/logo_com_descritor_1120px.png",
+          "id": "359f3d35f552ec25f3267fa6c6e43c48"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_cor.pdf",
+          "id": "0bc9ea94f03e9f28487202ef7f90aeba"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa_cor.pdf",
+          "id": "3eb6c44a60d0a0f300c7ec1222e4974c"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_negativa.pdf",
+          "id": "402b0cdd2165c7a07017617a0618bb85"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_ameixa.pdf",
+          "id": "d8b52bf1d367ae96b03b60517f9744f4"
+        },
+        {
+          "path": "assets/Marca/logo_horizontal_mono_preto.pdf",
+          "id": "a4bcb67402634463ac56c9bff50349bd"
+        },
+        {
+          "path": "assets/Marca/logo_vertical_cor.pdf",
+          "id": "4a9463b2da60c3afd6a29552a32d5be4"
+        },
+        {
+          "path": "assets/Marca/logo_com_descritor.pdf",
+          "id": "d72f62c19e89f82ee1eff5b0bc8e9e2b"
+        }
+      ]
+    },
+    {
+      "name": "Simbolo",
+      "order": [
+        "simbolo_cor.svg",
+        "simbolo_cor.pdf",
+        "simbolo_cor_128px.png",
+        "simbolo_cor_512px.png",
+        "simbolo_negativa_cor.svg",
+        "simbolo_negativa_cor.pdf",
+        "simbolo_negativa_cor_128px.png",
+        "simbolo_negativa_cor_512px.png",
+        "simbolo_negativa.svg",
+        "simbolo_negativa.pdf",
+        "simbolo_negativa_128px.png",
+        "simbolo_negativa_512px.png",
+        "simbolo_mono_ameixa.svg",
+        "simbolo_mono_ameixa.pdf",
+        "simbolo_mono_ameixa_128px.png",
+        "simbolo_mono_ameixa_512px.png",
+        "simbolo_mono_preto.svg",
+        "simbolo_mono_preto.pdf",
+        "simbolo_mono_preto_128px.png",
+        "simbolo_mono_preto_512px.png",
+        "simbolo_micro.svg",
+        "simbolo_micro_24px.png",
+        "simbolo_micro_32px.png",
+        "simbolo_micro_64px.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Simbolo/simbolo_cor.svg",
+          "id": "deaebe5a85aab1b3f0d31a3a84877710"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_cor_128px.png",
+          "id": "db1e29de994c73f309288fa488a0dc02"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_cor_512px.png",
+          "id": "c2875689debe8595d0d744e14b87f4f3"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa_cor.svg",
+          "id": "c25e6bb898dfd531a655b69c7bfb3d3d"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa_cor_128px.png",
+          "id": "0bd621e1b66edba8b8e142289374255c"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa_cor_512px.png",
+          "id": "e8f71dc75f1a1ccac320ca9ef049ed75"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa.svg",
+          "id": "f7158e11bdd9b4a5a3a69e8a12b27021"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa_128px.png",
+          "id": "78cbc2fc8d197e1a821f0b200bea4a6f"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa_512px.png",
+          "id": "f05b1344456e9a36adf31cc0c67e8ec6"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_ameixa.svg",
+          "id": "901acccc126182e969143d69f481ca6b"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_ameixa_128px.png",
+          "id": "f25f99a9e59d24457c0cb8325a01b40d"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_ameixa_512px.png",
+          "id": "dd928ec59e80ea15687d1e2b51c0c966"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_preto.svg",
+          "id": "ce5e0152c040b09ea94737a6181e3281"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_preto_128px.png",
+          "id": "68206a9d5b23f113fa133be8694f6160"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_preto_512px.png",
+          "id": "664d89097c63dc62f97472c25c8c4ae2"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_micro.svg",
+          "id": "f6dfb911281a40a758801d8ac3fc3070"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_micro_24px.png",
+          "id": "6fa3df6fd4cfdf027f1fdc0b55f7f952"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_micro_32px.png",
+          "id": "0c4289905b438110c836e887b7db5099"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_micro_64px.png",
+          "id": "57722cfec255b7ec4019d9bb732ac6ef"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_cor.pdf",
+          "id": "647926fa13f3d3e416ac3f95fab99d19"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa_cor.pdf",
+          "id": "6ce55e869dbceea4deeebbdbeb0e91ad"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_negativa.pdf",
+          "id": "f38a3cb4070e159190115cc6c2eb377a"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_ameixa.pdf",
+          "id": "aa9a58ec3a6cad44b1f783a9652faa3a"
+        },
+        {
+          "path": "assets/Simbolo/simbolo_mono_preto.pdf",
+          "id": "3ec010a6dec350c1569507171ada53d6"
+        }
+      ]
+    },
+    {
+      "name": "App e favicon",
+      "order": [
+        "app_quadrado.svg",
+        "app_quadrado_180px.png",
+        "app_quadrado_192px.png",
+        "app_quadrado_512px.png",
+        "app_quadrado_1024px.png",
+        "app_arredondado.svg",
+        "app_arredondado_180px.png",
+        "app_arredondado_192px.png",
+        "app_arredondado_512px.png",
+        "app_arredondado_1024px.png",
+        "app_circular.svg",
+        "app_circular_180px.png",
+        "app_circular_192px.png",
+        "app_circular_512px.png",
+        "app_circular_1024px.png",
+        "favicon.svg",
+        "favicon_16px.png",
+        "favicon_32px.png",
+        "favicon_48px.png"
+      ],
+      "files": [
+        {
+          "path": "assets/App e favicon/app_quadrado.svg",
+          "id": "e94dfaa5b98002b3338a915836e96a01"
+        },
+        {
+          "path": "assets/App e favicon/app_quadrado_180px.png",
+          "id": "d23f3e3a34e1e5eaa16709a7702ae43d"
+        },
+        {
+          "path": "assets/App e favicon/app_quadrado_192px.png",
+          "id": "4d568e315007e06391e59ef6edd81ff7"
+        },
+        {
+          "path": "assets/App e favicon/app_quadrado_512px.png",
+          "id": "106b331b854accfa107532d891f2b11e"
+        },
+        {
+          "path": "assets/App e favicon/app_quadrado_1024px.png",
+          "id": "7b630237216e0e594172c29dd932b429"
+        },
+        {
+          "path": "assets/App e favicon/app_arredondado.svg",
+          "id": "6b95c99e8c4dec5f453f82ebe56affe2"
+        },
+        {
+          "path": "assets/App e favicon/app_arredondado_180px.png",
+          "id": "8420ad8f67cee4b70b726b359e2ce357"
+        },
+        {
+          "path": "assets/App e favicon/app_arredondado_192px.png",
+          "id": "7c1095579b0d2e32f59d86660234237a"
+        },
+        {
+          "path": "assets/App e favicon/app_arredondado_512px.png",
+          "id": "adab592607e805866fb9f724e2853156"
+        },
+        {
+          "path": "assets/App e favicon/app_arredondado_1024px.png",
+          "id": "232b6ee490eafdca6494d431bbf94f5d"
+        },
+        {
+          "path": "assets/App e favicon/app_circular.svg",
+          "id": "cb3d38c1dccfc453a18d881f5170c6bc"
+        },
+        {
+          "path": "assets/App e favicon/app_circular_180px.png",
+          "id": "e13b76987f573ee9d9778eb427fe4e17"
+        },
+        {
+          "path": "assets/App e favicon/app_circular_192px.png",
+          "id": "a01210d2be4485c18a194be0bd878659"
+        },
+        {
+          "path": "assets/App e favicon/app_circular_512px.png",
+          "id": "b118862bc1f8aad39c3c7404226d6612"
+        },
+        {
+          "path": "assets/App e favicon/app_circular_1024px.png",
+          "id": "76f5e73ef70c52a5c6e0deb01d89d1c9"
+        },
+        {
+          "path": "assets/App e favicon/favicon.svg",
+          "id": "cc13535a0a00bff83db6de45768b824f"
+        },
+        {
+          "path": "assets/App e favicon/favicon_16px.png",
+          "id": "bcee05e97b1d80044e871f3a17eb5d7d"
+        },
+        {
+          "path": "assets/App e favicon/favicon_32px.png",
+          "id": "d04a1e083b35bfc7ed7b55737be6f320"
+        },
+        {
+          "path": "assets/App e favicon/favicon_48px.png",
+          "id": "1bb85a27a8930ef85b1681ea93841397"
+        }
+      ]
+    },
+    {
+      "name": "Grafismo",
+      "tile": "l",
+      "order": [
+        "grafismo_laco.svg",
+        "grafismo_laco_1200px.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Grafismo/grafismo_laco.svg",
+          "id": "23c5b380402031fee4ca7e825052974c"
+        },
+        {
+          "path": "assets/Grafismo/grafismo_laco_1200px.png",
+          "id": "befb5ac3393cd8af5af340565d009051"
+        }
+      ]
+    },
+    {
+      "name": "Comunicacao",
+      "tile": "l",
+      "order": [
+        "telas_referencia.svg",
+        "telas_referencia.png",
+        "convite_1200x630.svg",
+        "convite_1200x630.png",
+        "post_1080x1080.svg",
+        "post_1080x1080.png",
+        "story_1080x1920.svg",
+        "story_1080x1920.png",
+        "avatar_perfil.svg",
+        "avatar_perfil_512px.png",
+        "avatar_perfil_1080px.png"
+      ],
+      "files": [
+        {
+          "path": "assets/Comunicacao/telas_referencia.svg",
+          "id": "3f2d19e98d1491c0ae9307c25019ebdd"
+        },
+        {
+          "path": "assets/Comunicacao/telas_referencia.png",
+          "id": "95cef58b73fe68c933cb1ae7b9f6e0a4"
+        },
+        {
+          "path": "assets/Comunicacao/convite_1200x630.svg",
+          "id": "6255cd6b593d6696071065e75e6ad26f"
+        },
+        {
+          "path": "assets/Comunicacao/convite_1200x630.png",
+          "id": "6f17d047acaff776f1e37b9096f3969e"
+        },
+        {
+          "path": "assets/Comunicacao/post_1080x1080.svg",
+          "id": "a37a3a5f2304fd5a9347ed3aeb39a87e"
+        },
+        {
+          "path": "assets/Comunicacao/post_1080x1080.png",
+          "id": "08a363e4dda2846e47157e1b9e91c674"
+        },
+        {
+          "path": "assets/Comunicacao/story_1080x1920.svg",
+          "id": "8952db95aef2492c119c41d426af30f5"
+        },
+        {
+          "path": "assets/Comunicacao/story_1080x1920.png",
+          "id": "424ed38de77c57caf0204a7afe8b4c09"
+        },
+        {
+          "path": "assets/Comunicacao/avatar_perfil.svg",
+          "id": "f6f7b160e223c44db1b535d8ccd0735e"
+        },
+        {
+          "path": "assets/Comunicacao/avatar_perfil_512px.png",
+          "id": "f083ea4c8dcfa980df2f3b0d3c38cc93"
+        },
+        {
+          "path": "assets/Comunicacao/avatar_perfil_1080px.png",
+          "id": "3518181a91c6fd47ef781e35f8f66c43"
+        }
+      ]
+    },
+    {
+      "name": "Manual",
+      "order": [
+        "Manual_de_Marca.pdf",
+        "pagina_01.svg",
+        "pagina_02.svg",
+        "pagina_03.svg",
+        "pagina_04.svg",
+        "pagina_05.svg",
+        "pagina_06.svg",
+        "pagina_07.svg",
+        "pagina_08.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Manual/pagina_01.svg",
+          "id": "8004f551c06e8795f899912e78a48b48"
+        },
+        {
+          "path": "assets/Manual/pagina_02.svg",
+          "id": "c756e655ad4a76483737171ebc8a485d"
+        },
+        {
+          "path": "assets/Manual/pagina_03.svg",
+          "id": "b7d0dc457c89f6f1c7cdf76ceabcaa44"
+        },
+        {
+          "path": "assets/Manual/pagina_04.svg",
+          "id": "04a52a86e509b883721e6f53089d3f4e"
+        },
+        {
+          "path": "assets/Manual/pagina_05.svg",
+          "id": "84ce544e3e365c19eda95972e0e10c27"
+        },
+        {
+          "path": "assets/Manual/pagina_06.svg",
+          "id": "76825cc13c4395b9d0350e95c99f01c2"
+        },
+        {
+          "path": "assets/Manual/pagina_07.svg",
+          "id": "15c13ca317dafb60f22f24043fa84e6f"
+        },
+        {
+          "path": "assets/Manual/pagina_08.svg",
+          "id": "c056e38c60cbb77c4af3c1d51c333fcf"
+        },
+        {
+          "path": "assets/Manual/Manual_de_Marca.pdf",
+          "id": "f05e45dc9708c2d09a9d04d4d489748d"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/App e favicon/app_arredondado.svg": {
+        "store": "blob",
+        "id": "6b95c99e8c4dec5f453f82ebe56affe2",
+        "bytes": 545,
+        "type": "image/svg+xml"
+      },
+      "assets/App e favicon/app_arredondado_1024px.png": {
+        "store": "blob",
+        "id": "232b6ee490eafdca6494d431bbf94f5d",
+        "bytes": 44563,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_arredondado_180px.png": {
+        "store": "blob",
+        "id": "8420ad8f67cee4b70b726b359e2ce357",
+        "bytes": 6527,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_arredondado_192px.png": {
+        "store": "blob",
+        "id": "7c1095579b0d2e32f59d86660234237a",
+        "bytes": 6902,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_arredondado_512px.png": {
+        "store": "blob",
+        "id": "adab592607e805866fb9f724e2853156",
+        "bytes": 20504,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_circular.svg": {
+        "store": "blob",
+        "id": "cb3d38c1dccfc453a18d881f5170c6bc",
+        "bytes": 545,
+        "type": "image/svg+xml"
+      },
+      "assets/App e favicon/app_circular_1024px.png": {
+        "store": "blob",
+        "id": "76f5e73ef70c52a5c6e0deb01d89d1c9",
+        "bytes": 59419,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_circular_180px.png": {
+        "store": "blob",
+        "id": "e13b76987f573ee9d9778eb427fe4e17",
+        "bytes": 8887,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_circular_192px.png": {
+        "store": "blob",
+        "id": "a01210d2be4485c18a194be0bd878659",
+        "bytes": 9566,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_circular_512px.png": {
+        "store": "blob",
+        "id": "b118862bc1f8aad39c3c7404226d6612",
+        "bytes": 27727,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_quadrado.svg": {
+        "store": "blob",
+        "id": "e94dfaa5b98002b3338a915836e96a01",
+        "bytes": 544,
+        "type": "image/svg+xml"
+      },
+      "assets/App e favicon/app_quadrado_1024px.png": {
+        "store": "blob",
+        "id": "7b630237216e0e594172c29dd932b429",
+        "bytes": 33757,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_quadrado_180px.png": {
+        "store": "blob",
+        "id": "d23f3e3a34e1e5eaa16709a7702ae43d",
+        "bytes": 5025,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_quadrado_192px.png": {
+        "store": "blob",
+        "id": "4d568e315007e06391e59ef6edd81ff7",
+        "bytes": 5251,
+        "type": "image/png"
+      },
+      "assets/App e favicon/app_quadrado_512px.png": {
+        "store": "blob",
+        "id": "106b331b854accfa107532d891f2b11e",
+        "bytes": 15240,
+        "type": "image/png"
+      },
+      "assets/App e favicon/favicon.svg": {
+        "store": "blob",
+        "id": "cc13535a0a00bff83db6de45768b824f",
+        "bytes": 490,
+        "type": "image/svg+xml"
+      },
+      "assets/App e favicon/favicon_16px.png": {
+        "store": "blob",
+        "id": "bcee05e97b1d80044e871f3a17eb5d7d",
+        "bytes": 438,
+        "type": "image/png"
+      },
+      "assets/App e favicon/favicon_32px.png": {
+        "store": "blob",
+        "id": "d04a1e083b35bfc7ed7b55737be6f320",
+        "bytes": 892,
+        "type": "image/png"
+      },
+      "assets/App e favicon/favicon_48px.png": {
+        "store": "blob",
+        "id": "1bb85a27a8930ef85b1681ea93841397",
+        "bytes": 1364,
+        "type": "image/png"
+      },
+      "assets/Comunicacao/avatar_perfil.svg": {
+        "store": "blob",
+        "id": "f6f7b160e223c44db1b535d8ccd0735e",
+        "bytes": 544,
+        "type": "image/svg+xml"
+      },
+      "assets/Comunicacao/avatar_perfil_1080px.png": {
+        "store": "blob",
+        "id": "3518181a91c6fd47ef781e35f8f66c43",
+        "bytes": 35679,
+        "type": "image/png"
+      },
+      "assets/Comunicacao/avatar_perfil_512px.png": {
+        "store": "blob",
+        "id": "f083ea4c8dcfa980df2f3b0d3c38cc93",
+        "bytes": 15240,
+        "type": "image/png"
+      },
+      "assets/Comunicacao/convite_1200x630.png": {
+        "store": "blob",
+        "id": "6f17d047acaff776f1e37b9096f3969e",
+        "bytes": 59349,
+        "type": "image/png"
+      },
+      "assets/Comunicacao/convite_1200x630.svg": {
+        "store": "blob",
+        "id": "6255cd6b593d6696071065e75e6ad26f",
+        "bytes": 2923,
+        "type": "image/svg+xml"
+      },
+      "assets/Comunicacao/post_1080x1080.png": {
+        "store": "blob",
+        "id": "08a363e4dda2846e47157e1b9e91c674",
+        "bytes": 76697,
+        "type": "image/png"
+      },
+      "assets/Comunicacao/post_1080x1080.svg": {
+        "store": "blob",
+        "id": "a37a3a5f2304fd5a9347ed3aeb39a87e",
+        "bytes": 3204,
+        "type": "image/svg+xml"
+      },
+      "assets/Comunicacao/story_1080x1920.png": {
+        "store": "blob",
+        "id": "424ed38de77c57caf0204a7afe8b4c09",
+        "bytes": 104930,
+        "type": "image/png"
+      },
+      "assets/Comunicacao/story_1080x1920.svg": {
+        "store": "blob",
+        "id": "8952db95aef2492c119c41d426af30f5",
+        "bytes": 3179,
+        "type": "image/svg+xml"
+      },
+      "assets/Comunicacao/telas_referencia.png": {
+        "store": "blob",
+        "id": "95cef58b73fe68c933cb1ae7b9f6e0a4",
+        "bytes": 61548,
+        "type": "image/png"
+      },
+      "assets/Comunicacao/telas_referencia.svg": {
+        "store": "blob",
+        "id": "3f2d19e98d1491c0ae9307c25019ebdd",
+        "bytes": 20167,
+        "type": "image/svg+xml"
+      },
+      "assets/Grafismo/grafismo_laco.svg": {
+        "store": "blob",
+        "id": "23c5b380402031fee4ca7e825052974c",
+        "bytes": 388,
+        "type": "image/svg+xml"
+      },
+      "assets/Grafismo/grafismo_laco_1200px.png": {
+        "store": "blob",
+        "id": "befb5ac3393cd8af5af340565d009051",
+        "bytes": 42863,
+        "type": "image/png"
+      },
+      "assets/Manual/Manual_de_Marca.pdf": {
+        "store": "blob",
+        "id": "f05e45dc9708c2d09a9d04d4d489748d",
+        "bytes": 175117,
+        "type": "application/pdf"
+      },
+      "assets/Manual/pagina_01.svg": {
+        "store": "blob",
+        "id": "8004f551c06e8795f899912e78a48b48",
+        "bytes": 4216,
+        "type": "image/svg+xml"
+      },
+      "assets/Manual/pagina_02.svg": {
+        "store": "blob",
+        "id": "c756e655ad4a76483737171ebc8a485d",
+        "bytes": 11065,
+        "type": "image/svg+xml"
+      },
+      "assets/Manual/pagina_03.svg": {
+        "store": "blob",
+        "id": "b7d0dc457c89f6f1c7cdf76ceabcaa44",
+        "bytes": 11861,
+        "type": "image/svg+xml"
+      },
+      "assets/Manual/pagina_04.svg": {
+        "store": "blob",
+        "id": "04a52a86e509b883721e6f53089d3f4e",
+        "bytes": 6997,
+        "type": "image/svg+xml"
+      },
+      "assets/Manual/pagina_05.svg": {
+        "store": "blob",
+        "id": "84ce544e3e365c19eda95972e0e10c27",
+        "bytes": 7427,
+        "type": "image/svg+xml"
+      },
+      "assets/Manual/pagina_06.svg": {
+        "store": "blob",
+        "id": "76825cc13c4395b9d0350e95c99f01c2",
+        "bytes": 21500,
+        "type": "image/svg+xml"
+      },
+      "assets/Manual/pagina_07.svg": {
+        "store": "blob",
+        "id": "15c13ca317dafb60f22f24043fa84e6f",
+        "bytes": 5550,
+        "type": "image/svg+xml"
+      },
+      "assets/Manual/pagina_08.svg": {
+        "store": "blob",
+        "id": "c056e38c60cbb77c4af3c1d51c333fcf",
+        "bytes": 7627,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_com_descritor.pdf": {
+        "store": "blob",
+        "id": "d72f62c19e89f82ee1eff5b0bc8e9e2b",
+        "bytes": 6792,
+        "type": "application/pdf"
+      },
+      "assets/Marca/logo_com_descritor.svg": {
+        "store": "blob",
+        "id": "79905c6e7124dde62458d39ba070c243",
+        "bytes": 2081,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_com_descritor_1120px.png": {
+        "store": "blob",
+        "id": "359f3d35f552ec25f3267fa6c6e43c48",
+        "bytes": 31064,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_cor.pdf": {
+        "store": "blob",
+        "id": "0bc9ea94f03e9f28487202ef7f90aeba",
+        "bytes": 2149,
+        "type": "application/pdf"
+      },
+      "assets/Marca/logo_horizontal_cor.svg": {
+        "store": "blob",
+        "id": "759c56222d4cc1f45d40ec031b304801",
+        "bytes": 1934,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_horizontal_cor_1840px.png": {
+        "store": "blob",
+        "id": "86677764d0f1e1fcbb42e0304caf3029",
+        "bytes": 48008,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_cor_460px.png": {
+        "store": "blob",
+        "id": "47c58437f8e673ea07fdf415ae0cef5b",
+        "bytes": 10747,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_cor_920px.png": {
+        "store": "blob",
+        "id": "e8726c02305dfd41c3e7510c9640a203",
+        "bytes": 22465,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_mono_ameixa.pdf": {
+        "store": "blob",
+        "id": "d8b52bf1d367ae96b03b60517f9744f4",
+        "bytes": 2140,
+        "type": "application/pdf"
+      },
+      "assets/Marca/logo_horizontal_mono_ameixa.svg": {
+        "store": "blob",
+        "id": "02a3bc5bf248055604395a42331ce21a",
+        "bytes": 1934,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_horizontal_mono_ameixa_1840px.png": {
+        "store": "blob",
+        "id": "be44fa66eb09e09647bc4150cdb5119f",
+        "bytes": 47468,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_mono_ameixa_460px.png": {
+        "store": "blob",
+        "id": "86608b11213c7aee006f0a55639e4283",
+        "bytes": 10554,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_mono_ameixa_920px.png": {
+        "store": "blob",
+        "id": "c6ec57aa2602f869d999034b44213853",
+        "bytes": 22118,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_mono_preto.pdf": {
+        "store": "blob",
+        "id": "a4bcb67402634463ac56c9bff50349bd",
+        "bytes": 2133,
+        "type": "application/pdf"
+      },
+      "assets/Marca/logo_horizontal_mono_preto.svg": {
+        "store": "blob",
+        "id": "d0a417a6b7f890a747d677fdb625aa4c",
+        "bytes": 1934,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_horizontal_mono_preto_1840px.png": {
+        "store": "blob",
+        "id": "7573c20379dc568a3dd799e60009b531",
+        "bytes": 45325,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_mono_preto_460px.png": {
+        "store": "blob",
+        "id": "052b574a8f45062a6322ed0b008d4e92",
+        "bytes": 9904,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_mono_preto_920px.png": {
+        "store": "blob",
+        "id": "5eb8fdf1bc7195178730576708bbca31",
+        "bytes": 20884,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_negativa.pdf": {
+        "store": "blob",
+        "id": "402b0cdd2165c7a07017617a0618bb85",
+        "bytes": 2125,
+        "type": "application/pdf"
+      },
+      "assets/Marca/logo_horizontal_negativa.svg": {
+        "store": "blob",
+        "id": "7cb74ba02256c666d6da4c35ce82ebc8",
+        "bytes": 1934,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_horizontal_negativa_1840px.png": {
+        "store": "blob",
+        "id": "f5a4370a5e18d11c863bf63be9b36b37",
+        "bytes": 36603,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_negativa_460px.png": {
+        "store": "blob",
+        "id": "013421f5deac6f79ed6051404c4dbc77",
+        "bytes": 7502,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_negativa_920px.png": {
+        "store": "blob",
+        "id": "1966eb72fe4a0ebe268c119af50e5f84",
+        "bytes": 16578,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_negativa_cor.pdf": {
+        "store": "blob",
+        "id": "3eb6c44a60d0a0f300c7ec1222e4974c",
+        "bytes": 2139,
+        "type": "application/pdf"
+      },
+      "assets/Marca/logo_horizontal_negativa_cor.svg": {
+        "store": "blob",
+        "id": "b616c49d6f40b45336337aa110938ee1",
+        "bytes": 1934,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_horizontal_negativa_cor_1840px.png": {
+        "store": "blob",
+        "id": "8bd2d2991f009774d5fe39d79da8d709",
+        "bytes": 42308,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_negativa_cor_460px.png": {
+        "store": "blob",
+        "id": "c17e193a6e664c8f2f057f3726b52d0a",
+        "bytes": 9222,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_horizontal_negativa_cor_920px.png": {
+        "store": "blob",
+        "id": "64308374c4be5fb2d08355f42bc84266",
+        "bytes": 19318,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_vertical_cor.pdf": {
+        "store": "blob",
+        "id": "4a9463b2da60c3afd6a29552a32d5be4",
+        "bytes": 2178,
+        "type": "application/pdf"
+      },
+      "assets/Marca/logo_vertical_cor.svg": {
+        "store": "blob",
+        "id": "9cfa715b5e0813586c4e1083deaa1687",
+        "bytes": 1893,
+        "type": "image/svg+xml"
+      },
+      "assets/Marca/logo_vertical_cor_1020px.png": {
+        "store": "blob",
+        "id": "111b82c1a7dd0be7c7bcb63d6a1f0248",
+        "bytes": 43676,
+        "type": "image/png"
+      },
+      "assets/Marca/logo_vertical_cor_510px.png": {
+        "store": "blob",
+        "id": "119ffe089ce9e559cfff762e7fbaf389",
+        "bytes": 20131,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_cor.pdf": {
+        "store": "blob",
+        "id": "647926fa13f3d3e416ac3f95fab99d19",
+        "bytes": 1191,
+        "type": "application/pdf"
+      },
+      "assets/Simbolo/simbolo_cor.svg": {
+        "store": "blob",
+        "id": "deaebe5a85aab1b3f0d31a3a84877710",
+        "bytes": 424,
+        "type": "image/svg+xml"
+      },
+      "assets/Simbolo/simbolo_cor_128px.png": {
+        "store": "blob",
+        "id": "db1e29de994c73f309288fa488a0dc02",
+        "bytes": 4581,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_cor_512px.png": {
+        "store": "blob",
+        "id": "c2875689debe8595d0d744e14b87f4f3",
+        "bytes": 20683,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_micro.svg": {
+        "store": "blob",
+        "id": "f6dfb911281a40a758801d8ac3fc3070",
+        "bytes": 369,
+        "type": "image/svg+xml"
+      },
+      "assets/Simbolo/simbolo_micro_24px.png": {
+        "store": "blob",
+        "id": "6fa3df6fd4cfdf027f1fdc0b55f7f952",
+        "bytes": 720,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_micro_32px.png": {
+        "store": "blob",
+        "id": "0c4289905b438110c836e887b7db5099",
+        "bytes": 907,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_micro_64px.png": {
+        "store": "blob",
+        "id": "57722cfec255b7ec4019d9bb732ac6ef",
+        "bytes": 1798,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_mono_ameixa.pdf": {
+        "store": "blob",
+        "id": "aa9a58ec3a6cad44b1f783a9652faa3a",
+        "bytes": 1192,
+        "type": "application/pdf"
+      },
+      "assets/Simbolo/simbolo_mono_ameixa.svg": {
+        "store": "blob",
+        "id": "901acccc126182e969143d69f481ca6b",
+        "bytes": 424,
+        "type": "image/svg+xml"
+      },
+      "assets/Simbolo/simbolo_mono_ameixa_128px.png": {
+        "store": "blob",
+        "id": "f25f99a9e59d24457c0cb8325a01b40d",
+        "bytes": 4604,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_mono_ameixa_512px.png": {
+        "store": "blob",
+        "id": "dd928ec59e80ea15687d1e2b51c0c966",
+        "bytes": 20808,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_mono_preto.pdf": {
+        "store": "blob",
+        "id": "3ec010a6dec350c1569507171ada53d6",
+        "bytes": 1182,
+        "type": "application/pdf"
+      },
+      "assets/Simbolo/simbolo_mono_preto.svg": {
+        "store": "blob",
+        "id": "ce5e0152c040b09ea94737a6181e3281",
+        "bytes": 424,
+        "type": "image/svg+xml"
+      },
+      "assets/Simbolo/simbolo_mono_preto_128px.png": {
+        "store": "blob",
+        "id": "68206a9d5b23f113fa133be8694f6160",
+        "bytes": 4366,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_mono_preto_512px.png": {
+        "store": "blob",
+        "id": "664d89097c63dc62f97472c25c8c4ae2",
+        "bytes": 19808,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_negativa.pdf": {
+        "store": "blob",
+        "id": "f38a3cb4070e159190115cc6c2eb377a",
+        "bytes": 1176,
+        "type": "application/pdf"
+      },
+      "assets/Simbolo/simbolo_negativa.svg": {
+        "store": "blob",
+        "id": "f7158e11bdd9b4a5a3a69e8a12b27021",
+        "bytes": 424,
+        "type": "image/svg+xml"
+      },
+      "assets/Simbolo/simbolo_negativa_128px.png": {
+        "store": "blob",
+        "id": "78cbc2fc8d197e1a821f0b200bea4a6f",
+        "bytes": 3106,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_negativa_512px.png": {
+        "store": "blob",
+        "id": "f05b1344456e9a36adf31cc0c67e8ec6",
+        "bytes": 16210,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_negativa_cor.pdf": {
+        "store": "blob",
+        "id": "6ce55e869dbceea4deeebbdbeb0e91ad",
+        "bytes": 1191,
+        "type": "application/pdf"
+      },
+      "assets/Simbolo/simbolo_negativa_cor.svg": {
+        "store": "blob",
+        "id": "c25e6bb898dfd531a655b69c7bfb3d3d",
+        "bytes": 424,
+        "type": "image/svg+xml"
+      },
+      "assets/Simbolo/simbolo_negativa_cor_128px.png": {
+        "store": "blob",
+        "id": "0bd621e1b66edba8b8e142289374255c",
+        "bytes": 4501,
+        "type": "image/png"
+      },
+      "assets/Simbolo/simbolo_negativa_cor_512px.png": {
+        "store": "blob",
+        "id": "e8f71dc75f1a1ccac320ca9ef049ed75",
+        "bytes": 20427,
+        "type": "image/png"
+      }
+    },
+    "blobBytesUsed": 1554372
+  }
+}

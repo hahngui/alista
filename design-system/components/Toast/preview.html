@@ -1,0 +1,12 @@
+<!-- @dsCard group="Feedback" height=240 -->
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Toast</title>
+<style>html,body{margin:0;background:var(--background);} body{padding:20px;}</style></head>
+<body>
+<div class="al-root">
+<div class="al-root al-toasts al-toasts--inline" aria-live="polite"><div class="al-toast" role="status"><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span class="al-toast__text">Link copiado.</span><button class="al-iconbtn" type="button" aria-label="Fechar aviso" data-al-dismiss><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="al-toast" role="status"><span class="al-toast__text">Desejo removido.</span><a class="al-link" href="#">Desfazer</a><button class="al-iconbtn" type="button" aria-label="Fechar aviso" data-al-dismiss><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div><div style="margin-top:12px"><button class="al-btn al-btn--secondary" type="button" onclick="ALista.toast(&#039;Reservado. Só você sabe que vai dar esse presente.&#039;, {tone: &#039;success&#039;})"><span>Mostrar aviso</span></button></div>
+</div>
+<script>window.ALista && ALista.init(document);</script>
+</body>
+</html>

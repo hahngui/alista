@@ -1,0 +1,6 @@
+/* Ajustes da aplicação sobre o DS Afeto (public/alista). Só tokens, sem cores soltas. */
+.al-page { margin: 0; background: var(--background); min-height: 100vh; }
+.al-landing-wrap { max-width: 960px; margin: 0 auto; padding: 0 var(--space-20) var(--space-48); }
+.al-landing-wrap section { display: grid; gap: var(--space-16); margin-top: var(--space-32); }
+.al-skip:focus { position: fixed; top: var(--space-8); left: var(--space-8); width: auto; height: auto; clip: auto; padding: var(--space-12); background: var(--surface); z-index: 10; }
+.al-acting-as { margin: 0 0 var(--space-16); padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--brand-blush); color: var(--brand-plum); }
