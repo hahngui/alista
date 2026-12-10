@@ -248,12 +248,97 @@
     return r;
   }
 
+  /* ---------------------------------------------------------------- voltar (data-al-back), sem JS inline por causa da CSP */
+  function initBack(root) {
+    root.querySelectorAll('[data-al-back]').forEach(function (btn) {
+      if (btn.__alBack) return;
+      btn.__alBack = true;
+      btn.addEventListener('click', function (e) {
+        var fallback = btn.getAttribute('data-al-back');
+        if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
+        else if (fallback && fallback !== 'true' && fallback !== '') { e.preventDefault(); window.location.href = fallback; }
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------- quantidade (data-al-stepper) */
+  function initSteppers(root) {
+    root.querySelectorAll('[data-al-stepper]').forEach(function (box) {
+      if (box.__alStepper) return;
+      box.__alStepper = true;
+      var input = box.querySelector('input');
+      var minus = box.querySelector('[data-al-step="-1"]');
+      var plus = box.querySelector('[data-al-step="1"]');
+      function bounds() {
+        return { min: parseInt(input.min || '1', 10), max: parseInt(input.max || '99', 10) };
+      }
+      function sync() {
+        var b = bounds(), v = parseInt(input.value, 10);
+        if (minus) minus.disabled = input.disabled || !(v > b.min);
+        if (plus) plus.disabled = input.disabled || !(v < b.max);
+      }
+      box.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-al-step]');
+        if (!btn || btn.disabled) return;
+        var b = bounds(), v = parseInt(input.value, 10);
+        if (isNaN(v)) v = b.min;
+        input.value = Math.max(b.min, Math.min(b.max, v + parseInt(btn.getAttribute('data-al-step'), 10)));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        sync();
+      });
+      input.addEventListener('input', sync);
+      input.addEventListener('blur', function () {
+        var b = bounds(), v = parseInt(input.value, 10);
+        if (isNaN(v)) v = b.min;
+        input.value = Math.max(b.min, Math.min(b.max, v));
+        sync();
+      });
+      sync();
+    });
+  }
+
+  /* ---------------------------------------------------------------- importação (data-al-drop) */
+  function initDrop(root) {
+    root.querySelectorAll('[data-al-drop]').forEach(function (form) {
+      if (form.__alDrop) return;
+      form.__alDrop = true;
+      var zone = form.querySelector('.al-import__drop');
+      var file = form.querySelector('input[type="file"]');
+      var link = form.querySelector('input[type="url"]');
+      if (!zone || !file) return;
+      function show(name) {
+        zone.classList.toggle('has-file', !!name);
+        var s = zone.querySelector('span');
+        if (s && name) s.textContent = 'Imagem escolhida: ' + name;
+      }
+      file.addEventListener('change', function () { show(file.files[0] && file.files[0].name); });
+      ['dragenter', 'dragover'].forEach(function (ev) {
+        zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('is-over'); });
+      });
+      ['dragleave', 'drop'].forEach(function (ev) {
+        zone.addEventListener(ev, function () { zone.classList.remove('is-over'); });
+      });
+      zone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        var dt = e.dataTransfer;
+        if (dt.files && dt.files.length) {
+          try { file.files = dt.files; } catch (err) { /* navegador antigo: usa o seletor */ }
+          show(dt.files[0].name);
+        } else if (link) {
+          var text = dt.getData('text/uri-list') || dt.getData('text/plain');
+          if (text) { link.value = text.trim().split(/\s+/)[0]; link.focus(); }
+        }
+      });
+    });
+  }
+
   var ALista = {
     masks: masks,
     mask: function (type, value) { return masks[type] ? masks[type](value) : value; },
     init: function (root) {
       root = root || document;
-      initMasks(root); initToggles(root); initTabs(root); initDialogs(root); initMisc(root);
+      initMasks(root); initToggles(root); initTabs(root); initDialogs(root); initMisc(root); initSteppers(root); initDrop(root); initBack(root);
       return root;
     },
     /* ALista.toast('Desejo adicionado.', {tone: 'success'|'error'|'neutral', timeout: 4000}) */

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Formulários" height=160 -->
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>QuantityStepper</title>
+<style>html,body{margin:0;background:var(--background);} body{padding:20px;}</style></head>
+<body>
+<div class="al-root">
+<div style="max-width:390px"><div class="al-field"><label class="al-label" for="qtd-1">Quantidade</label><div class="al-stepper" data-al-stepper><button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="-1" aria-label="Diminuir" aria-controls="qtd-1"><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button><input class="al-input al-stepper__input" id="qtd-1" type="number" inputmode="numeric" name="quantidade" value="2" min="1" max="99" step="1" required aria-describedby="qtd-1-msg"><button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="1" aria-label="Aumentar" aria-controls="qtd-1"><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div><p class="al-help" id="qtd-1-msg">De 1 a 99 unidades.</p></div></div>
+</div>
+<script>window.ALista && ALista.init(document);</script>
+</body>
+</html>

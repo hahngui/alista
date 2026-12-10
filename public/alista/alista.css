@@ -113,12 +113,6 @@
 .al-tabs__panel { padding-top: var(--space-20); }
 .al-tabs__panel[hidden] { display: none; }
 
-/* Seletor de perspectiva */
-.al-segment { display: flex; flex-wrap: wrap; gap: var(--space-8); }
-.al-segment button { min-height: var(--touch-target); padding: 10px 18px; border-radius: var(--radius-control); border: 1px solid var(--border);
-  background: var(--surface); color: var(--brand-plum); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; }
-.al-segment button[aria-pressed="true"] { background: var(--brand-plum); border-color: var(--brand-plum); color: var(--surface); }
-
 /* Alerta */
 .al-alert { display: grid; grid-template-columns: 24px 1fr auto; gap: 4px 12px; align-items: start; padding: 14px 16px; border-radius: var(--radius-control);
   background: var(--state-neutral); color: var(--text); }
@@ -220,12 +214,14 @@
 .al-appbar__side--end { justify-content: flex-end; }
 
 /* Navegação inferior */
-.al-nav { display: flex; justify-content: space-around; padding: var(--space-8) var(--space-12); background: var(--surface); border-top: 1px solid var(--border); }
-.al-nav a { display: grid; justify-items: center; gap: 2px; min-width: 64px; min-height: var(--touch-target); padding: 4px 8px;
+/* Cinco áreas (PRD 4.1): itens dividem a largura; rótulo quebra em duas linhas se faltar espaço (320 px). */
+.al-nav { display: flex; justify-content: space-around; gap: 2px; padding: var(--space-8) var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border); }
+.al-nav a { flex: 1 1 0; min-width: 0; max-width: 96px; text-align: center; hyphens: manual; display: grid; justify-items: center; align-content: start; gap: 2px; min-height: var(--touch-target); padding: 4px 2px;
   font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-secondary); text-decoration: none; border-radius: var(--radius-control); }
 .al-nav a[aria-current="page"] { color: var(--brand-plum); font-weight: 700; }
 .al-nav .al-icon { width: 24px; height: 24px; }
 .al-nav a[aria-current="page"] .al-icon { stroke-width: 2.4; }
+@media (max-width: 359px) { .al-nav a { font-size: 11px; letter-spacing: -0.01em; } }
 
 /* Compartilhar */
 .al-share { display: flex; gap: var(--space-8); }
@@ -268,3 +264,120 @@
 @media (prefers-reduced-motion: reduce) {
   .al-root *, .al-toast, .al-skeleton { transition: none !important; animation: none !important; }
 }
+
+/* ===================================================== adições alinhadas ao PRD v2 */
+
+/* Painel genérico e utilidades */
+.al-panel { display: grid; gap: var(--space-12); padding: var(--space-20); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.al-row { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.al-row > .al-btn { flex: 1 1 140px; }
+.al-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: var(--radius-pill);
+  font-size: 12px; line-height: 16px; font-weight: 600; color: var(--brand-plum); background: var(--state-neutral); }
+.al-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.al-fieldset > legend { margin-bottom: var(--space-8); }
+
+/* Atuando como (perfil em uso) */
+.al-acting { display: flex; align-items: center; gap: 10px; padding: var(--space-8) var(--space-12); border-radius: var(--radius-control);
+  background: var(--surface); border: 1px solid var(--border); }
+.al-acting--managed { background: var(--brand-cream); border-color: var(--brand-blush); }
+.al-acting__text { flex: 1; min-width: 0; display: grid; }
+.al-acting__text strong { color: var(--brand-plum); font-weight: 700; line-height: 20px; }
+.al-acting__text small { font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.al-acting__switch { display: inline-flex; align-items: center; gap: 2px; min-height: var(--touch-target); padding: 0 var(--space-8);
+  font-weight: 600; font-size: 14px; color: var(--brand-plum); text-decoration: none; border-radius: var(--radius-control); }
+.al-acting__switch:hover { background: var(--state-neutral); }
+.al-acting__switch .al-icon { width: 18px; height: 18px; }
+
+/* Quantidade */
+.al-stepper { display: flex; align-items: center; gap: var(--space-8); }
+.al-stepper .al-iconbtn { flex: none; }
+.al-stepper .al-iconbtn:disabled { opacity: .45; cursor: not-allowed; }
+.al-stepper__input { width: 88px; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.al-stepper__input::-webkit-outer-spin-button, .al-stepper__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.al-card__qty { display: block; margin: 0 0 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--brand-plum); }
+
+/* Importação */
+.al-import { display: grid; gap: var(--space-16); }
+.al-import__drop { display: grid; justify-items: center; gap: var(--space-4); padding: var(--space-24) var(--space-16); text-align: center; cursor: pointer;
+  border: 2px dashed var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); transition: border-color var(--duration-fast), background var(--duration-fast); }
+.al-import__drop .al-icon { width: 28px; height: 28px; color: var(--brand-plum); }
+.al-import__drop strong { color: var(--brand-plum); }
+.al-import__drop small { font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.al-import__drop:hover, .al-import__drop.is-over { border-color: var(--brand-plum); background: var(--brand-cream); }
+.al-import__drop:focus-within { outline: var(--focus-ring-width) solid var(--brand-plum); outline-offset: 3px; }
+.al-import__drop.has-file { border-style: solid; border-color: var(--brand-plum); }
+.al-import__actions { display: grid; gap: var(--space-8); justify-items: center; }
+.al-import__actions--row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; margin-top: var(--space-8); }
+.al-import__status .al-spinner { margin-top: 2px; }
+.al-spinner { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--brand-plum); animation: al-spin 0.9s linear infinite; }
+@keyframes al-spin { to { transform: rotate(360deg); } }
+.al-option { cursor: pointer; }
+.al-option input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--brand-plum); }
+.al-option:has(input:checked) { border-color: var(--brand-plum); box-shadow: inset 0 0 0 1px var(--brand-plum); }
+.al-option:focus-within { outline: var(--focus-ring-width) solid var(--brand-plum); outline-offset: 3px; }
+.al-source { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-secondary); }
+.al-source .al-icon { width: 14px; height: 14px; }
+.al-source--check { color: var(--warning); }
+
+/* Rascunho salvo */
+.al-save { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.al-save .al-icon { width: 16px; height: 16px; }
+.al-save--saved .al-icon { color: var(--success); }
+.al-save--offline, .al-save--offline .al-icon { color: var(--warning); }
+.al-save--error, .al-save--error .al-icon { color: var(--error); }
+
+/* Progresso */
+.al-progress { display: grid; gap: 6px; }
+.al-progress__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-8); font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.al-progress__head span:last-child { white-space: nowrap; font-weight: 600; color: var(--brand-plum); font-variant-numeric: tabular-nums; }
+.al-progress__track { height: 8px; border-radius: var(--radius-pill); background: var(--state-neutral); overflow: hidden; }
+.al-progress__track span { display: block; height: 100%; border-radius: inherit; background: var(--brand-plum); transition: width var(--duration-normal); }
+
+/* Coletivo e amigo-secreto */
+.al-collective__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.al-collective__head .al-icon { width: 20px; height: 20px; color: var(--brand-plum); }
+.al-collective__title { font-family: var(--font-display); font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--brand-plum); }
+.al-collective__meta { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.al-collective__meta .al-icon { width: 16px; height: 16px; }
+.al-reveal { border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--brand-cream); }
+.al-reveal summary { display: flex; align-items: center; gap: var(--space-8); min-height: var(--touch-target); padding: 0 var(--space-16);
+  cursor: pointer; font-weight: 600; color: var(--brand-plum); list-style: none; border-radius: var(--radius-control); }
+.al-reveal summary::-webkit-details-marker { display: none; }
+.al-reveal summary .al-icon { width: 20px; height: 20px; }
+.al-reveal[open] summary { border-bottom: 1px solid var(--border); border-radius: var(--radius-control) var(--radius-control) 0 0; }
+.al-reveal__body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); padding: var(--space-16); }
+.al-reveal__body strong { flex: 1; font-size: 18px; color: var(--brand-plum); }
+
+/* Central de avisos */
+.al-notices { display: grid; margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
+.al-notices > li + li { border-top: 1px solid var(--border); }
+.al-notice { position: relative; display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-16); color: inherit; text-decoration: none; }
+a.al-notice:hover { background: var(--state-neutral); }
+.al-notice__icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--state-neutral); color: var(--brand-plum); }
+.al-notice__icon .al-icon { width: 20px; height: 20px; }
+.al-notice--unread .al-notice__icon { background: var(--brand-blush); }
+.al-notice__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.al-notice__text strong { font-weight: 600; color: var(--text); }
+.al-notice--unread .al-notice__text strong { font-weight: 700; color: var(--brand-plum); }
+.al-notice__text span { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.al-notice__text small { font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.al-notice__dot { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--brand-action); }
+
+/* Histórico de preço */
+.al-price { display: grid; gap: var(--space-12); padding: var(--space-20); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.al-price__now { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-8) var(--space-12); }
+.al-price__value { font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; color: var(--brand-plum); font-variant-numeric: tabular-nums; }
+.al-price__delta { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.al-price__delta .al-icon { width: 18px; height: 18px; }
+.al-price__delta--down { color: var(--success); }
+.al-price__meta { margin: 0; font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.al-price__chart { width: 100%; height: 64px; }
+.al-price__chart polyline { fill: none; stroke: var(--brand-plum); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.al-price__table summary { min-height: var(--touch-target); display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--brand-plum); }
+.al-price__table table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.al-price__table th, .al-price__table td { padding: 8px 0; text-align: left; border-top: 1px solid var(--border); }
+.al-price__table td { text-align: right; }
+.al-price__table th[scope="row"] { font-weight: 500; color: var(--text-secondary); }
+.al-price__fail { color: var(--warning); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) { .al-spinner { animation-duration: 3s; } .al-progress__track span { transition: none; } }

@@ -19,7 +19,9 @@ Selo que diz a quem presenteia se um desejo já foi escolhido.
 
 | prop | type | note |
 | --- | --- | --- |
-| `state` * | `'chosen' \| 'mine'` | chosen = "Já foi escolhido" (familiar); mine = "Reservado por você". Nunca para o dono da lista. |
+| `state` * | `'chosen' \| 'mine'` | chosen = "Já foi escolhido" (familiar); mine = compromisso de quem vê. Nunca para o dono da lista. |
+| `stage` | `'reserved' \| 'bought' \| 'delivered'` | Só com mine. Para os outros, todas as etapas são "Já foi escolhido". |
+| `units` | `number` | Só com mine: acima de 1 aparece "· N unidades". |
 | `icon` | `boolean` |  |
 
 ## More

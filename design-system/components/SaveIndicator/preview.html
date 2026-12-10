@@ -1,0 +1,12 @@
+<!-- @dsCard group="Feedback" height=150 -->
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>SaveIndicator</title>
+<style>html,body{margin:0;background:var(--background);} body{padding:20px;}</style></head>
+<body>
+<div class="al-root">
+<div style="display:grid;gap:8px"><p class="al-save al-save--saving" role="status" aria-live="polite" data-al-save><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Salvando…</span></p><p class="al-save al-save--saved" role="status" aria-live="polite" data-al-save><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Rascunho salvo</span></p><p class="al-save al-save--offline" role="status" aria-live="polite" data-al-save><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg><span>Sem conexão. Ainda não foi salvo.</span></p><p class="al-save al-save--error" role="status" aria-live="polite" data-al-save><svg class="al-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span>Não foi possível salvar. Tente de novo.</span></p></div>
+</div>
+<script>window.ALista && ALista.init(document);</script>
+</body>
+</html>

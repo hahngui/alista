@@ -10,6 +10,8 @@ type IconName =
   | 'pencil' | 'trash-2' | 'bell' | 'user' | 'copy' | 'calendar' | 'settings' | 'log-out'
   | 'external-link' | 'info' | 'circle-check' | 'triangle-alert' | 'circle-alert' | 'mail'
   | 'message-circle' | 'ellipsis' | 'list' | 'image' | 'shopping-bag' | 'arrow-left' | 'filter'
+  | 'minus' | 'upload' | 'trending-down' | 'trending-up' | 'shuffle' | 'refresh-cw' | 'clock'
+  | 'cloud-off' | 'users-round' | 'message-circle-question' | 'package-check'
   | 'produto-fone' | 'produto-livro' | 'produto-caneca' | 'produto-presente';
 
 /** Atributos HTML extras repassados ao elemento principal. */
@@ -209,14 +211,6 @@ export interface TabsProps {
   id?: string;
 }
 
-export interface PerspectiveSwitchProps {
-  /** [valor => rótulo] ou lista de rótulos. */
-  options: Record<string, string> | string[];
-  value?: string;
-  /** Padrão "Perspectiva". */
-  label?: string;
-}
-
 export interface AlertProps {
   message: string;
   title?: string;
@@ -262,8 +256,12 @@ export interface SkeletonProps {
 }
 
 export interface ReservationStateProps {
-  /** chosen = "Já foi escolhido" (familiar); mine = "Reservado por você". Nunca para o dono da lista. */
+  /** chosen = "Já foi escolhido" (familiar); mine = compromisso de quem vê. Nunca para o dono da lista. */
   state: 'chosen' | 'mine';
+  /** Só com mine. reserved (padrão) | bought | delivered. Para os outros, todas as etapas são "Já foi escolhido". */
+  stage?: 'reserved' | 'bought' | 'delivered';
+  /** Só com mine: unidades que são suas; acima de 1 aparece "· N unidades". */
+  units?: number;
   icon?: boolean;
 }
 
@@ -285,6 +283,15 @@ export interface WishCardProps {
   state?: 'free' | 'chosen' | 'mine';
   /** Mostra o coração de favorito pessoal. */
   favorite?: boolean;
+  /** Unidades pedidas (1 a 99). owner vê "N pedidas"; giver só vê disponibilidade quando > 1. */
+  requested?: number;
+  /** Só owner: unidades que ele registrou como recebidas. */
+  received?: number;
+  /** Só giver com state free: unidades ainda livres ("Restam N unidades"). Vem do servidor. */
+  available?: number;
+  /** Só giver com state mine: etapa e unidades do próprio compromisso. */
+  stage?: 'reserved' | 'bought' | 'delivered';
+  units?: number;
   /** id + reserveName: o botão "Vou dar esse!" vira submit com name=reserveName e value=id. */
   id?: string;
   reserveName?: string;
@@ -332,7 +339,9 @@ export interface AppHeaderProps {
 }
 
 export interface BottomNavProps {
-  /** Padrão: Início, Desejos, Grupos. */
+  /** URLs das cinco áreas do PRD: Início, Família, Minha lista, Vou presentear, Meu perfil. */
+  hrefs?: Partial<Record<'Início' | 'Família' | 'Minha lista' | 'Vou presentear' | 'Meu perfil', string>>;
+  /** Substitui as cinco áreas. Evite: a navegação principal do app é fixa (PRD 4.1). */
   items?: { label: string; icon: IconName; href?: string; current?: boolean }[];
   /** Rótulo do item atual. */
   current?: string;
@@ -355,9 +364,168 @@ export interface LandingHeroProps {
   imageAlt?: string;
 }
 
+export interface ActingAsProps {
+  /** Nome do perfil em uso. */
+  name: string;
+  /** personal (padrão) | managed (perfil administrado). */
+  kind?: 'personal' | 'managed';
+  /** Só managed: quem administra ("você", "Ana"). */
+  responsible?: string;
+  image?: string;
+  /** Página de troca de perfil. Sem ela, a faixa é só informativa. */
+  switchHref?: string;
+  switchLabel?: string;
+  /** Padrão "Atuando como". */
+  eyebrow?: string;
+  attrs?: Attrs;
+}
+
+export interface QuantityStepperProps {
+  name?: string;
+  /** Padrão "Quantidade". */
+  label?: string;
+  value?: number;
+  /** Padrão 1. */
+  min?: number;
+  /** Padrão 99 (limite operacional do PRD 8.1). */
+  max?: number;
+  help?: string;
+  error?: string;
+  disabled?: boolean;
+  id?: string;
+  attrs?: Attrs;
+}
+
+export interface ImportDropzoneProps {
+  /** URL do POST multipart. */
+  action?: string;
+  /** Campos ocultos (CSRF, perfil). HTML pronto. */
+  hidden?: string;
+  linkName?: string;
+  linkLabel?: string;
+  fileName?: string;
+  help?: string;
+  error?: string;
+  submitLabel?: string;
+  /** Link para cadastrar à mão ("Prefiro digitar"). */
+  manualHref?: string;
+  id?: string;
+}
+
+export interface ImportStatusProps {
+  state: 'processing' | 'partial' | 'multiple' | 'blocked' | 'failed' | 'done';
+  title?: string;
+  message?: string;
+  retryHref?: string;
+  manualHref?: string;
+}
+
+export interface ImportCandidatesProps {
+  items: { value?: string; title: string; meta?: string; image?: string; thumb?: IconName; checked?: boolean }[];
+  name?: string;
+  /** Padrão "Qual destes?". */
+  label?: string;
+}
+
+export interface FieldSourceProps {
+  /** imported = veio da loja; suggested = sugestão da IA; check = precisa conferir. */
+  source?: 'imported' | 'suggested' | 'check';
+  label?: string;
+}
+
+export interface SaveIndicatorProps {
+  state?: 'saving' | 'saved' | 'offline' | 'error';
+  text?: string;
+}
+
+export interface ProgressProps {
+  value: number;
+  max?: number;
+  /** Nome acessível, aparece à esquerda. */
+  label?: string;
+  /** Texto à direita, ex.: "R$ 300,00 de R$ 500,00". Padrão: porcentagem. */
+  text?: string;
+}
+
+export interface PriceHistoryProps {
+  /** Do mais antigo ao mais novo. amount null = falha de leitura naquele dia. */
+  points: { date: string; amount: number | null }[];
+  /** ISO 4217. Padrão BRL. Nunca converte. */
+  currency?: string;
+  target?: number;
+  store?: string;
+  checkedAt?: string;
+  stale?: boolean;
+  unavailable?: boolean;
+  paused?: boolean;
+  label?: string;
+}
+
+export interface CollectiveCardProps {
+  title: string;
+  /** coordinator | participant | member (não participa). O destinatário nunca recebe este componente. */
+  role?: 'coordinator' | 'participant' | 'member';
+  status?: 'open' | 'committed' | 'buying' | 'bought' | 'delivered' | 'cancelled' | 'closed';
+  recipient?: string;
+  /** Meta e combinado, em BRL. */
+  goal?: number;
+  committed?: number;
+  /** Só participant: a própria contribuição. */
+  mine?: number;
+  coordinator?: string;
+  /** Só coordinator. */
+  participants?: number;
+  deadline?: string;
+  /** Pendência de resolução (ex.: devolução a registrar). */
+  pending?: string;
+  href?: string;
+  /** Só member com status open. */
+  joinHref?: string;
+  privacy?: string;
+  attrs?: Attrs;
+}
+
+export interface SecretSantaCardProps {
+  title: string;
+  state?: 'invited' | 'waiting' | 'drawn' | 'redrawn';
+  date?: string;
+  /** Faixa de valor, já formatada. */
+  budget?: string;
+  inviter?: string;
+  acceptBy?: string;
+  /** Só drawn/redrawn: o próprio sorteado de quem vê. */
+  drawnName?: string;
+  drawnHref?: string;
+  /** Organizador: mostra confirmed/total, nunca a relação de sorteio. */
+  organizer?: boolean;
+  confirmed?: number;
+  total?: number;
+  /** Só invited: vira form POST com os botões Participar / Agora não (name="resposta"). */
+  action?: string;
+  hidden?: string;
+  attrs?: Attrs;
+}
+
+export interface NoticeItemProps {
+  title: string;
+  text?: string;
+  category?: 'invite' | 'occasion' | 'price' | 'wish' | 'collective' | 'secret' | 'question' | 'reminder' | 'system';
+  unread?: boolean;
+  time?: string;
+  href?: string;
+  attrs?: Attrs;
+}
+
+export interface NoticeListProps {
+  items: NoticeItemProps[];
+  label?: string;
+  emptyTitle?: string;
+  emptyText?: string;
+}
+
 /** API do bundle.js */
 export interface AListaGlobal {
-  /** Liga máscaras, abas, alternâncias, diálogos, copiar e contadores dentro de root (idempotente). */
+  /** Liga máscaras, abas, alternâncias, diálogos, copiar, contadores, quantidade e área de importação dentro de root (idempotente). */
   init(root?: ParentNode): ParentNode;
   toast(message: string, options?: { tone?: 'neutral' | 'success' | 'error'; timeout?: number }): HTMLElement;
   open(dialogId: string): void;

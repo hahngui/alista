@@ -24,6 +24,6 @@ $form = '<form style="display:grid;gap:18px" onsubmit="event.preventDefault();AL
 echo UI::screen([
     'header' => UI::appHeader(['title' => 'Novo desejo', 'backHref' => '#']),
     'content' => $form,
-    'nav' => UI::bottomNav(['current' => 'Desejos']),
+    'nav' => UI::bottomNav(['current' => 'Minha lista']),
 ]);
 ```

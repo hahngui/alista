@@ -68,6 +68,17 @@ final class UI
         'shopping-bag' => '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
         'arrow-left' => '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
         'filter' => '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+        'minus' => '<path d="M5 12h14"/>',
+        'upload' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+        'trending-down' => '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
+        'trending-up' => '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+        'shuffle' => '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-7.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
+        'refresh-cw' => '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+        'clock' => '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        'cloud-off' => '<path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>',
+        'users-round' => '<path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/>',
+        'message-circle-question' => '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+        'package-check' => '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>',
         'produto-fone' => '<path d="M4 13V10a8 8 0 0 1 16 0v3"/><rect x="3" y="11" width="5" height="9" rx="2"/><rect x="16" y="11" width="5" height="9" rx="2"/>',
         'produto-livro' => '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m3-12h5m-5 4h5"/>',
         'produto-caneca' => '<path d="M4 8h13v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM17 10h2a3 3 0 0 1 0 6h-2M8 5V2m5 3V2"/>',
@@ -425,18 +436,6 @@ final class UI
         return '<div class="al-tabs"><div class="al-tabs__list" role="tablist" aria-label="' . self::e($p['label'] ?? 'Seções') . '">' . $list . '</div>' . $panels . '</div>';
     }
 
-    /** Seletor de uma opção entre poucas (ex.: perspectiva). options: lista de rótulos ou [valor => rótulo]. */
-    public static function perspectiveSwitch(array $p): string
-    {
-        $out = '';
-        $isList = array_is_list($p['options'] ?? []);
-        foreach ($p['options'] ?? [] as $value => $label) {
-            $value = $isList ? $label : $value;
-            $out .= '<button' . self::attrs(['type' => 'button', 'aria-pressed' => (string) ($p['value'] ?? '') === (string) $value ? 'true' : 'false', 'data-al-toggle' => 'single', 'value' => $value]) . '>' . self::e($label) . '</button>';
-        }
-        return '<div class="al-segment" role="group" aria-label="' . self::e($p['label'] ?? 'Perspectiva') . '">' . $out . '</div>';
-    }
-
     /* ================================================================ feedback */
 
     private const TONE_ICON = ['info' => 'info', 'success' => 'circle-check', 'warning' => 'triangle-alert', 'error' => 'circle-alert'];
@@ -507,13 +506,28 @@ final class UI
 
     /* ================================================================ privacidade e lista */
 
-    /** state: chosen ("Já foi escolhido") | mine ("Reservado por você"). Nunca para o dono da lista. */
+    /** Etapa do compromisso de quem reservou (PRD 8.2). Para os outros familiares, todas viram "Já foi escolhido". */
+    private const STAGES = [
+        'reserved'  => ['Reservado por você', 'gift'],
+        'bought'    => ['Você marcou como comprado', 'shopping-bag'],
+        'delivered' => ['Você marcou como entregue', 'package-check'],
+    ];
+
+    /**
+     * state: chosen ("Já foi escolhido") | mine (compromisso de quem vê). Nunca para o dono da lista.
+     * stage (só mine): reserved | bought | delivered. units: quantas unidades são suas (mostra "2 unidades").
+     */
     public static function reservationState(array $p): string
     {
         $mine = ($p['state'] ?? 'chosen') === 'mine';
+        [$text, $icon] = $mine ? (self::STAGES[$p['stage'] ?? 'reserved'] ?? self::STAGES['reserved']) : ['Já foi escolhido', 'check'];
+        $units = (int) ($p['units'] ?? 1);
+        if ($mine && $units > 1) {
+            $text .= ' · ' . $units . ' unidades';
+        }
         return '<span class="' . self::cls('al-state', $mine ? 'al-state--mine' : null, $p['class'] ?? null) . '">'
-            . (($p['icon'] ?? false) ? self::icon($mine ? 'gift' : 'check') : '')
-            . ($mine ? 'Reservado por você' : 'Já foi escolhido') . '</span>';
+            . (($p['icon'] ?? $mine && isset($p['stage'])) ? self::icon($icon) : '')
+            . self::e($text) . '</span>';
     }
 
     public static function privacyNote(array $p): string
@@ -533,12 +547,24 @@ final class UI
             ? '<div class="al-thumb"><img src="' . self::e($p['image']) . '" alt="" loading="lazy"></div>'
             : '<div class="al-thumb">' . self::icon($p['thumb'] ?? 'produto-presente') . '</div>';
 
+        $qty = '';
         if ($role === 'owner') {
+            // Dono vê só o que ele mesmo registrou: pedido e recebido. Nunca disponibilidade.
+            $req = (int) ($p['requested'] ?? 1);
+            $rec = (int) ($p['received'] ?? 0);
+            if ($req > 1 || $rec > 0) {
+                $qty = '<span class="al-card__qty">' . self::e($req . ($req === 1 ? ' pedida' : ' pedidas') . ($rec > 0 ? ' · ' . $rec . ($rec === 1 ? ' recebida' : ' recebidas') : '')) . '</span>';
+            }
             $footer = self::link(['label' => 'Ver detalhes', 'href' => $p['href'] ?? '#']);
         } else {
+            // Familiar vê quanto ainda está disponível; só aparece quando o desejo tem mais de uma unidade.
+            if (isset($p['available']) && ($p['state'] ?? 'free') === 'free' && (int) ($p['requested'] ?? 1) > 1) {
+                $av = (int) $p['available'];
+                $qty = '<span class="al-card__qty">' . self::e($av === 1 ? 'Resta 1 unidade' : 'Restam ' . $av . ' unidades') . '</span>';
+            }
             $footer = match ($p['state'] ?? 'free') {
                 'chosen' => self::reservationState(['state' => 'chosen']),
-                'mine'   => self::reservationState(['state' => 'mine']),
+                'mine'   => self::reservationState(['state' => 'mine', 'stage' => $p['stage'] ?? null, 'units' => $p['units'] ?? 1]),
                 default  => self::button(['label' => 'Vou dar esse!', 'size' => 'compact', 'block' => true,
                     'type' => isset($p['reserveName']) ? 'submit' : 'button', 'name' => $p['reserveName'] ?? null, 'value' => $p['id'] ?? null,
                     'attrs' => $p['reserveAttrs'] ?? []]),
@@ -548,7 +574,7 @@ final class UI
         return '<article' . self::attrs(['class' => self::cls('al-card', $fav ? 'al-card--fav' : null, $p['class'] ?? null)] + self::extra($p)) . '>'
             . $thumb . '<div class="al-card__body"><span class="al-card__title">' . self::e($title) . '</span>'
             . (isset($p['description']) ? '<span class="al-card__desc">' . self::e($p['description']) . '</span>' : '')
-            . $footer . '</div>' . $fav . '</article>';
+            . $qty . $footer . '</div>' . $fav . '</article>';
     }
 
     /** Lista de WishCard com o mesmo papel. */
@@ -593,6 +619,372 @@ final class UI
             . (isset($p['href']) ? self::icon('chevron-right') : '') . '</' . $tag . '>';
     }
 
+    /* ================================================================ perfil em uso */
+
+    /**
+     * Faixa "em nome de quem" (PRD 4.1): mostra o perfil selecionado e leva à troca.
+     * kind: personal | managed. responsible: nome de quem administra (managed).
+     * Substitui o seletor de papéis fictício do protótipo: o papel vem da autorização, não de um botão.
+     */
+    public static function actingAs(array $p): string
+    {
+        $name = (string) ($p['name'] ?? '');
+        $managed = ($p['kind'] ?? 'personal') === 'managed';
+        $meta = $managed
+            ? 'Perfil administrado' . (isset($p['responsible']) ? ' por ' . $p['responsible'] : '')
+            : 'Seu perfil';
+        $switch = isset($p['switchHref'])
+            ? '<a class="al-acting__switch" href="' . self::e($p['switchHref']) . '">' . self::e($p['switchLabel'] ?? 'Trocar') . self::icon('chevron-down') . '</a>'
+            : '';
+        return '<div' . self::attrs(['class' => self::cls('al-acting', $managed ? 'al-acting--managed' : null, $p['class'] ?? null), 'role' => 'group', 'aria-label' => 'Perfil em uso'] + self::extra($p)) . '>'
+            . self::avatar(['name' => $name, 'image' => $p['image'] ?? null, 'size' => 'sm', 'decorative' => true])
+            . '<span class="al-acting__text"><small>' . self::e($p['eyebrow'] ?? 'Atuando como') . '</small><strong>' . self::e($name) . '</strong>'
+            . '<small>' . self::e($meta) . '</small></span>' . $switch . '</div>';
+    }
+
+    /* ================================================================ quantidade */
+
+    /** Campo de quantidade com − e + (1 a 99 por padrão). Sem JS continua um input number. */
+    public static function quantityStepper(array $p): string
+    {
+        $id = $p['id'] ?? self::id('qtd');
+        $min = (int) ($p['min'] ?? 1);
+        $max = (int) ($p['max'] ?? 99);
+        $value = max($min, min($max, (int) ($p['value'] ?? $min)));
+        $input = '<div class="al-stepper" data-al-stepper>'
+            . '<button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="-1" aria-label="Diminuir" aria-controls="' . self::e($id) . '"' . ($value <= $min ? ' disabled' : '') . '>' . self::icon('minus') . '</button>'
+            . '<input' . self::attrs(['class' => 'al-input al-stepper__input', 'id' => $id, 'type' => 'number', 'inputmode' => 'numeric', 'name' => $p['name'] ?? null,
+                'value' => $value, 'min' => $min, 'max' => $max, 'step' => 1, 'required' => true, 'disabled' => !empty($p['disabled']),
+                'aria-describedby' => self::described($p, $id)] + self::extra($p)) . '>'
+            . '<button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="1" aria-label="Aumentar" aria-controls="' . self::e($id) . '"' . ($value >= $max ? ' disabled' : '') . '>' . self::icon('plus') . '</button>'
+            . '</div>';
+        return self::field($p + ['label' => 'Quantidade'], $id, $input);
+    }
+
+    /* ================================================================ importação */
+
+    /**
+     * Área de entrada do cadastro (PRD 5.1): colar link, soltar ou escolher imagem, ou digitar.
+     * action: URL do POST (multipart). manualHref: link para o formulário manual.
+     */
+    public static function importDropzone(array $p = []): string
+    {
+        $id = $p['id'] ?? self::id('importar');
+        $form = '<form class="' . self::cls('al-import', $p['class'] ?? null) . '" method="post" enctype="multipart/form-data"'
+            . (isset($p['action']) ? ' action="' . self::e($p['action']) . '"' : '') . ' data-al-drop>'
+            . ($p['hidden'] ?? '')
+            . self::textField(['id' => $id . '-link', 'label' => $p['linkLabel'] ?? 'Link do produto', 'name' => $p['linkName'] ?? 'link', 'type' => 'url',
+                'placeholder' => 'https://', 'help' => $p['help'] ?? 'Cole o link da loja. A gente preenche o que conseguir e você revisa antes de salvar.',
+                'error' => $p['error'] ?? null])
+            . '<label class="al-import__drop" for="' . self::e($id) . '-arquivo">' . self::icon('upload')
+            . '<span><strong>Solte uma imagem aqui</strong> ou toque para escolher</span>'
+            . '<small>Foto do produto, print da loja ou etiqueta. JPG, PNG ou WebP.</small>'
+            . '<input class="al-sr" id="' . self::e($id) . '-arquivo" type="file" name="' . self::e($p['fileName'] ?? 'imagem') . '" accept="image/jpeg,image/png,image/webp"></label>'
+            . '<div class="al-import__actions">' . self::button(['label' => $p['submitLabel'] ?? 'Buscar informações', 'type' => 'submit', 'icon' => 'search', 'block' => true])
+            . (isset($p['manualHref']) ? self::link(['label' => 'Prefiro digitar', 'href' => $p['manualHref']]) : '') . '</div></form>';
+        return $form;
+    }
+
+    /**
+     * Situação de uma importação (PRD 4.2/5.3).
+     * state: processing | partial | multiple | blocked | failed | done. retryHref/manualHref opcionais.
+     */
+    public static function importStatus(array $p): string
+    {
+        $state = $p['state'] ?? 'processing';
+        if ($state === 'processing') {
+            return '<div class="al-alert al-import__status" role="status" aria-live="polite"><span class="al-spinner" aria-hidden="true"></span><div>'
+                . '<p class="al-alert__title">' . self::e($p['title'] ?? 'Lendo a página da loja') . '</p>'
+                . '<p class="al-alert__text">' . self::e($p['message'] ?? 'Pode levar alguns segundos. Você pode sair desta tela; o rascunho fica salvo.') . '</p></div></div>';
+        }
+        $map = [
+            'partial'  => ['warning', 'Encontramos parte das informações', 'Confira os campos marcados e complete o que faltou.'],
+            'multiple' => ['info', 'Encontramos mais de um produto', 'Escolha qual deles você quer adicionar.'],
+            'blocked'  => ['warning', 'Essa loja não deixou ler a página', 'Preencha os dados à mão ou envie um print do produto.'],
+            'failed'   => ['error', 'Não conseguimos ler o link agora', 'Tente de novo em instantes. Se continuar, preencha à mão.'],
+            'done'     => ['success', 'Informações encontradas', 'Revise e salve quando estiver tudo certo.'],
+        ];
+        [$tone, $title, $msg] = $map[$state] ?? $map['failed'];
+        $actions = '';
+        if (isset($p['retryHref']) && in_array($state, ['failed', 'blocked'], true)) {
+            $actions .= self::button(['label' => 'Tentar de novo', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'refresh-cw', 'href' => $p['retryHref']]);
+        }
+        if (isset($p['manualHref']) && $state !== 'done') {
+            $actions .= self::link(['label' => 'Preencher à mão', 'href' => $p['manualHref']]);
+        }
+        return '<div class="al-import__status">' . self::alert(['tone' => $tone, 'title' => $p['title'] ?? $title, 'message' => $p['message'] ?? $msg])
+            . ($actions ? '<div class="al-import__actions al-import__actions--row">' . $actions . '</div>' : '') . '</div>';
+    }
+
+    /**
+     * Candidatos de uma importação com vários produtos: rádios em cartão.
+     * items: [['value','title','meta','image','thumb','checked']]
+     */
+    public static function importCandidates(array $p): string
+    {
+        $name = $p['name'] ?? 'candidato';
+        $out = '';
+        foreach ($p['items'] ?? [] as $i => $it) {
+            $id = self::id('cand');
+            $thumb = isset($it['image'])
+                ? '<div class="al-thumb"><img src="' . self::e($it['image']) . '" alt="" loading="lazy"></div>'
+                : '<div class="al-thumb">' . self::icon($it['thumb'] ?? 'produto-presente') . '</div>';
+            $out .= '<li><label class="al-card al-option" for="' . $id . '">'
+                . '<input' . self::attrs(['type' => 'radio', 'id' => $id, 'name' => $name, 'value' => $it['value'] ?? $i, 'checked' => !empty($it['checked']), 'required' => true]) . '>'
+                . $thumb . '<span class="al-card__body"><span class="al-card__title">' . self::e($it['title'] ?? '') . '</span>'
+                . (isset($it['meta']) ? '<span class="al-card__desc">' . self::e($it['meta']) . '</span>' : '') . '</span></label></li>';
+        }
+        return '<fieldset class="al-fieldset"><legend class="al-label">' . self::e($p['label'] ?? 'Qual destes?') . '</legend><ul class="al-list">' . $out . '</ul></fieldset>';
+    }
+
+    /** Selo de origem de um campo preenchido automaticamente: imported | suggested | check. */
+    public static function fieldSource(array $p): string
+    {
+        $map = ['imported' => ['Veio da loja', 'link'], 'suggested' => ['Sugestão, confira', 'info'], 'check' => ['Confira este campo', 'triangle-alert']];
+        [$text, $icon] = $map[$p['source'] ?? 'imported'] ?? $map['imported'];
+        return '<span class="' . self::cls('al-source', 'al-source--' . ($p['source'] ?? 'imported')) . '">' . self::icon($icon) . self::e($p['label'] ?? $text) . '</span>';
+    }
+
+    /** Indicador de rascunho (PRD 4.3). state: saving | saved | offline | error. */
+    public static function saveIndicator(array $p = []): string
+    {
+        $map = [
+            'saving'  => ['Salvando…', 'clock'],
+            'saved'   => ['Rascunho salvo', 'check'],
+            'offline' => ['Sem conexão. Ainda não foi salvo.', 'cloud-off'],
+            'error'   => ['Não foi possível salvar. Tente de novo.', 'circle-alert'],
+        ];
+        $state = $p['state'] ?? 'saved';
+        [$text, $icon] = $map[$state] ?? $map['saved'];
+        return '<p class="' . self::cls('al-save', 'al-save--' . $state, $p['class'] ?? null) . '" role="status" aria-live="polite" data-al-save>'
+            . self::icon($icon) . '<span>' . self::e($p['text'] ?? $text) . '</span></p>';
+    }
+
+    /* ================================================================ dinheiro e preço */
+
+    private const CURRENCY = ['BRL' => 'R$', 'USD' => 'US$', 'EUR' => '€', 'GBP' => '£', 'ARS' => 'ARS$'];
+
+    /** Valor em sua moeda de origem, sem conversão (PRD 2 e 5.4). Formato brasileiro de número. */
+    public static function money(float|int|string|null $amount, string $currency = 'BRL'): string
+    {
+        if ($amount === null || $amount === '') {
+            return '';
+        }
+        $n = number_format((float) $amount, 2, ',', '.');
+        $sym = self::CURRENCY[strtoupper($currency)] ?? strtoupper($currency);
+        return $sym . "\u{00A0}" . $n;
+    }
+
+    /**
+     * Barra de progresso com texto sempre visível (nunca só a cor).
+     * value, max, label (nome acessível), text (o que aparece, ex.: "R$ 300 de R$ 500").
+     */
+    public static function progress(array $p): string
+    {
+        $max = max(1, (float) ($p['max'] ?? 100));
+        $value = max(0, min($max, (float) ($p['value'] ?? 0)));
+        $pct = (int) round($value / $max * 100);
+        $id = self::id('prog');
+        return '<div class="' . self::cls('al-progress', $p['class'] ?? null) . '">'
+            . '<div class="al-progress__head"><span id="' . $id . '">' . self::e($p['label'] ?? 'Progresso') . '</span><span>' . self::e($p['text'] ?? $pct . '%') . '</span></div>'
+            . '<div class="al-progress__track" role="progressbar" aria-labelledby="' . $id . '" aria-valuemin="0" aria-valuemax="' . self::e($max) . '" aria-valuenow="' . self::e($value) . '"'
+            . (isset($p['text']) ? ' aria-valuetext="' . self::e($p['text']) . '"' : '') . '><span style="width:' . $pct . '%"></span></div></div>';
+    }
+
+    /**
+     * Histórico de preço observado (PRD 14). Nunca renderize para o destinatário com dados de quem acompanha.
+     * points: [['date' => 'dd/mm', 'amount' => float|null (null = falha de leitura)]], do mais antigo ao mais novo.
+     * currency, target (valor-alvo), stale (bool: última leitura falhou), checkedAt (texto), paused (bool).
+     */
+    public static function priceHistory(array $p): string
+    {
+        $cur = $p['currency'] ?? 'BRL';
+        $points = $p['points'] ?? [];
+        $valid = array_values(array_filter($points, static fn ($pt) => isset($pt['amount'])));
+        $last = $valid ? end($valid)['amount'] : null;
+        $prev = count($valid) > 1 ? $valid[count($valid) - 2]['amount'] : null;
+
+        $delta = '';
+        if ($last !== null && $prev !== null && (float) $prev > 0 && $last != $prev) {
+            $down = $last < $prev;
+            $pct = abs(round(($last - $prev) / $prev * 100));
+            $delta = '<span class="al-price__delta' . ($down ? ' al-price__delta--down' : '') . '">' . self::icon($down ? 'trending-down' : 'trending-up')
+                . self::e(($down ? 'Caiu ' : 'Subiu ') . $pct . '%') . '</span>';
+        }
+
+        // Linha simples em SVG; a tabela abaixo é a informação acessível.
+        $chart = '';
+        if (count($valid) > 1) {
+            $vals = array_map(static fn ($pt) => (float) $pt['amount'], $valid);
+            $min = min($vals); $max = max($vals); $span = $max - $min ?: 1;
+            $w = 280; $h = 64; $n = count($vals) - 1;
+            $pts = [];
+            foreach ($vals as $i => $v) {
+                $pts[] = round($i / $n * $w, 1) . ',' . round(4 + ($max - $v) / $span * ($h - 8), 1);
+            }
+            $chart = '<svg class="al-price__chart" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="' . implode(' ', $pts) . '"/></svg>';
+        }
+
+        $rows = '';
+        foreach (array_reverse($points) as $pt) {
+            $rows .= '<tr><th scope="row">' . self::e($pt['date'] ?? '') . '</th><td>'
+                . (isset($pt['amount']) ? self::e(self::money($pt['amount'], $cur)) : '<span class="al-price__fail">Não foi possível ler</span>') . '</td></tr>';
+        }
+
+        $status = '';
+        if (!empty($p['paused'])) {
+            $status = self::alert(['tone' => 'info', 'message' => 'Acompanhamento pausado. O último preço lido continua aqui.']);
+        } elseif (!empty($p['stale'])) {
+            $status = self::alert(['tone' => 'warning', 'message' => 'A última consulta falhou. Mostrando o último preço lido' . (isset($p['checkedAt']) ? ' em ' . $p['checkedAt'] : '') . '.']);
+        } elseif (!empty($p['unavailable'])) {
+            $status = self::alert(['tone' => 'warning', 'message' => 'Indisponível na loja na última consulta.']);
+        }
+
+        return '<section class="' . self::cls('al-price', $p['class'] ?? null) . '" aria-label="' . self::e($p['label'] ?? 'Histórico de preço') . '">'
+            . '<div class="al-price__now"><span class="al-price__value">' . self::e($last !== null ? self::money($last, $cur) : 'Sem preço') . '</span>' . $delta . '</div>'
+            . '<p class="al-price__meta">' . self::e(implode(' · ', array_filter([
+                isset($p['store']) ? $p['store'] : null,
+                isset($p['checkedAt']) ? 'Consultado ' . $p['checkedAt'] : null,
+                isset($p['target']) ? 'Avisar abaixo de ' . self::money($p['target'], $cur) : null,
+            ]))) . '</p>'
+            . $status . $chart
+            . '<details class="al-price__table"><summary>Ver histórico</summary><table><thead><tr><th scope="col">Data</th><th scope="col">Preço</th></tr></thead><tbody>' . $rows . '</tbody></table></details>'
+            . '<p class="al-note">' . self::icon('lock') . '<span>Só você vê este acompanhamento. Preços são de referência; não monitoramos em tempo real.</span></p>'
+            . '</section>';
+    }
+
+    /* ================================================================ coletivo */
+
+    private const COLLECTIVE_STATUS = [
+        'open' => 'Aberto', 'committed' => 'Meta comprometida', 'buying' => 'Em compra', 'bought' => 'Comprado',
+        'delivered' => 'Entregue', 'cancelled' => 'Cancelado', 'closed' => 'Encerrado',
+    ];
+
+    /**
+     * Presente coletivo (PRD 11). Nunca renderize para o destinatário.
+     * role: coordinator | participant | member (não participa: vê só disponibilidade e o convite).
+     * goal, committed (valores em BRL), deadline (texto), status (COLLECTIVE_STATUS), mine (contribuição de quem vê),
+     * coordinator (nome), participants (int, só coordenador), pending (texto de pendência), href.
+     */
+    public static function collectiveCard(array $p): string
+    {
+        $role = $p['role'] ?? 'member';
+        $status = $p['status'] ?? 'open';
+        $title = $p['title'] ?? '';
+        $body = '<div class="al-collective__head"><span class="al-eyebrow">Presente coletivo</span>'
+            . '<span class="al-badge">' . self::e(self::COLLECTIVE_STATUS[$status] ?? $status) . '</span></div>'
+            . '<h3 class="al-collective__title">' . self::e($title) . '</h3>'
+            . (isset($p['recipient']) ? '<p class="al-collective__meta">Para ' . self::e($p['recipient']) . (isset($p['deadline']) ? ' · até ' . self::e($p['deadline']) : '') . '</p>' : '');
+
+        if ($role === 'member') {
+            $body .= '<p class="al-collective__meta">Organizado por ' . self::e($p['coordinator'] ?? 'um familiar') . '.</p>';
+            if ($status === 'open' && isset($p['joinHref'])) {
+                $body .= self::button(['label' => 'Quero participar', 'variant' => 'secondary', 'block' => true, 'href' => $p['joinHref']]);
+            }
+        } else {
+            $goal = (float) ($p['goal'] ?? 0);
+            $committed = (float) ($p['committed'] ?? 0);
+            $body .= self::progress(['label' => 'Combinado até agora', 'value' => $committed, 'max' => $goal ?: 1,
+                'text' => self::money($committed) . ' de ' . self::money($goal)]);
+            if ($role === 'coordinator') {
+                $body .= '<p class="al-collective__meta">' . self::e((int) ($p['participants'] ?? 0) . ' participantes · você coordena') . '</p>';
+            } else {
+                $body .= '<p class="al-collective__meta">' . (isset($p['mine']) ? 'Sua parte: ' . self::e(self::money($p['mine'])) . ' · ' : '')
+                    . 'Coordenação: ' . self::e($p['coordinator'] ?? '') . '</p>';
+            }
+            if (!empty($p['pending'])) {
+                $body .= self::alert(['tone' => 'warning', 'message' => $p['pending']]);
+            }
+            if (isset($p['href'])) {
+                $body .= self::link(['label' => $role === 'coordinator' ? 'Organizar' : 'Ver detalhes', 'href' => $p['href']]);
+            }
+        }
+        $body .= self::privacyNote(['text' => $p['privacy'] ?? (isset($p['recipient']) ? $p['recipient'] . ' não vê este coletivo.' : 'O destinatário não vê este coletivo.')]);
+        return '<article' . self::attrs(['class' => self::cls('al-panel', 'al-collective', $p['class'] ?? null)] + self::extra($p)) . '>' . $body . '</article>';
+    }
+
+    /* ================================================================ amigo-secreto */
+
+    /**
+     * Evento de amigo-secreto (PRD 12) do ponto de vista de quem vê.
+     * state: invited | waiting | drawn | redrawn. drawnName: só com drawn/redrawn (o próprio sorteado).
+     * organizer (bool): mostra situação (confirmed/total), nunca a relação completa.
+     */
+    public static function secretSantaCard(array $p): string
+    {
+        $state = $p['state'] ?? 'waiting';
+        $meta = implode(' · ', array_filter([$p['date'] ?? null, isset($p['budget']) ? 'Até ' . $p['budget'] : null]));
+        $body = '<div class="al-collective__head"><span class="al-eyebrow">Amigo-secreto</span>' . self::icon('shuffle') . '</div>'
+            . '<h3 class="al-collective__title">' . self::e($p['title'] ?? '') . '</h3>'
+            . ($meta ? '<p class="al-collective__meta">' . self::e($meta) . '</p>' : '');
+
+        switch ($state) {
+            case 'invited':
+                $body .= '<p>' . self::e(($p['inviter'] ?? 'O grupo') . ' convidou você.' . (isset($p['acceptBy']) ? ' Responda até ' . $p['acceptBy'] . '.' : '')) . '</p>'
+                    . '<div class="al-row">' . self::button(['label' => 'Participar', 'name' => 'resposta', 'value' => 'sim', 'type' => 'submit'])
+                    . self::button(['label' => 'Agora não', 'variant' => 'secondary', 'name' => 'resposta', 'value' => 'nao', 'type' => 'submit']) . '</div>';
+                break;
+            case 'drawn':
+            case 'redrawn':
+                if ($state === 'redrawn') {
+                    $body .= self::alert(['tone' => 'warning', 'title' => 'O sorteio foi refeito', 'message' => 'O resultado anterior não vale mais. Veja quem você tirou agora.']);
+                }
+                $body .= '<details class="al-reveal"><summary>' . self::icon('eye') . 'Ver quem eu tirei</summary>'
+                    . '<div class="al-reveal__body">' . self::avatar(['name' => $p['drawnName'] ?? '', 'decorative' => true])
+                    . '<strong>' . self::e($p['drawnName'] ?? '') . '</strong>'
+                    . (isset($p['drawnHref']) ? self::link(['label' => 'Ver a lista', 'href' => $p['drawnHref']]) : '') . '</div></details>'
+                    . self::privacyNote(['text' => 'Só você vê quem tirou. Ninguém vê quem tirou você.']);
+                break;
+            default:
+                $body .= '<p class="al-collective__meta">' . self::icon('clock') . ' Aguardando o sorteio.</p>';
+        }
+        if (!empty($p['organizer'])) {
+            $body .= self::progress(['label' => 'Confirmaram participação', 'value' => (int) ($p['confirmed'] ?? 0), 'max' => max(1, (int) ($p['total'] ?? 0)),
+                'text' => (int) ($p['confirmed'] ?? 0) . ' de ' . (int) ($p['total'] ?? 0)]);
+        }
+        $tag = $state === 'invited' && isset($p['action']) ? 'form' : 'article';
+        $attrs = ['class' => self::cls('al-panel', 'al-collective', $p['class'] ?? null)] + ($tag === 'form' ? ['method' => 'post', 'action' => $p['action']] : []);
+        return '<' . $tag . self::attrs($attrs + self::extra($p)) . '>' . ($tag === 'form' ? ($p['hidden'] ?? '') : '') . $body . '</' . $tag . '>';
+    }
+
+    /* ================================================================ avisos */
+
+    private const NOTICE_ICON = [
+        'invite' => 'mail', 'occasion' => 'calendar', 'price' => 'trending-down', 'wish' => 'pencil',
+        'collective' => 'users-round', 'secret' => 'shuffle', 'question' => 'message-circle-question', 'reminder' => 'bell', 'system' => 'info',
+    ];
+
+    /**
+     * Item da central de avisos (PRD 15.2). Texto sempre genérico quando o assunto é reserva:
+     * nunca diga ao destinatário quem reservou ou que algo foi reservado.
+     * category: chave de NOTICE_ICON. unread (bool), time (texto), href.
+     */
+    public static function noticeItem(array $p): string
+    {
+        $tag = isset($p['href']) ? 'a' : 'div';
+        $unread = !empty($p['unread']);
+        return '<' . $tag . self::attrs(['class' => self::cls('al-notice', $unread ? 'al-notice--unread' : null, $p['class'] ?? null), 'href' => $p['href'] ?? null] + self::extra($p)) . '>'
+            . '<span class="al-notice__icon">' . self::icon(self::NOTICE_ICON[$p['category'] ?? 'system'] ?? 'bell') . '</span>'
+            . '<span class="al-notice__text"><strong>' . ($unread ? '<span class="al-sr">Novo: </span>' : '') . self::e($p['title'] ?? '') . '</strong>'
+            . (isset($p['text']) ? '<span>' . self::e($p['text']) . '</span>' : '')
+            . (isset($p['time']) ? '<small>' . self::e($p['time']) . '</small>' : '') . '</span>'
+            . ($unread ? '<span class="al-notice__dot" aria-hidden="true"></span>' : '') . '</' . $tag . '>';
+    }
+
+    /** Lista de avisos com estado vazio. */
+    public static function noticeList(array $p): string
+    {
+        $items = $p['items'] ?? [];
+        if (!$items) {
+            return self::emptyState(['title' => $p['emptyTitle'] ?? 'Nenhum aviso por aqui.', 'text' => $p['emptyText'] ?? 'Convites, lembretes e mudanças de preço aparecem nesta central.']);
+        }
+        $out = '';
+        foreach ($items as $it) {
+            $out .= '<li>' . self::noticeItem($it) . '</li>';
+        }
+        return '<ul class="al-notices" aria-label="' . self::e($p['label'] ?? 'Avisos') . '">' . $out . '</ul>';
+    }
+
     /* ================================================================ navegação */
 
     /** Cabeçalho do app: marca (ou voltar + título) e avatar. */
@@ -601,7 +993,7 @@ final class UI
         if (isset($p['title'])) {
             $start = isset($p['backHref'])
                 ? '<a class="al-iconbtn" href="' . self::e($p['backHref']) . '" aria-label="Voltar">' . self::icon('arrow-left') . '</a>'
-                : self::iconButton(['icon' => 'arrow-left', 'label' => 'Voltar', 'attrs' => ['onclick' => 'history.back()']]);
+                : self::iconButton(['icon' => 'arrow-left', 'label' => 'Voltar', 'attrs' => ['data-al-back' => true]]);
             $middle = '<h1 class="al-appbar__title">' . self::e($p['title']) . '</h1>';
         } else {
             $start = self::logo(['layout' => 'horizontal']);
@@ -612,14 +1004,29 @@ final class UI
             . '<div class="al-appbar__side al-appbar__side--end">' . $end . '</div></header>';
     }
 
-    /** items: [['label','icon','href','current'=>bool]]. Padrão: Início, Desejos, Grupos. */
+    /** As cinco áreas principais do PRD (seção 4.1), na ordem fixa. Chave = rótulo, valor = ícone. */
+    public const NAV_AREAS = [
+        'Início' => 'house',
+        'Família' => 'users',
+        'Minha lista' => 'list',
+        'Vou presentear' => 'gift',
+        'Meu perfil' => 'user',
+    ];
+
+    /**
+     * Navegação inferior com as cinco áreas do PRD.
+     * hrefs: [rótulo => URL] para as áreas padrão. items: substitui tudo (só para casos especiais).
+     * current: rótulo da área atual.
+     */
     public static function bottomNav(array $p = []): string
     {
-        $items = $p['items'] ?? [
-            ['label' => 'Início', 'icon' => 'house', 'href' => '#'],
-            ['label' => 'Desejos', 'icon' => 'heart', 'href' => '#'],
-            ['label' => 'Grupos', 'icon' => 'users', 'href' => '#'],
-        ];
+        $items = $p['items'] ?? null;
+        if ($items === null) {
+            $items = [];
+            foreach (self::NAV_AREAS as $label => $icon) {
+                $items[] = ['label' => $label, 'icon' => $icon, 'href' => $p['hrefs'][$label] ?? '#'];
+            }
+        }
         $current = $p['current'] ?? null;
         $out = '';
         foreach ($items as $i => $it) {

@@ -6,6 +6,8 @@ Tela de referência com a mesma lista vista por três papéis: AppHeader, WishCa
 - **Familiar** vê “Vou dar esse!” nos livres e “Já foi escolhido” nos reservados, mais a nota de privacidade.
 - **Quem reservou** vê “Reservado por você” no item que escolheu.
 
+É documentação, não tela do app: no produto não existe seletor de papel. Cada pessoa vê só a própria visão, decidida pela autorização no servidor (PRD 4.1 e 17).
+
 Use esta tela como contrato visual das regras de privacidade ao desenhar qualquer fluxo novo. Clique em “Vou dar esse!” para ver a troca de estado.
 
 ## Em PHP
