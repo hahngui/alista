@@ -503,6 +503,6 @@ Write-Host 'Lembretes:'
 Write-Host "  - Resend: domínio $Domain verificado e webhook em https://$Domain/webhooks/resend (eventos email.*)."
 Write-Host "  - Atualizador do SABRE: depois de avançar o código, rodar  `"$script:Php`" `"$AppDir\bin\migrate.php`""
 Write-Host "    (com ALISTA_CONFIG=$ConfigFwd) e nunca apagar $DataDir."
-Write-Host "  - Banco $DbName: incluir na rotina de backup do SABRE."
+Write-Host "  - Banco ${DbName}: incluir na rotina de backup do SABRE."
 Write-Host "  - Configuração: $ConfigFile   Log desta instalação: $DataDir\logs"
 Stop-Log
