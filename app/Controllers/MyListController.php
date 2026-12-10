@@ -36,6 +36,12 @@ final class MyListController extends Controller
             'cards' => array_map([WishPresenter::class, 'ownerCard'], $res['items']), 'total' => $res['total'], 'page' => $page, 'perPage' => self::PAGE,
             'tab' => $tab, 'filters' => $filters, 'counts' => array_column($counts, 'n', 'status'),
             'isManaged' => $ctx['profileRow']['kind'] === 'managed', 'profileName' => $ctx['profileRow']['display_name'],
+            'tease' => $tab === 'active' ? [
+                'id' => 'lista', 'title' => 'Mandar a lista pelo WhatsApp',
+                'text' => 'Escolha a frase. O WhatsApp abre com a mensagem e o link da lista; é só escolher para quem mandar.',
+                'note' => 'Quem receber vê as fotos e os nomes dos desejos que estão nos seus grupos, mesmo sem conta. Rascunhos e desejos só seus não aparecem.',
+                'options' => $this->c->get(\App\Services\TeaseService::class)->listOptions($ctx['profile']),
+            ] : null,
         ]);
     }
 

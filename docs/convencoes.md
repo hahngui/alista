@@ -49,6 +49,9 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
 - Consultas do dono nunca fazem JOIN com `reservations` (`WishRepository::listForOwner`).
 - Ordem, contagem, datas e mensagens de erro do dono não mudam por reserva. Teste isso em toda tela nova
   (veja `tests/Database/WishPrivacyTest.php`).
+- Provocações pelo WhatsApp (`TeaseService`, `TeaseController`): links públicos `/p/{d|l}{id}-{hmac}` assinados com
+  `app.key`, sem tabela. Só saem nome do perfil, título e foto de desejos ativos e compartilhados; nunca preço, loja ou
+  reserva. Quem presenteia usa só `/surpresa`, genérica. O partial `views/provocar/_botao.php` recebe `$tease`.
 - Autorização em `app/Policies/`, sempre no servidor. `WishPolicy::canReserve` rejeita autorreserva antes de olhar disponibilidade.
 
 ## Testes

@@ -57,6 +57,12 @@ final class WishController extends Controller
                 'wish' => WishProjection::forOwner($row) + ['main_media_id' => $row['main_media_id'], 'manual_price_cents' => $row['manual_price_cents'], 'manual_currency' => $row['manual_currency'], 'source_url' => $row['source_url'], 'variant_sku' => $row['variant_sku']],
                 'offers' => $svc->offers($id), 'media' => $media, 'groups' => $this->groupNames($svc->sharedGroupIds($id)),
                 'giverView' => $giverView, 'idem' => bin2hex(random_bytes(16)),
+                'tease' => $row['status'] === 'active' ? [
+                    'id' => 'desejo-' . $id, 'title' => 'Provocar pelo WhatsApp',
+                    'text' => 'Escolha a frase. O WhatsApp abre com a mensagem e o link pronto; é só escolher para quem mandar.',
+                    'note' => 'Quem receber vê a foto e o nome deste desejo, mesmo sem conta. Você continua sem saber se alguém escolheu.',
+                    'options' => $this->c->get(\App\Services\TeaseService::class)->wishOptions($id),
+                ] : null,
             ]);
         }
 

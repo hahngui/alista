@@ -155,3 +155,13 @@
     });
   });
 })();
+
+/* Provocar: ao escolher a frase o WhatsApp abre em outra aba/app; o diálogo fecha para a tela ficar limpa na volta. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('[data-al-tease]') : null;
+    if (!a) return;
+    var d = a.closest('dialog');
+    if (d && d.open) { setTimeout(function () { d.close('sent'); }, 300); }
+  });
+})();

@@ -86,6 +86,7 @@ return static function (Container $c): void {
     $c->set(AiInterpreter::class, static fn (Container $c) => new AiInterpreter($c->get(AiGateway::class)));
     $c->set(NotificationService::class, static fn (Container $c) => new NotificationService($c->get(Database::class)));
     $c->set(MediaService::class, static fn (Container $c) => new MediaService($c->get(Database::class), $c->get(Config::class)->path('private') . '/media', $c->get(SafeHttpClient::class)));
+    $c->set(\App\Services\TeaseService::class, static fn (Container $c) => new \App\Services\TeaseService($c->get(Database::class), $c->get(Secrets::class), $c->get(Config::class)));
     $c->set(UnitService::class, static fn (Container $c) => new UnitService($c->get(Database::class), $c->get(WishPolicy::class), $c->get(NotificationService::class), (int) $c->get(Config::class)->get('limits.max_quantity', 99)));
     $c->set(ReservationService::class, static fn (Container $c) => new ReservationService($c->get(Database::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
     $c->set(CollectiveService::class, static fn (Container $c) => new CollectiveService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));

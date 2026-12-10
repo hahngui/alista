@@ -85,6 +85,8 @@ final class ReservationController extends Controller
             'people' => $this->c->get(\App\Policies\ProfilePolicy::class)->giftableProfiles($account),
             'pools' => $done ? [] : $this->c->get(\App\Services\CollectiveService::class)->mine($account),
             'occasionChoices' => $done ? [] : $this->c->get(\App\Services\OccasionService::class)->choices($account),
+            // Provocação genérica: a mensagem não diz qual presente nem leva à lista (PRD 3.1).
+            'teases' => $done ? [] : array_map(fn (string $n) => $this->c->get(\App\Services\TeaseService::class)->giverOptions($n), array_combine(array_keys($byPerson), array_keys($byPerson))),
         ]);
     }
 

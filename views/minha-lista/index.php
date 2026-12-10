@@ -13,7 +13,10 @@ $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 10
 ?>
 <header class="al-page-head">
   <h1 class="al-page-title"><?= $isManaged ? 'Lista de ' . $e($profileName) : 'Minha lista' ?></h1>
-  <?= UI::button(['label' => 'Novo desejo', 'icon' => 'plus', 'href' => '/minha-lista/novo']) ?>
+  <div class="al-actions">
+    <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
+    <?= UI::button(['label' => 'Novo desejo', 'icon' => 'plus', 'href' => '/minha-lista/novo']) ?>
+  </div>
 </header>
 
 <nav class="al-segments" aria-label="Situação dos desejos">

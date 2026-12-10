@@ -21,6 +21,7 @@ use App\Controllers\WishController;
 use App\Controllers\InviteController;
 use App\Controllers\ProfileController;
 use App\Controllers\ReservationController;
+use App\Controllers\TeaseController;
 use App\Core\Router;
 
 /** Todas as rotas da aplicação. Agrupe por área do PRD (4.1). */
@@ -188,6 +189,11 @@ return static function (Router $r): void {
     $r->post('/vou-presentear/ideias', [IdeaController::class, 'create']);
     $r->get('/vou-presentear/ideias/{id:\d+}', [IdeaController::class, 'show']);
     $r->post('/vou-presentear/ideias/{id:\d+}/{acao:editar|colaborar|remover-colaborador|link|remover-link|imagem|remover-imagem|responsavel|vincular|situacao}', [IdeaController::class, 'act']);
+
+    // Provocações pelo WhatsApp: prévias públicas assinadas (sem reserva, nunca)
+    $r->get('/p/{token:[dl]\d+-[A-Za-z0-9_-]+}', [TeaseController::class, 'show']);
+    $r->get('/p/{token:d\d+-[A-Za-z0-9_-]+}/imagem', [TeaseController::class, 'image']);
+    $r->get('/surpresa', [TeaseController::class, 'surprise']);
 
     // Operação (PRD 18.4)
     $r->get('/saude', [HealthController::class, 'health']);

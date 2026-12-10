@@ -25,7 +25,10 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
 <?php else: ?>
   <?php foreach ($byPerson as $name => $rows): ?>
   <section class="al-section">
-    <h2>Para <?= $e($name) ?></h2>
+    <div class="al-section-head">
+      <h2>Para <?= $e($name) ?></h2>
+      <?php if (!empty($teases[$name])) { $tease = ['id' => 'p' . substr(md5((string) $name), 0, 8), 'title' => 'Provocar ' . $name, 'text' => 'Escolha a frase. O WhatsApp abre com a mensagem pronta; é só escolher para quem mandar.', 'note' => 'A mensagem não diz qual é o presente. O link leva a uma página de surpresa, sem nada da lista.', 'options' => $teases[$name]]; require __DIR__ . '/../provocar/_botao.php'; } ?>
+    </div>
     <ul class="al-rows">
       <?php foreach ($rows as $r): $rid = (int) $r['id']; ?>
       <li class="al-row" id="reserva-<?= $rid ?>">

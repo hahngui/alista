@@ -107,3 +107,22 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-table-wrap { overflow-x: auto; }
 .al-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .al-table th, .al-table td { text-align: left; padding: var(--space-8); border-bottom: 1px solid var(--border); white-space: nowrap; }
+
+/* Provocar pelo WhatsApp: frases em cartões grandes, um toque abre o WhatsApp */
+.al-tease-options { display: grid; gap: var(--space-8); margin: var(--space-8) 0; padding: 0; list-style: none; }
+.al-tease-option { display: flex; align-items: center; gap: var(--space-12); min-height: 56px; padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text);
+  font-size: 17px; line-height: 24px; text-decoration: none; }
+.al-tease-option .al-icon { flex: none; color: var(--brand-plum); }
+.al-tease-option:hover { border-color: var(--brand-plum); }
+.al-tease-option:focus-visible { outline: var(--focus-ring-width) solid var(--brand-plum); outline-offset: 3px; }
+.al-tease__card { display: grid; gap: var(--space-12); }
+.al-tease__img { width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--radius-card); background: var(--surface); }
+.al-tease__img--icon { display: grid; place-items: center; aspect-ratio: 4 / 3; color: var(--brand-plum); }
+.al-tease__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); margin: 0; padding: 0; list-style: none; }
+.al-tease__grid li { display: grid; gap: var(--space-8); font-size: 15px; line-height: 20px; }
+.al-tease__grid .al-tease__img { aspect-ratio: 1; max-height: none; object-fit: cover; }
+.al-tease__small { font-size: 15px; }
+.al-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.al-section-head h2 { margin: 0; }
+.al-page-head > .al-actions { margin: 0; }

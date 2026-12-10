@@ -105,6 +105,7 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
         </form>
         <?= UI::button(['label' => 'Recebi', 'variant' => 'secondary', 'icon' => 'package-check', 'attrs' => ['data-al-dialog-open' => 'receber']]) ?>
         <?= UI::button(['label' => 'Arquivar', 'variant' => 'ghost', 'attrs' => ['data-al-dialog-open' => 'arquivar']]) ?>
+        <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
       <?php else: ?>
         <form method="post" action="/desejos/<?= $id ?>/copiar" class="al-inline-form">
           <?= $csrfField ?>
