@@ -87,6 +87,10 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
 - **E-mail**: `App\Services\Mail\EmailService::send(categoria, chaveIdempotente, [to, subject, text])`. Registra em
   `email_messages` (sem corpo), usa Idempotency-Key no Resend. Driver por `mail.driver`: `resend`, `dev`
   (arquivos em storage/private/dev-mail) ou `memory` (testes). Código de acesso nunca vai para log nem fila.
+  Monte o corpo com `EmailContent` (título, parágrafos, `code`, `button`, `note`, rodapé) e passe
+  `$email->compose(to, subject, $content)`: sai texto simples e HTML com a marca (`EmailLayout`: tabelas, CSS inline,
+  Inter com fallback, modo escuro, logo PNG de `public/alista/assets`). Mensagem só com `text` também recebe o layout.
+  No `dev`, o HTML fica ao lado do .txt para conferir no navegador.
 - **Avisos**: aprovação, recusa e pedidos de entrada também vão para a central (`NotificationService`, categoria `group`).
 - **Testes HTTP**: `Tests\Support\Browser` simula um navegador (sessão, CSRF, e-mails em memória, `login($email)`).
 - `app.key` (HMAC de códigos, IPs e tokens) é obrigatória em produção, fora do Git.

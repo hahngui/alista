@@ -8,6 +8,7 @@ use App\Core\HttpException;
 use App\Core\Secrets;
 use App\Policies\GroupPolicy;
 use App\Policies\ProfilePolicy;
+use App\Services\Mail\EmailContent;
 use App\Services\Mail\EmailService;
 
 /**
@@ -168,11 +169,15 @@ final class GroupService
             $group = $this->group($groupId);
             $inviter = (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [$adminId]);
             $link = $this->email->appUrl('/convite/' . $token);
-            $emailed = $this->email->send('invitation', "invite:$id", [
-                'to' => $email,
-                'subject' => "Convite para o grupo {$group['name']} em A Lista",
-                'text' => "$inviter convidou você para o grupo \"{$group['name']}\" em A Lista.\n\nPara pedir entrada, abra o link abaixo e confirme seu e-mail. Um administrador do grupo aprova o pedido.\n\n$link\n\nO convite vale por " . self::INVITE_DAYS . ' dias.',
-            ]);
+            $emailed = $this->email->send('invitation', "invite:$id", $this->email->compose(
+                $email,
+                "Convite para o grupo {$group['name']} em A Lista",
+                (new EmailContent('Você foi convidado para um grupo', "$inviter convidou você para o grupo \"{$group['name']}\"."))
+                    ->paragraph("$inviter convidou você para o grupo \"{$group['name']}\" em A Lista.")
+                    ->paragraph('Para pedir entrada, abra o convite e confirme seu e-mail. Um administrador do grupo aprova o pedido.')
+                    ->button('Abrir o convite', $link)
+                    ->note('O convite vale por ' . self::INVITE_DAYS . ' dias.'),
+            ));
             $this->db->run('UPDATE invitations SET email_status = ? WHERE id = ?', [$emailed ? 'sent' : 'failed', $id]);
         }
         return ['token' => $token, 'id' => $id, 'emailed' => $emailed];
@@ -389,15 +394,20 @@ final class GroupService
         if ($a === null || $g === null) {
             return;
         }
-        $text = $approved
-            ? "Seu pedido para entrar no grupo \"{$g['name']}\" foi aprovado.\n\nEntre em A Lista para ver a família e adicionar seus desejos:\n\n" . $this->email->appUrl('/familia')
-            : "Seu pedido para entrar no grupo \"{$g['name']}\" não foi aprovado. Se achar que foi engano, fale com quem convidou você.";
+        $content = $approved
+            ? (new EmailContent('Sua entrada foi aprovada', "Você entrou no grupo \"{$g['name']}\"."))
+                ->paragraph("Seu pedido para entrar no grupo \"{$g['name']}\" foi aprovado.")
+                ->paragraph('Entre em A Lista para ver a família e adicionar seus desejos.')
+                ->button('Ver a família', $this->email->appUrl('/familia'))
+            : (new EmailContent('Sobre seu pedido de entrada'))
+                ->paragraph("Seu pedido para entrar no grupo \"{$g['name']}\" não foi aprovado.")
+                ->paragraph('Se achar que foi engano, fale com quem convidou você.');
         $this->notifications->notify($accountId, 'group', $approved ? "Você entrou em {$g['name']}" : "Pedido de entrada em {$g['name']} não aprovado", null, $approved ? '/familia/grupos/' . $groupId : null, null, 'group', $groupId);
-        $this->email->send('membership', 'membership:' . $groupId . ':' . $accountId . ':' . bin2hex(random_bytes(6)), [
-            'to' => (string) $a['email'],
-            'subject' => $approved ? 'Sua entrada no grupo foi aprovada' : 'Sobre seu pedido de entrada',
-            'text' => $text,
-        ], $accountId);
+        $this->email->send('membership', 'membership:' . $groupId . ':' . $accountId . ':' . bin2hex(random_bytes(6)), $this->email->compose(
+            (string) $a['email'],
+            $approved ? 'Sua entrada no grupo foi aprovada' : 'Sobre seu pedido de entrada',
+            $content,
+        ), $accountId);
     }
 
     /** Aviso na central para quem administra: há pedido de entrada (um por grupo e dia). */

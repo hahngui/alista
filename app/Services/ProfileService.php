@@ -7,6 +7,7 @@ use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\Secrets;
 use App\Policies\ProfilePolicy;
+use App\Services\Mail\EmailContent;
 use App\Services\Mail\EmailService;
 
 /**
@@ -196,14 +197,22 @@ final class ProfileService
         $p = $this->profile($profileId);
         $from = (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [$accountId]);
         $link = $this->email->appUrl('/perfil-convite/' . $token);
-        $text = $kind === 'co_manager'
-            ? "$from convidou você para ser responsável pelo perfil de {$p['display_name']} em A Lista. Responsáveis organizam a lista desse perfil e podem ver o que ainda está disponível para presentear.\n\nPara aceitar, abra o link e entre com este e-mail:\n\n$link"
-            : "$from quer transferir para você o perfil de {$p['display_name']} em A Lista, para que você mesmo organize a sua lista.\n\nPara aceitar, abra o link e entre com este e-mail:\n\n$link\n\nDepois do seu aceite, $from confirma a transferência.";
-        $emailed = $this->email->send('profile_request', "profile-request:$id", [
-            'to' => $email,
-            'subject' => $kind === 'co_manager' ? 'Convite para organizar um perfil em A Lista' : 'Transferência de perfil em A Lista',
-            'text' => $text . "\n\nO link vale por " . self::REQUEST_DAYS . ' dias.',
-        ]);
+        $content = $kind === 'co_manager'
+            ? (new EmailContent('Convite para organizar um perfil', "$from convidou você para ser responsável pelo perfil de {$p['display_name']}."))
+                ->paragraph("$from convidou você para ser responsável pelo perfil de {$p['display_name']} em A Lista. Responsáveis organizam a lista desse perfil e podem ver o que ainda está disponível para presentear.")
+                ->paragraph('Para aceitar, abra o convite e entre com este e-mail.')
+                ->button('Abrir o convite', $link)
+            : (new EmailContent('Transferência de perfil', "$from quer transferir para você o perfil de {$p['display_name']}."))
+                ->paragraph("$from quer transferir para você o perfil de {$p['display_name']} em A Lista, para que você mesmo organize a sua lista.")
+                ->paragraph('Para aceitar, abra o link e entre com este e-mail.')
+                ->button('Aceitar a transferência', $link)
+                ->paragraph("Depois do seu aceite, $from confirma a transferência.");
+        $content->note('O link vale por ' . self::REQUEST_DAYS . ' dias.');
+        $emailed = $this->email->send('profile_request', "profile-request:$id", $this->email->compose(
+            $email,
+            $kind === 'co_manager' ? 'Convite para organizar um perfil em A Lista' : 'Transferência de perfil em A Lista',
+            $content,
+        ));
         $this->audit->log($accountId, 'profile.request_' . $kind, 'profile', $profileId);
         return ['token' => $token, 'id' => $id, 'emailed' => $emailed];
     }

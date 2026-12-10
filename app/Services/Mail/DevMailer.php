@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Services\Mail;
 
 /**
- * Desenvolvimento local sem Resend: grava o texto do e-mail em storage/private/dev-mail/
+ * Desenvolvimento local sem Resend: grava o texto e o HTML do e-mail em storage/private/dev-mail/
  * (fora de public e do Git). Recusa funcionar em produção.
  */
 final class DevMailer implements Mailer
@@ -22,7 +22,9 @@ final class DevMailer implements Mailer
             @mkdir($this->dir, 0770, true);
         }
         $id = 'dev_' . bin2hex(random_bytes(6));
-        @file_put_contents($this->dir . '/' . gmdate('Ymd-His') . "-$id.txt", "Para: {$message['to']}\nAssunto: {$message['subject']}\n\n{$message['text']}\n");
+        $base = $this->dir . '/' . gmdate('Ymd-His') . "-$id";
+        @file_put_contents("$base.txt", "Para: {$message['to']}\nAssunto: {$message['subject']}\n\n{$message['text']}\n");
+        @file_put_contents("$base.html", $message['html']);
         return ['ok' => true, 'provider_id' => $id, 'error' => null, 'retryable' => false];
     }
 }

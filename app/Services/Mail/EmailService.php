@@ -40,7 +40,7 @@ final class EmailService
             'to' => $message['to'],
             'subject' => $message['subject'],
             'text' => $message['text'],
-            'html' => $message['html'] ?? self::htmlFromText($message['text']),
+            'html' => $message['html'] ?? $this->htmlFromText($message['subject'], $message['text']),
             'idempotency_key' => $idempotencyKey,
         ]);
         if ($result['ok']) {
@@ -52,16 +52,18 @@ final class EmailService
         return false;
     }
 
-    /** HTML mínimo e acessível a partir do texto simples, com a marca em texto. */
-    public static function htmlFromText(string $text): string
+    /**
+     * Mensagem com a marca a partir dos blocos (EmailContent).
+     * @return array{to:string,subject:string,text:string,html:string}
+     */
+    public function compose(string $to, string $subject, EmailContent $content): array
     {
-        $paras = '';
-        foreach (preg_split("/\n{2,}/", trim($text)) ?: [] as $p) {
-            $safe = nl2br(htmlspecialchars($p, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-            $safe = preg_replace('~(https?://[^\s<]+)~', '<a href="$1">$1</a>', $safe);
-            $paras .= '<p style="margin:0 0 16px">' . $safe . '</p>';
-        }
-        return '<!doctype html><html lang="pt-BR"><body style="font-family:Inter,Arial,sans-serif;color:#2b1d2b;line-height:1.5;max-width:520px;margin:0 auto;padding:24px">'
-            . '<p style="font-weight:700;font-size:18px;margin:0 0 24px">A Lista</p>' . $paras . '</body></html>';
+        return $content->toMessage($to, $subject, $this->appUrl);
+    }
+
+    /** HTML com a marca a partir de texto simples, para quem ainda não monta EmailContent. */
+    public function htmlFromText(string $subject, string $text): string
+    {
+        return EmailLayout::render(EmailContent::fromText($text), $subject, $this->appUrl);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\Database;
 use App\Core\Secrets;
+use App\Services\Mail\EmailContent;
 use App\Services\Mail\EmailService;
 
 /**
@@ -78,7 +79,7 @@ final class AuthCodeService
             $this->db->run("UPDATE auth_challenges SET send_status = 'skipped' WHERE id = ?", [$id]);
             return ['status' => 'send_failed'];
         }
-        $ok = $this->email->send('auth_code', "auth:$id", self::message($email, $code, $purpose), $accountId);
+        $ok = $this->email->send('auth_code', "auth:$id", $this->email->compose($email, 'Seu código de acesso', self::message($code, $purpose)), $accountId);
         $this->db->run('UPDATE auth_challenges SET send_status = ? WHERE id = ?', [$ok ? 'sent' : 'failed', $id]);
         return $ok ? ['status' => 'sent', 'challenge_id' => $id] : ['status' => 'send_failed', 'challenge_id' => $id];
     }
@@ -138,15 +139,18 @@ final class AuthCodeService
     }
 
     /** Código só no corpo, sem dados familiares (PRD 15). */
-    private static function message(string $email, string $code, string $purpose): array
+    private static function message(string $code, string $purpose): EmailContent
     {
         $what = match ($purpose) {
             'email_change' => 'confirmar seu novo e-mail em A Lista',
             'reauth' => 'confirmar que é você em A Lista',
             default => 'entrar em A Lista',
         };
-        $text = "Seu código para $what:\n\n$code\n\nEle vale por 10 minutos e só pode ser usado uma vez.\n\n"
-            . 'Se você não pediu este código, ignore este e-mail. Ninguém da equipe vai pedir que você o informe.';
-        return ['to' => $email, 'subject' => 'Seu código de acesso', 'text' => $text];
+        $content = (new EmailContent('Seu código de acesso', "Código $code para $what. Vale por 10 minutos."))
+            ->paragraph("Use este código para $what:")
+            ->code($code)
+            ->paragraph('Ele vale por 10 minutos e só pode ser usado uma vez.')
+            ->note('Se você não pediu este código, ignore este e-mail. Ninguém da equipe vai pedir que você o informe.');
+        return $content;
     }
 }

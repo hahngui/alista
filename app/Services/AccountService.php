@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\Database;
 use App\Core\HttpException;
+use App\Services\Mail\EmailContent;
 use App\Services\Mail\EmailService;
 
 /** Conta de acesso (PRD 7 e 18.2): criação após verificar o e-mail, nome de exibição e troca de e-mail. */
@@ -85,10 +86,12 @@ final class AccountService
         }
         $this->db->run('UPDATE accounts SET email = ?, email_verified_at = UTC_TIMESTAMP(6) WHERE id = ?', [$newEmail, $accountId]);
         $this->audit->log($accountId, 'account.email_changed', 'account', $accountId);
-        $this->email->send('security', 'email-changed:' . $accountId . ':' . bin2hex(random_bytes(8)), [
-            'to' => $old,
-            'subject' => 'O e-mail da sua conta mudou',
-            'text' => "O e-mail de acesso da sua conta em A Lista foi trocado.\n\nSe foi você, não precisa fazer nada. Se não foi, responda a este e-mail para falar com o suporte.",
-        ], $accountId);
+        $this->email->send('security', 'email-changed:' . $accountId . ':' . bin2hex(random_bytes(8)), $this->email->compose(
+            $old,
+            'O e-mail da sua conta mudou',
+            (new EmailContent('O e-mail da sua conta mudou', 'O e-mail de acesso da sua conta em A Lista foi trocado.'))
+                ->paragraph('O e-mail de acesso da sua conta em A Lista foi trocado.')
+                ->paragraph('Se foi você, não precisa fazer nada. Se não foi, responda a este e-mail para falar com o suporte.'),
+        ), $accountId);
     }
 }

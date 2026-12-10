@@ -9,6 +9,7 @@ use App\Core\Secrets;
 use App\Policies\GroupPolicy;
 use App\Policies\ProfilePolicy;
 use App\Policies\WishPolicy;
+use App\Services\Mail\EmailContent;
 use App\Services\Mail\EmailService;
 
 /**
@@ -242,12 +243,21 @@ final class CommunicationService
         $generic = in_array($cat, self::GENERIC, true);
         $subject = $generic ? 'Você tem uma atualização em A Lista' : (string) $n['title'];
         $open = $this->email->appUrl('/avisos/' . (int) $n['id']);
-        $text = $generic
-            ? "Olá!\n\nHá uma novidade para você em A Lista. Por cuidado com as surpresas, os detalhes só aparecem depois de entrar.\n\nAbrir: $open"
-            : "Olá!\n\n" . $n['title'] . ($n['body'] ? "\n\n" . $n['body'] : '') . "\n\nAbrir: $open";
-        $text .= "\n\nNão quer mais receber este tipo de e-mail? " . $this->email->appUrl('/avisos/desligar/' . $this->unsubscribeToken((int) $n['account_id'], $cat))
-            . "\nPreferências: " . $this->email->appUrl('/avisos/preferencias');
-        return ['to' => (string) $n['email'], 'subject' => $subject, 'text' => $text];
+        if ($generic) {
+            $content = (new EmailContent('Há uma novidade para você', 'Os detalhes só aparecem depois de entrar.'))
+                ->paragraph('Olá! Há uma novidade para você em A Lista.')
+                ->paragraph('Por cuidado com as surpresas, os detalhes só aparecem depois de entrar.');
+        } else {
+            $content = new EmailContent((string) $n['title'], $n['body'] ? mb_substr((string) $n['body'], 0, 120) : null);
+            if ($n['body']) {
+                $content->paragraph((string) $n['body']);
+            }
+        }
+        $content->button('Abrir o aviso', $open)
+            ->footerNote('Você recebe este e-mail pelas suas preferências de avisos em A Lista.')
+            ->footerLink('Não receber mais este tipo de e-mail', $this->email->appUrl('/avisos/desligar/' . $this->unsubscribeToken((int) $n['account_id'], $cat)))
+            ->footerLink('Preferências', $this->email->appUrl('/avisos/preferencias'));
+        return $this->email->compose((string) $n['email'], $subject, $content);
     }
 
     /** Resumo diário dos avisos marcados para resumo, no horário da conta. */
@@ -266,10 +276,13 @@ final class CommunicationService
             }
             $cats = array_column($this->db->all("SELECT DISTINCT category FROM notifications WHERE account_id = ? AND email_state = 'digest' AND id <= ?", [$accountId, (int) $r['last_id']]), 'category');
             $labels = array_map(static fn ($c) => self::CATEGORIES[$c][0] ?? $c, $cats);
-            $text = "Olá!\n\nVocê tem " . (int) $r['total'] . ((int) $r['total'] === 1 ? ' aviso novo' : ' avisos novos') . ' em A Lista: ' . implode(', ', $labels) . '.'
-                . "\n\nAbrir avisos: " . $this->email->appUrl('/avisos')
-                . "\n\nPreferências: " . $this->email->appUrl('/avisos/preferencias');
-            $ok = $this->email->send('digest', 'digest:' . $accountId . ':' . $local->format('Y-m-d'), ['to' => (string) $r['email'], 'subject' => 'Seu resumo de A Lista', 'text' => $text], $accountId);
+            $count = (int) $r['total'] . ((int) $r['total'] === 1 ? ' aviso novo' : ' avisos novos');
+            $content = (new EmailContent('Seu resumo do dia', "Você tem $count em A Lista."))
+                ->paragraph("Olá! Você tem $count em A Lista: " . implode(', ', $labels) . '.')
+                ->button('Abrir avisos', $this->email->appUrl('/avisos'))
+                ->footerNote('Você recebe este resumo pelas suas preferências de avisos em A Lista.')
+                ->footerLink('Preferências', $this->email->appUrl('/avisos/preferencias'));
+            $ok = $this->email->send('digest', 'digest:' . $accountId . ':' . $local->format('Y-m-d'), $this->email->compose((string) $r['email'], 'Seu resumo de A Lista', $content), $accountId);
             if ($ok) {
                 $this->db->run("UPDATE notifications SET email_state = 'sent' WHERE account_id = ? AND email_state = 'digest' AND id <= ?", [$accountId, (int) $r['last_id']]);
                 $sent++;
