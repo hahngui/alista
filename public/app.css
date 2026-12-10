@@ -71,3 +71,6 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 @media (min-width: 720px) {
   .al-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 }
+@media (max-width: 520px) {
+  .al-form__row--stack { grid-template-columns: 1fr; }
+}

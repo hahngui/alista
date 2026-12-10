@@ -87,6 +87,23 @@ final class WishHttpTest extends DatabaseTestCase
         $this->assertNotContains('Segredo em rascunho', $b->get('/familia/perfis/' . $this->personalProfile($ana))->body);
     }
 
+    /** Sem grupo, o desejo fica salvo só para a pessoa; editar não arquiva (só remover o último compartilhamento arquiva). */
+    public function testWishWithoutGroupStaysActiveAfterEdit(): void
+    {
+        $this->makeAccount('Ana');
+        $a = new Browser($this->database);
+        $a->login('ana@exemplo.test');
+        $res = $a->post('/minha-lista/manual', ['title' => 'Bicicleta']);
+        preg_match('~/desejos/(\d+)/editar~', $res->headers['Location'], $m);
+        $id = (int) $m[1];
+        $form = ['intent' => 'publish', 'title' => 'Bicicleta', 'type' => 'product', 'quantity' => '1', 'alternatives' => 'unanswered', 'manual_currency' => 'BRL'];
+        $a->post("/desejos/$id", $form);
+        $this->assertSame('active', $this->database->scalar('SELECT status FROM wishes WHERE id = ?', [$id]));
+        $a->post("/desejos/$id", ['title' => 'Bicicleta aro 29'] + $form);
+        $this->assertSame('active', $this->database->scalar('SELECT status FROM wishes WHERE id = ?', [$id]));
+        $this->assertContains('Ainda não está em nenhum grupo', $a->get("/desejos/$id")->body);
+    }
+
     public function testReservationIsInvisibleToOwnerAndIdempotent(): void
     {
         [$a, $b, $wish, $ana] = $this->published(2);

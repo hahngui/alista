@@ -109,6 +109,7 @@ final class WishService
             return ['ok' => false, 'errors' => $errors];
         }
         $wasDraft = $wish['status'] === 'draft';
+        $hadShares = !$wasDraft && $this->sharedGroupIds($wishId) !== [];
         $this->db->transaction(function (Database $db) use ($accountId, $wishId, $d, $wish, $wasDraft): void {
             $db->one('SELECT id FROM wishes WHERE id = ? FOR UPDATE', [$wishId]);
             $contentChanged = $wasDraft || self::contentDiffers($wish, $d);
@@ -133,8 +134,9 @@ final class WishService
         if (!$wasDraft && (int) $wish['quantity_requested'] !== $d['quantity'] && $this->units !== null) {
             $this->units->setQuantity($accountId, $wishId, $d['quantity']);
         }
-        if (!$wasDraft && $d['groups'] === [] && $wish['status'] === 'active' && $this->units !== null) {
+        if ($hadShares && $d['groups'] === [] && $wish['status'] === 'active' && $this->units !== null) {
             // Remover o último compartilhamento tira de circulação, como arquivar (PRD 7).
+            // Só vale para a remoção feita pelo titular; sair ou encerrar grupo não arquiva (PRD 20.3).
             $this->units->archive($accountId, $wishId);
         }
         return ['ok' => true, 'errors' => []];

@@ -118,7 +118,7 @@ if (!isset($currencies[$input['manual_currency'] ?? 'BRL'])) {
     <?= $source('description') ?>
   </div>
 
-  <div class="al-form__row">
+  <div class="al-form__row al-form__row--stack">
     <div class="al-field-wrap">
       <?= UI::select(['label' => 'Categoria', 'name' => 'category', 'value' => $input['category'] ?? '', 'options' => ['' => 'Sem categoria'] + array_combine(WishInput::CATEGORIES, WishInput::CATEGORIES), 'error' => $err('category')]) ?>
       <?= $source('category') ?>
