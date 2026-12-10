@@ -31,3 +31,43 @@
 .al-prefs dd { margin: 0 0 var(--space-8); color: var(--text-secondary); overflow-wrap: anywhere; }
 fieldset.al-form__row { border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom: var(--space-8); }
+
+/* E2: Minha lista, novo desejo, revisão e detalhe */
+.al-btn--ghost { background: transparent; color: var(--brand-plum); border-color: transparent; }
+.al-btn--ghost:hover { background: var(--state-neutral); }
+.al-btn--danger { background: var(--error); color: var(--surface); border-color: var(--error); }
+.al-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); margin: 0 0 var(--space-16); }
+.al-page-head .al-page-title { margin: 0; flex: 1 1 auto; }
+.al-segments { display: flex; gap: var(--space-8); overflow-x: auto; margin: 0 0 var(--space-16); padding-bottom: var(--space-4); }
+.al-segment { flex: 0 0 auto; display: inline-flex; align-items: center; gap: var(--space-4); min-height: var(--touch-target); padding: 0 var(--space-16); border-radius: var(--radius-pill); border: 1px solid var(--border); color: var(--text); text-decoration: none; background: var(--surface); }
+.al-segment[aria-current="page"] { background: var(--brand-plum); border-color: var(--brand-plum); color: var(--surface); }
+.al-segment__n { font-size: 13px; opacity: .8; }
+.al-filters { margin: 0 0 var(--space-16); padding: var(--space-12); border-radius: var(--radius-card); background: var(--surface); }
+.al-filters > summary, .al-section > details > summary, details.al-batch > summary { cursor: pointer; min-height: var(--touch-target); display: flex; align-items: center; gap: var(--space-8); color: var(--brand-plum); font-weight: 600; }
+.al-filters__form { margin-top: var(--space-12); }
+.al-more { display: flex; justify-content: center; margin: var(--space-24) 0; }
+.al-import--novo { margin-bottom: var(--space-24); }
+.al-import__clip { margin: calc(-1 * var(--space-16)) 0 var(--space-24); }
+.al-fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-12); min-width: 0; }
+.al-field-wrap { display: grid; gap: var(--space-4); }
+.al-field-wrap > .al-source { justify-self: start; }
+.al-wish-form { margin-bottom: var(--space-32); }
+.al-wish-form__actions { position: sticky; bottom: calc(var(--space-64) + var(--space-8)); background: var(--background); padding: var(--space-12) 0; }
+.al-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-12); margin: 0; padding: 0; list-style: none; }
+.al-gallery__item { display: grid; gap: var(--space-4); }
+.al-gallery__item img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-control); background: var(--surface); }
+.al-gallery__actions { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.al-detail { display: grid; gap: var(--space-16); }
+.al-detail__media img { width: 100%; max-height: 420px; object-fit: contain; border-radius: var(--radius-card); background: var(--surface); }
+.al-detail__media .al-thumb { width: 100%; height: 200px; }
+.al-detail__title { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 30px; color: var(--brand-plum); overflow-wrap: anywhere; }
+.al-detail__meta { display: flex; flex-wrap: wrap; gap: var(--space-8); color: var(--text-secondary); margin: 0; }
+.al-detail__desc { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.al-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-8) var(--space-16); margin: 0; }
+.al-facts dt { color: var(--text-secondary); }
+.al-facts dd { margin: 0; overflow-wrap: anywhere; }
+.al-thumbs { display: flex; gap: var(--space-8); overflow-x: auto; margin: 0; padding: 0; list-style: none; }
+.al-thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-small); }
+@media (min-width: 720px) {
+  .al-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+}

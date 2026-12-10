@@ -243,8 +243,17 @@ final class FamilyController extends Controller
             throw new HttpException(404, 'Perfil não encontrado.');
         }
         $p = $profiles->profile($pid);
+        // Lista para quem presenteia (E2/E3): só disponibilidade reduzida, nunca quem escolheu.
+        $wishes = null;
+        $wishFilters = \App\Controllers\MyListController::filters($request);
+        if ($policy->canViewAsGiver($account, $pid)) {
+            $rows = $this->c->get(\App\Repositories\WishRepository::class)->searchForGiver($pid, $account, $wishFilters);
+            $wishes = array_map([\App\Services\WishPresenter::class, 'giverCard'], $rows);
+        }
         return $this->page('family/profile', 'familia', [
             'title' => $p['display_name'],
+            'wishes' => $wishes,
+            'wishFilters' => $wishFilters,
             'profile' => $p,
             'prefs' => $prefs,
             'managers' => $p['kind'] === 'managed' ? $profiles->managers($pid) : [],

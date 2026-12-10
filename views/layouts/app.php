@@ -18,6 +18,7 @@ use App\Core\Nav;
 <?= UI::head() ?>
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
+<script src="/desejos.js" defer></script>
 </head>
 <body class="al-root al-page">
 <a class="al-sr al-skip" href="#conteudo">Pular para o conteúdo</a>

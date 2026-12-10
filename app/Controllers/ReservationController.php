@@ -1,0 +1,94 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Controllers\Concerns\ActsForProfile;
+use App\Core\HttpException;
+use App\Core\Request;
+use App\Core\Response;
+use App\Services\ReservationService;
+
+/** Reservas individuais e a área "Vou presentear" (PRD 4.1, 8). */
+final class ReservationController extends Controller
+{
+    use ActsForProfile;
+
+    public function reserve(Request $request): Response
+    {
+        $account = $this->account($request);
+        $wishId = (int) $request->param('id');
+        $qty = (int) ($request->input('quantidade') ?? 1);
+        try {
+            $r = $this->c->get(ReservationService::class)->reserve($account, $wishId, $qty, $this->idemKey($request));
+        } catch (HttpException $e) {
+            if ($request->wantsJson()) {
+                return $this->json(['ok' => false, 'message' => $e->getMessage()], $e->status);
+            }
+            if ($e->status === 404) {
+                throw $e;
+            }
+            return $this->back('/desejos/' . $wishId . '#reservar', $e->getMessage(), 'error');
+        }
+        $n = count($r['reservations']);
+        if ($request->wantsJson()) {
+            return $this->json(['ok' => true, 'units' => $n, 'replayed' => $r['replayed']]);
+        }
+        // A confirmação só aparece depois do commit (PRD 8.3).
+        return $this->back('/desejos/' . $wishId . '#reservar', $n > 1 ? 'Reservado: ' . $n . ' unidades são suas.' : 'Reservado. Esse presente é seu.');
+    }
+
+    public function transition(Request $request): Response
+    {
+        $account = $this->account($request);
+        $to = match ($request->param('acao')) {
+            'comprei' => 'purchased',
+            'entreguei' => 'delivered',
+            'reservado' => 'reserved',
+            default => 'released',
+        };
+        $svc = $this->c->get(ReservationService::class);
+        $back = self::safeReturn($request->input('volta'), '');
+        try {
+            $r = $svc->transition($account, (int) $request->param('id'), $to, !empty($request->input('confirmar_comprado')));
+        } catch (HttpException $e) {
+            if ($e->status === 404) {
+                throw $e;
+            }
+            return $this->back($back !== '' ? $back : '/vou-presentear', $e->getMessage(), 'error');
+        }
+        $msg = match ($to) {
+            'purchased' => 'Anotado: você comprou. Só você vê isso.',
+            'delivered' => 'Anotado: você entregou. A lista de quem recebeu não muda sozinha.',
+            'reserved' => 'Voltou para reservado.',
+            default => 'Pronto, você desistiu. A unidade voltou a ficar disponível.',
+        };
+        if ($back === '') {
+            $back = $this->c->get(\App\Policies\WishPolicy::class)->canViewAsGiver($account, $r['wish_id']) ? '/desejos/' . $r['wish_id'] . '#reservar' : '/vou-presentear';
+        }
+        return $this->back($back, $msg);
+    }
+
+    public function index(Request $request): Response
+    {
+        $account = $this->account($request);
+        $done = ($request->query['ver'] ?? '') === 'entregues';
+        $rows = $this->c->get(ReservationService::class)->mine($account, $done);
+        $byPerson = [];
+        foreach ($rows as $r) {
+            $byPerson[$r['recipient_name']][] = $r;
+        }
+        return $this->page('vou-presentear/index', 'vou-presentear', [
+            'title' => 'Vou presentear',
+            'byPerson' => $byPerson,
+            'done' => $done,
+            'people' => $this->c->get(\App\Policies\ProfilePolicy::class)->giftableProfiles($account),
+        ]);
+    }
+
+    /** Link dos avisos privados: leva ao compromisso. */
+    public function show(Request $request): Response
+    {
+        return Response::redirect('/vou-presentear#reserva-' . (int) $request->param('id'));
+    }
+}

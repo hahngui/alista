@@ -7,6 +7,10 @@
 <p class="al-section__text">Aniversário: <?= $e($b) ?></p>
 <?php endif ?>
 
+<?php if (isset($wishes) && $wishes !== null): ?>
+<?php require __DIR__ . '/../desejo/_lista-familiar.php'; ?>
+<?php endif ?>
+
 <section class="al-section" aria-labelledby="prefs">
   <h2 id="prefs">Preferências</h2>
   <?php $has = $prefs['likes'] || $prefs['avoid'] || $prefs['colors'] || $prefs['notes'] || $prefs['sizes']; ?>

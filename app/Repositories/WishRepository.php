@@ -79,4 +79,106 @@ final class WishRepository
             return $id;
         });
     }
+
+    /**
+     * Minha lista com busca e filtros (PRD 7, RF-07). Nunca toca reservations: nenhum filtro
+     * ou ordenação pode revelar disponibilidade ao titular.
+     * @param array{q?:string,category?:string,type?:string,favorites?:bool,status?:string,min?:?int,max?:?int,unknown_price?:bool} $f
+     * @return array{items:list<array>,total:int}
+     */
+    public function searchForOwner(int $profileId, array $f, int $limit, int $offset = 0): array
+    {
+        $statuses = match ($f['status'] ?? 'active') {
+            'draft' => ["'draft'"],
+            'received' => ["'received'"],
+            'archived' => ["'archived'"],
+            default => ["'active'"],
+        };
+        [$where, $params] = self::filters($f, ['p' => $profileId]);
+        $base = 'FROM wishes w
+              LEFT JOIN offers o ON o.wish_id = w.id AND o.is_primary = 1
+             WHERE w.profile_id = :p AND w.status IN (' . implode(',', $statuses) . ')' . $where;
+        $total = (int) $this->db->scalar('SELECT COUNT(*) ' . $base, $params);
+        $items = $this->db->all(
+            'SELECT ' . self::CONTENT_COLS . ', w.main_media_id, w.manual_price_cents, w.manual_currency,
+                    o.price_cents AS offer_price_cents, o.currency AS offer_currency, o.price_kind AS offer_price_kind ' . $base . '
+              ORDER BY w.is_favorite DESC, w.sort_position IS NULL, w.sort_position, w.created_at DESC, w.id DESC
+              LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset),
+            $params,
+        );
+        return ['items' => $items, 'total' => $total];
+    }
+
+    /**
+     * Lista de outra pessoa para quem presenteia, com filtros (inclui disponibilidade).
+     * @return list<array>
+     */
+    public function searchForGiver(int $profileId, int $viewerAccountId, array $f): array
+    {
+        $rows = $this->listForGiver($profileId, $viewerAccountId);
+        $ids = array_map(static fn ($r) => (int) $r['id'], $rows);
+        if ($ids === []) {
+            return [];
+        }
+        [$where, $params] = self::filters($f, []);
+        $in = implode(',', $ids);
+        $extra = $this->db->all(
+            'SELECT w.id, w.main_media_id, w.manual_price_cents, w.manual_currency, o.price_cents AS offer_price_cents, o.currency AS offer_currency, o.price_kind AS offer_price_kind
+               FROM wishes w LEFT JOIN offers o ON o.wish_id = w.id AND o.is_primary = 1
+              WHERE w.id IN (' . $in . ')' . $where,
+            $params,
+        );
+        $byId = array_column($extra, null, 'id');
+        $out = [];
+        foreach ($rows as $r) {
+            if (!isset($byId[$r['id']])) {
+                continue;
+            }
+            $r += $byId[$r['id']];
+            $avail = $f['availability'] ?? '';
+            if ($avail === 'available' && (int) $r['units_open'] === 0) {
+                continue;
+            }
+            if ($avail === 'chosen' && (int) $r['units_open'] > 0) {
+                continue;
+            }
+            $out[] = $r;
+        }
+        return $out;
+    }
+
+    /** @return array{0:string,1:array} */
+    private static function filters(array $f, array $params): array
+    {
+        $where = '';
+        if (($q = trim((string) ($f['q'] ?? ''))) !== '') {
+            $where .= ' AND (w.title LIKE :q OR w.description LIKE :q2)';
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $params['q'] = $like;
+            $params['q2'] = $like;
+        }
+        if (!empty($f['category'])) {
+            $where .= ' AND w.category = :cat';
+            $params['cat'] = (string) $f['category'];
+        }
+        if (!empty($f['type'])) {
+            $where .= ' AND w.type = :type';
+            $params['type'] = (string) $f['type'];
+        }
+        if (!empty($f['favorites'])) {
+            $where .= ' AND w.is_favorite = 1';
+        }
+        $min = $f['min'] ?? null;
+        $max = $f['max'] ?? null;
+        if ($min !== null || $max !== null) {
+            // Só valores comparáveis em BRL e exatos; sem conversão de moeda (PRD 5.4, CA-26).
+            $price = "COALESCE(IF(w.manual_currency = 'BRL', w.manual_price_cents, NULL), IF(o.currency = 'BRL' AND o.price_kind = 'exact', o.price_cents, NULL))";
+            $cond = [];
+            if ($min !== null) { $cond[] = "$price >= :pmin"; $params['pmin'] = (int) $min; }
+            if ($max !== null) { $cond[] = "$price <= :pmax"; $params['pmax'] = (int) $max; }
+            $c = '(' . implode(' AND ', $cond) . ')';
+            $where .= !empty($f['unknown_price']) ? " AND ($c OR $price IS NULL)" : " AND $c";
+        }
+        return [$where, $params];
+    }
 }

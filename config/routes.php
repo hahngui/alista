@@ -5,8 +5,13 @@ use App\Controllers\AuthController;
 use App\Controllers\FamilyController;
 use App\Controllers\HealthController;
 use App\Controllers\HomeController;
+use App\Controllers\ImportController;
+use App\Controllers\MediaController;
+use App\Controllers\MyListController;
+use App\Controllers\WishController;
 use App\Controllers\InviteController;
 use App\Controllers\ProfileController;
+use App\Controllers\ReservationController;
 use App\Core\Router;
 
 /** Todas as rotas da aplicação. Agrupe por área do PRD (4.1). */
@@ -76,6 +81,39 @@ return static function (Router $r): void {
     $r->post('/meu-perfil/email/confirmar', [ProfileController::class, 'emailReauthSend']);
     $r->post('/meu-perfil/email/confirmar/codigo', [ProfileController::class, 'emailReauthVerify']);
     $r->post('/meu-perfil/email/cancelar', [ProfileController::class, 'cancelEmailChange']);
+
+    // Minha lista e desejos (E2, PRD 5)
+    $r->get('/minha-lista', [MyListController::class, 'index']);
+    $r->get('/minha-lista/novo', [MyListController::class, 'create']);
+    $r->post('/minha-lista/importar', [MyListController::class, 'import']);
+    $r->post('/minha-lista/manual', [MyListController::class, 'manual']);
+    $r->get('/minha-lista/lote/{id:\d+}', [MyListController::class, 'batch']);
+    $r->post('/minha-lista/ordem', [MyListController::class, 'reorder']);
+    $r->get('/compartilhar', [MyListController::class, 'shareTarget']);
+    $r->get('/desejos/{id:\d+}', [WishController::class, 'show']);
+    $r->get('/desejos/{id:\d+}/editar', [WishController::class, 'edit']);
+    $r->post('/desejos/{id:\d+}', [WishController::class, 'save']);
+    $r->post('/desejos/{id:\d+}/rascunho', [WishController::class, 'autosave']);
+    $r->post('/desejos/{id:\d+}/favorito', [WishController::class, 'favorite']);
+    $r->post('/desejos/{id:\d+}/receber', [WishController::class, 'receive']);
+    $r->post('/desejos/{id:\d+}/arquivar', [WishController::class, 'archive']);
+    $r->post('/desejos/{id:\d+}/descartar', [WishController::class, 'discard']);
+    $r->post('/desejos/{id:\d+}/copiar', [WishController::class, 'copy']);
+    $r->post('/desejos/{id:\d+}/imagens', [WishController::class, 'uploadImage']);
+    $r->post('/desejos/{id:\d+}/imagens/{media:\d+}/{acao:principal|remover}', [WishController::class, 'imageAction']);
+    $r->post('/desejos/{id:\d+}/ofertas', [WishController::class, 'addOffer']);
+    $r->post('/desejos/{id:\d+}/ofertas/{offer:\d+}/remover', [WishController::class, 'removeOffer']);
+    $r->post('/importar/{id:\d+}/{acao:processar|tentar}', [ImportController::class, 'process']);
+    $r->post('/importar/{id:\d+}/enriquecer', [ImportController::class, 'enrich']);
+    $r->post('/importar/{id:\d+}/escolher', [ImportController::class, 'choose']);
+    $r->post('/importar/{id:\d+}/cancelar', [ImportController::class, 'cancel']);
+    $r->get('/midia/{id:\d+}', [MediaController::class, 'show']);
+
+    // Reservas e "Vou presentear" (E3, PRD 8)
+    $r->post('/desejos/{id:\d+}/reservar', [ReservationController::class, 'reserve']);
+    $r->post('/reservas/{id:\d+}/{acao:comprei|entreguei|reservado|liberar}', [ReservationController::class, 'transition']);
+    $r->get('/vou-presentear', [ReservationController::class, 'index']);
+    $r->get('/vou-presentear/{id:\d+}', [ReservationController::class, 'show']);
 
     // Operação (PRD 18.4)
     $r->get('/saude', [HealthController::class, 'health']);
