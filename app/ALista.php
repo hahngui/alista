@@ -613,7 +613,8 @@ final class UI
     {
         $tag = isset($p['href']) ? 'a' : 'div';
         return '<' . $tag . self::attrs(['class' => self::cls('al-group', $p['class'] ?? null), 'href' => $p['href'] ?? null]) . '>'
-            . self::avatar(['name' => $p['name'] ?? '', 'image' => $p['image'] ?? null, 'decorative' => true])
+            . (isset($p['icon']) ? '<span class="al-group__icon" aria-hidden="true">' . self::icon($p['icon']) . '</span>'
+                : self::avatar(['name' => $p['name'] ?? '', 'image' => $p['image'] ?? null, 'decorative' => true]))
             . '<span class="al-group__text"><strong>' . self::e($p['name'] ?? '') . '</strong>'
             . (isset($p['meta']) ? '<small>' . self::e($p['meta']) . '</small>' : '') . '</span>'
             . (isset($p['href']) ? self::icon('chevron-right') : '') . '</' . $tag . '>';

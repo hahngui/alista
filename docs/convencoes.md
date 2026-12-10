@@ -108,3 +108,14 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
   `searchForOwner` + `WishProjection::forOwner`; nada de reserva sai para o titular, também pelo MCP (teste em `tests/Database/McpTest.php`).
 - `/mcp`, `/oauth/token|registrar|revogar` e `/.well-known/` não abrem sessão nem pedem CSRF (`App::SESSIONLESS_PREFIXES`).
 - A pessoa vê e desconecta assistentes em `/meu-perfil/assistentes`; "desconectar todos os aparelhos" também derruba assistentes.
+
+## Navegação e telas (revisão de UX, dez/2026)
+
+- **Voltar** fica no topo da tela, acima do título: `UI::button(['label' => 'Pai', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/pai'), 'class' => 'al-back'])`.
+  Vai sempre para o pai lógico da tela, nunca para o histórico do navegador (que levava a formulários já enviados).
+  Tela aberta de mais de um lugar: quem linka passa `?volta=/caminho`; `$back()` aceita só caminho interno e `$backLabel('Pai')` vira "Voltar".
+- A marca no cabeçalho leva ao Início (`/inicio`; na landing, `/`).
+- Público vai dos 18 aos 80+: uma ação principal por tela, rótulos em linguagem do dia a dia, alvos de 48 px, o raro em
+  `<details class="al-more-details">` ("Mais detalhes", "Configurações do grupo", "Conta e segurança").
+- Campo que a importação achou aparece como texto editável com sublinhado pontilhado (`.al-inline`, `.al-inline--found`), não como formulário.
+- Layout: até 999 px menu embaixo; a partir de 1000 px menu lateral fixo e listas em grade (CSS no fim de `public/app.css`).

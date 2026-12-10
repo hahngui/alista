@@ -13,26 +13,27 @@
 </details>
 
 <details class="al-more-details al-more-details--section" id="gostos">
-  <summary>Do que você gosta e tamanhos <span>(ajuda a família a acertar)</span></summary>
+  <summary>Seus gostos e tamanhos</summary>
+  <p class="al-section__text">Ajuda a família a acertar no presente.</p>
   <?php $pid = $profile['id']; $whose = 'você'; require __DIR__ . '/_prefs.php'; ?>
 </details>
 
 <section class="al-section" aria-labelledby="atalhos">
   <h2 id="atalhos" class="al-sr">Mais</h2>
-  <?= UI::groupRow(['name' => 'Datas e lembretes', 'meta' => 'Aniversários, ocasiões e quando avisar', 'href' => '/ocasioes']) ?>
-  <?= UI::groupRow(['name' => 'Perguntas', 'meta' => 'Perguntas da família, sem saber quem perguntou', 'href' => '/perguntas']) ?>
-  <?= UI::groupRow(['name' => 'Perfis que você organiza', 'meta' => 'Listas de quem não usa o app, como crianças', 'href' => '/meu-perfil/perfis']) ?>
-  <?= UI::groupRow(['name' => 'Preços acompanhados', 'meta' => 'Aviso quando um preço cair', 'href' => '/precos']) ?>
-  <?= UI::groupRow(['name' => 'Avisos', 'meta' => 'Escolha o que chega por e-mail e no celular', 'href' => '/avisos/preferencias?volta=/meu-perfil']) ?>
-  <?= UI::groupRow(['name' => 'ChatGPT e Claude', 'meta' => 'Use sua lista conversando com um assistente', 'href' => '/meu-perfil/assistentes']) ?>
+  <?= UI::groupRow(['name' => 'Datas e lembretes', 'icon' => 'calendar', 'meta' => 'Aniversários, ocasiões e quando avisar', 'href' => '/ocasioes']) ?>
+  <?= UI::groupRow(['name' => 'Perguntas', 'icon' => 'message-circle-question', 'meta' => 'Perguntas da família, sem saber quem perguntou', 'href' => '/perguntas']) ?>
+  <?= UI::groupRow(['name' => 'Perfis que você organiza', 'icon' => 'users-round', 'meta' => 'Listas de quem não usa o app, como crianças', 'href' => '/meu-perfil/perfis']) ?>
+  <?= UI::groupRow(['name' => 'Preços acompanhados', 'icon' => 'trending-down', 'meta' => 'Aviso quando um preço cair', 'href' => '/precos']) ?>
+  <?= UI::groupRow(['name' => 'Avisos', 'icon' => 'bell', 'meta' => 'Escolha o que chega por e-mail e no celular', 'href' => '/avisos/preferencias?volta=/meu-perfil']) ?>
+  <?= UI::groupRow(['name' => 'ChatGPT e Claude', 'icon' => 'message-circle', 'meta' => 'Use sua lista conversando com um assistente', 'href' => '/meu-perfil/assistentes']) ?>
 </section>
 
 <details class="al-more-details al-more-details--section" id="conta">
   <summary>Conta e segurança</summary>
-  <?= UI::groupRow(['name' => 'E-mail de acesso', 'meta' => $email, 'href' => '/meu-perfil/email']) ?>
-  <?= UI::groupRow(['name' => 'Aparelhos conectados', 'meta' => 'Veja e desconecte aparelhos', 'href' => '/meu-perfil/sessoes']) ?>
-  <?= UI::groupRow(['name' => 'Baixar meus dados', 'meta' => 'Arquivo com seus perfis, desejos e preferências', 'href' => '/meu-perfil/exportar']) ?>
-  <?= UI::groupRow(['name' => 'Excluir conta', 'meta' => 'Veja o que acontece antes de confirmar', 'href' => '/meu-perfil/excluir']) ?>
+  <?= UI::groupRow(['name' => 'E-mail de acesso', 'icon' => 'mail', 'meta' => $email, 'href' => '/meu-perfil/email']) ?>
+  <?= UI::groupRow(['name' => 'Aparelhos conectados', 'icon' => 'settings', 'meta' => 'Veja e desconecte aparelhos', 'href' => '/meu-perfil/sessoes']) ?>
+  <?= UI::groupRow(['name' => 'Baixar meus dados', 'icon' => 'list', 'meta' => 'Arquivo com seus perfis, desejos e preferências', 'href' => '/meu-perfil/exportar']) ?>
+  <?= UI::groupRow(['name' => 'Excluir conta', 'icon' => 'trash-2', 'meta' => 'Veja o que acontece antes de confirmar', 'href' => '/meu-perfil/excluir']) ?>
 </details>
 
 <form method="post" action="/sair" class="al-form al-logout">

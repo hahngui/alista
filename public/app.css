@@ -302,3 +302,14 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-logout { margin-top: var(--space-24); }
 .al-more-details--section .al-section { margin-bottom: var(--space-16); }
 .al-more-details--section .al-group + .al-group, .al-section .al-group + .al-group { margin-top: var(--space-8); }
+.al-group__icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--brand-blush); color: var(--brand-plum); }
+.al-group__icon .al-icon { width: 22px; height: 22px; }
+/* Fundo creme no conteúdo para os cartões brancos se destacarem; cabeçalho e menu continuam brancos. */
+.al-page .al-screen { background: var(--background); }
+.al-row { border: 1px solid var(--border); }
+.al-segment:not([aria-current="page"]) { background: var(--surface); }
+.al-landing-wrap .al-appbar { background: transparent; border: 0; padding-inline: 0; }
+.al-landing-wrap .al-steps .al-step { height: 100%; box-sizing: border-box; }
+.al-landing-wrap .al-btn--primary { min-height: 56px; padding-inline: var(--space-24); font-size: 18px; }
+.al-auth .al-input[name="code"] { font-size: 28px; line-height: 36px; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; min-height: 64px; }
+.al-auth .al-input[name="email"] { font-size: 18px; min-height: 56px; }

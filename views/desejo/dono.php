@@ -19,7 +19,6 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
 ?>
 <header class="al-page-head">
   <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/minha-lista' . ($status !== 'active' ? '?ver=' . $status : '')), 'class' => 'al-back']) ?>
-  <?php if ($status === 'active'): ?><?= UI::button(['label' => 'Editar', 'variant' => 'secondary', 'icon' => 'pencil', 'href' => '/desejos/' . $id . '/editar']) ?><?php endif ?>
 </header>
 
 <?php if ($status === 'received'): ?>
@@ -50,8 +49,10 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
     </p>
     <?php if ($wish['description']): ?><p class="al-detail__desc"><?= $e($wish['description']) ?></p><?php endif ?>
     <dl class="al-facts">
+      <?php if ($wish['quantity_requested'] > 1 || $wish['quantity_received'] > 0): ?>
       <dt>Quantidade</dt>
       <dd><?= $wish['quantity_requested'] === 1 ? '1 pedida' : $e($wish['quantity_requested']) . ' pedidas' ?><?= $wish['quantity_received'] > 0 ? ' · ' . $e($wish['quantity_received']) . ($wish['quantity_received'] === 1 ? ' recebida' : ' recebidas') : '' ?></dd>
+      <?php endif ?>
       <?php if ($variant !== ''): ?><dt>Variação</dt><dd><?= $e($variant) ?></dd><?php endif ?>
       <?php if ($wish['variant_sku']): ?><dt>Código</dt><dd><?= $e($wish['variant_sku']) ?></dd><?php endif ?>
       <?php if (($wish['alternatives'] ?? 'unanswered') !== 'unanswered'): ?><dt>Alternativas</dt><dd><?= $e(WishInput::ALTERNATIVES[$wish['alternatives']] ?? '') ?></dd><?php endif ?>
@@ -98,6 +99,7 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
 
     <div class="al-actions">
       <?php if ($status === 'active'): ?>
+        <?= UI::button(['label' => 'Editar', 'variant' => 'secondary', 'icon' => 'pencil', 'href' => '/desejos/' . $id . '/editar']) ?>
         <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
         <form method="post" action="/desejos/<?= $id ?>/favorito" class="al-inline-form">
           <?= $csrfField ?><input type="hidden" name="on" value="<?= $wish['is_favorite'] ? '' : '1' ?>">
