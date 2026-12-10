@@ -78,3 +78,11 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 /* E4: coletivos, amigo-secreto, perguntas, ideias */
 .al-input--compact { min-height: 44px; width: 9em; padding: 8px 10px; }
 .al-confirm-form { display: inline-flex; gap: var(--space-8); align-items: center; }
+
+/* E4: perguntas anônimas e ideias privadas */
+.al-disclosure { margin: var(--space-16) 0; }
+.al-disclosure > summary { cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-8); font-weight: 600; color: var(--text-strong, inherit); min-height: 44px; }
+.al-disclosure[open] > summary { margin-bottom: var(--space-8); }
+.al-row--stack { flex-direction: column; align-items: stretch; gap: var(--space-8); }
+.al-question { margin: var(--space-4) 0; white-space: normal; }
+.al-answer { margin: var(--space-4) 0; padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--surface); }

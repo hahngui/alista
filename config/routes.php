@@ -7,6 +7,8 @@ use App\Controllers\ExchangeController;
 use App\Controllers\FamilyController;
 use App\Controllers\HealthController;
 use App\Controllers\HomeController;
+use App\Controllers\IdeaController;
+use App\Controllers\QuestionController;
 use App\Controllers\ImportController;
 use App\Controllers\MediaController;
 use App\Controllers\MyListController;
@@ -129,6 +131,16 @@ return static function (Router $r): void {
     $r->post('/familia/grupos/{id:\d+}/amigo-secreto', [ExchangeController::class, 'create']);
     $r->get('/amigo-secreto/{id:\d+}', [ExchangeController::class, 'show']);
     $r->post('/amigo-secreto/{id:\d+}/{acao:responder|regras|sortear|cancelar}', [ExchangeController::class, 'act']);
+
+    // Perguntas anônimas e ideias privadas (E4, PRD 13)
+    $r->get('/perguntas', [QuestionController::class, 'index']);
+    $r->post('/perguntas', [QuestionController::class, 'ask']);
+    $r->post('/perguntas/{id:\d+}/{acao:responder|encerrar|bloquear|denunciar}', [QuestionController::class, 'act']);
+    $r->get('/vou-presentear/ideias', [IdeaController::class, 'index']);
+    $r->get('/vou-presentear/ideias/nova', [IdeaController::class, 'createForm']);
+    $r->post('/vou-presentear/ideias', [IdeaController::class, 'create']);
+    $r->get('/vou-presentear/ideias/{id:\d+}', [IdeaController::class, 'show']);
+    $r->post('/vou-presentear/ideias/{id:\d+}/{acao:editar|colaborar|remover-colaborador|link|remover-link|imagem|remover-imagem|responsavel|vincular|situacao}', [IdeaController::class, 'act']);
 
     // Operação (PRD 18.4)
     $r->get('/saude', [HealthController::class, 'health']);

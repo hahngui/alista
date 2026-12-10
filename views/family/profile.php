@@ -9,6 +9,12 @@
 
 <?php if (isset($wishes) && $wishes !== null): ?>
 <?php require __DIR__ . '/../desejo/_lista-familiar.php'; ?>
+<section class="al-section" aria-labelledby="surpresa">
+  <h2 id="surpresa">Para acertar no presente</h2>
+  <?php $askProfileId = (int) $profile['id']; $askWishId = null; $askName = (string) $profile['display_name']; $askBack = '/familia/perfis/' . (int) $profile['id']; require __DIR__ . '/../perguntas/_perguntar.php'; ?>
+  <p><?= UI::link(['label' => 'Anotar uma ideia para surpreender', 'href' => '/vou-presentear/ideias/nova?perfil=' . (int) $profile['id']]) ?></p>
+  <p><?= UI::link(['label' => 'Organizar um presente coletivo', 'href' => '/coletivos/novo?perfil=' . (int) $profile['id']]) ?></p>
+</section>
 <?php endif ?>
 
 <section class="al-section" aria-labelledby="prefs">

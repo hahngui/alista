@@ -39,6 +39,8 @@ use App\Services\UnitService;
 use App\Services\ReservationService;
 use App\Services\CollectiveService;
 use App\Services\ExchangeService;
+use App\Services\IdeaService;
+use App\Services\QuestionService;
 use App\Services\WishService;
 
 /** Registro de Services, Repositories e Policies. Cada etapa acrescenta os seus aqui. */
@@ -80,6 +82,8 @@ return static function (Container $c): void {
     $c->set(ReservationService::class, static fn (Container $c) => new ReservationService($c->get(Database::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
     $c->set(CollectiveService::class, static fn (Container $c) => new CollectiveService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
     $c->set(ExchangeService::class, static fn (Container $c) => new ExchangeService($c->get(Database::class), $c->get(GroupPolicy::class), $c->get(ProfilePolicy::class), $c->get(NotificationService::class)));
+    $c->set(QuestionService::class, static fn (Container $c) => new QuestionService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
+    $c->set(IdeaService::class, static fn (Container $c) => new IdeaService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
     $c->set(WishService::class, static fn (Container $c) => new WishService($c->get(Database::class), $c->get(WishPolicy::class), $c->get(UnitService::class), (int) $c->get(Config::class)->get('limits.max_quantity', 99)));
     $c->set(ImportService::class, static fn (Container $c) => new ImportService(
         $c->get(Database::class), $c->get(WishService::class), $c->get(SafeHttpClient::class), new PageExtractor(),

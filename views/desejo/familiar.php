@@ -125,5 +125,6 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
       <p class="al-help">Abrir a loja não marca nada. Depois de comprar, volte aqui e toque em "Já comprei".</p>
     </section>
     <?php endif ?>
+    <?php $askProfileId = (int) $recipient['id']; $askWishId = $id; $askName = $name; $askBack = '/desejos/' . $id; require __DIR__ . '/../perguntas/_perguntar.php'; ?>
   </div>
 </article>

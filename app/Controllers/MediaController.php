@@ -27,6 +27,14 @@ final class MediaController extends Controller
             $wishId = (int) $m['wish_id'];
             $ok = $policy->canManageWish($account, $wishId) || $policy->canViewAsGiver($account, $wishId);
         }
+        if (!$ok && ($m['idea_id'] ?? null) !== null) {
+            try {
+                $this->c->get(\App\Services\IdeaService::class)->access($account, (int) $m['idea_id']);
+                $ok = true;
+            } catch (HttpException) {
+                $ok = false;
+            }
+        }
         if (!$ok) {
             throw new HttpException(404, 'Imagem não encontrada.');
         }

@@ -10,6 +10,7 @@
 
 <section class="al-section" aria-labelledby="conta">
   <h2 id="conta">Conta</h2>
+  <?= UI::groupRow(['name' => 'Perguntas', 'meta' => 'Responda e veja respostas sem identificar ninguém', 'href' => '/perguntas']) ?>
   <?= UI::groupRow(['name' => 'Perfis que você organiza', 'meta' => 'Crie e gerencie perfis administrados', 'href' => '/meu-perfil/perfis']) ?>
   <?= UI::groupRow(['name' => 'E-mail de acesso', 'meta' => $email, 'href' => '/meu-perfil/email']) ?>
   <?= UI::groupRow(['name' => 'Aparelhos conectados', 'meta' => 'Veja e desconecte sessões', 'href' => '/meu-perfil/sessoes']) ?>

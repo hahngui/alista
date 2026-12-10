@@ -89,6 +89,12 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
 </section>
 <?php endif ?>
 
+<section class="al-section">
+  <h2>Ideias para surpreender</h2>
+  <p class="al-section__text">Presentes que não estão na lista de ninguém, guardados só para você e quem você chamar.</p>
+  <?= UI::button(['label' => 'Ver ideias', 'variant' => 'secondary', 'icon' => 'heart', 'href' => '/vou-presentear/ideias']) ?>
+</section>
+
 <?php if ($people !== []): ?>
 <section class="al-section">
   <h2>Para quem mais?</h2>
