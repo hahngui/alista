@@ -36,6 +36,7 @@ final class HomeController extends Controller
             'approved' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'approved')),
             'pending' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'pending')),
             'welcome' => $welcome,
+            'people' => $this->c->get(\App\Policies\ProfilePolicy::class)->giftableProfiles($account),
             'upcoming' => array_slice($this->c->get(\App\Services\OccasionService::class)->upcoming($account, 60), 0, 4),
         ]);
     }

@@ -11,7 +11,7 @@ $hours = [];
 for ($h = 6; $h <= 22; $h++) { $hours[(string) $h] = sprintf('%02d:00', $h); }
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Avisos', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/avisos']) ?>
+  <?= UI::button(['label' => 'Avisos', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/avisos'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Preferências de avisos</h1>
 <p class="al-section__text">Tudo continua aparecendo na central de avisos. Aqui você escolhe o que também chega por e-mail e no aparelho.</p>

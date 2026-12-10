@@ -9,7 +9,7 @@ $v = static fn (string $k, mixed $d = '') => $old[$k] ?? $d;
 $err = static fn (string $k): ?string => $errors[$k] ?? null;
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Voltar', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $wish ? '/desejos/' . (int) $wish['id'] : '/familia/perfis/' . (int) $recipient['id']]) ?>
+  <?= UI::button(['label' => 'Voltar', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back($wish ? '/desejos/' . (int) $wish['id'] : '/familia/perfis/' . (int) $recipient['id']), 'class' => 'al-back']) ?>
   <h1 class="al-page-title">Presente coletivo</h1>
 </header>
 <p class="al-section__text">Para <strong><?= $e($recipient['display_name']) ?></strong><?= $wish ? ': ' . $e($wish['title']) : '' ?>. Você organiza, convida quem quiser e registra as contribuições. O dinheiro é combinado fora do app.</p>

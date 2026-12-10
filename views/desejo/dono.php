@@ -18,7 +18,7 @@ $price = $wish['manual_price_cents'] !== null ? Money::format((int) $wish['manua
 $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_color'], $wish['variant_size']]));
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/minha-lista' . ($status !== 'active' ? '?ver=' . $status : ''), 'attrs' => ['data-al-back' => '/minha-lista']]) ?>
+  <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/minha-lista' . ($status !== 'active' ? '?ver=' . $status : '')), 'class' => 'al-back']) ?>
   <?php if ($status === 'active'): ?><?= UI::button(['label' => 'Editar', 'variant' => 'secondary', 'icon' => 'pencil', 'href' => '/desejos/' . $id . '/editar']) ?><?php endif ?>
 </header>
 
@@ -44,9 +44,9 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
   <div class="al-detail__body al-section">
     <h1 class="al-detail__title"><?= $e($wish['title']) ?></h1>
     <p class="al-detail__meta">
-      <span><?= $e(WishInput::TYPES[$wish['type']] ?? '') ?></span>
-      <?php if ($wish['category']): ?><span>· <?= $e($wish['category']) ?></span><?php endif ?>
-      <?php if ($wish['is_favorite']): ?><span>· <?= UI::icon('heart', ['size' => 16]) ?> Favorito</span><?php endif ?>
+      <?php if ($wish['type'] !== 'product'): ?><span><?= $e(WishInput::TYPES[$wish['type']] ?? '') ?></span><?php endif ?>
+      <?php if ($wish['category']): ?><span><?= $e($wish['category']) ?></span><?php endif ?>
+      <?php if ($wish['is_favorite']): ?><span class="al-fav-tag"><?= UI::icon('heart', ['size' => 16]) ?> Quer muito</span><?php endif ?>
     </p>
     <?php if ($wish['description']): ?><p class="al-detail__desc"><?= $e($wish['description']) ?></p><?php endif ?>
     <dl class="al-facts">
@@ -95,17 +95,16 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
     </section>
     <?php endif ?>
 
-    <?php if ($status === 'active'): $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; endif ?>
 
     <div class="al-actions">
       <?php if ($status === 'active'): ?>
+        <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
         <form method="post" action="/desejos/<?= $id ?>/favorito" class="al-inline-form">
           <?= $csrfField ?><input type="hidden" name="on" value="<?= $wish['is_favorite'] ? '' : '1' ?>">
           <?= UI::button(['label' => $wish['is_favorite'] ? 'Tirar dos favoritos' : 'Favoritar', 'type' => 'submit', 'variant' => 'secondary', 'icon' => 'heart']) ?>
         </form>
         <?= UI::button(['label' => 'Recebi', 'variant' => 'secondary', 'icon' => 'package-check', 'attrs' => ['data-al-dialog-open' => 'receber']]) ?>
-        <?= UI::button(['label' => 'Arquivar', 'variant' => 'ghost', 'attrs' => ['data-al-dialog-open' => 'arquivar']]) ?>
-        <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
+        <?= UI::button(['label' => 'Tirar da lista', 'variant' => 'ghost', 'attrs' => ['data-al-dialog-open' => 'arquivar']]) ?>
       <?php else: ?>
         <form method="post" action="/desejos/<?= $id ?>/copiar" class="al-inline-form">
           <?= $csrfField ?>
@@ -113,6 +112,12 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
         </form>
       <?php endif ?>
     </div>
+    <?php if ($status === 'active'): ?>
+    <details class="al-more-details">
+      <summary>Procurar na internet</summary>
+      <?php $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; ?>
+    </details>
+    <?php endif ?>
   </div>
 </article>
 
@@ -124,8 +129,8 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
     'action' => '/desejos/' . $id . '/receber', 'hidden' => $csrfField, 'confirm' => ['label' => 'Registrar'],
 ]) ?>
 <?= UI::dialog([
-    'id' => 'arquivar', 'title' => 'Arquivar este desejo?',
+    'id' => 'arquivar', 'title' => 'Tirar da lista?',
     'text' => 'Ele sai da lista da família e fica no seu histórico. Você pode pedir de novo depois.',
-    'action' => '/desejos/' . $id . '/arquivar', 'hidden' => $csrfField, 'confirm' => ['label' => 'Arquivar'],
+    'action' => '/desejos/' . $id . '/arquivar', 'hidden' => $csrfField, 'confirm' => ['label' => 'Tirar da lista'],
 ]) ?>
 <?php endif ?>

@@ -16,7 +16,7 @@ $errors = [
 ];
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Voltar ao desejo', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/desejos/' . (int) $wish['id']]) ?>
+  <?= UI::button(['label' => 'Voltar ao desejo', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/desejos/' . (int) $wish['id']), 'class' => 'al-back']) ?>
 </header>
 <p class="al-section__text"><?= $e($wish['title']) ?></p>
 <h1 class="al-page-title"><?= $similar ? 'Algo parecido' : 'Opções de compra' ?></h1>

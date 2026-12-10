@@ -17,7 +17,7 @@ $v = static fn (string $k, mixed $d = '') => $old[$k] ?? $d;
 $err = static fn (string $k): ?string => $errors[$k] ?? null;
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Ideias', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/vou-presentear/ideias']) ?>
+  <?= UI::button(['label' => 'Ideias', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/vou-presentear/ideias'), 'class' => 'al-back']) ?>
 </header>
 <p class="al-section__text">Ideia para <?= $e($name) ?><?= $owner ? '' : ' · de ' . $e($idea['owner_name']) ?></p>
 <h1 class="al-page-title"><?= $e($idea['title']) ?></h1>

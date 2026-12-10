@@ -5,26 +5,35 @@
 <?= UI::alert(['title' => 'Aguardando aprovação', 'message' => 'Seu pedido para entrar em ' . $g['name'] . ' está com os administradores do grupo.']) ?>
 <?php endforeach ?>
 
-<section class="al-section" aria-labelledby="grupos">
-  <h2 id="grupos">Grupos</h2>
-  <?php if ($approved === []): ?>
-    <?= UI::emptyState(['title' => 'Você ainda não está em um grupo.', 'text' => 'Crie um grupo e convide sua família pelo link, ou peça a alguém da família um convite.', 'action' => ['label' => 'Criar um grupo', 'href' => '/familia/grupos/novo']]) ?>
+<?php if ($approved === []): ?>
+  <?= UI::emptyState(['title' => 'Você ainda não está em um grupo.', 'text' => 'Crie um grupo e mande o convite pelo WhatsApp, ou peça um convite a alguém da família.', 'action' => ['label' => 'Criar um grupo', 'href' => '/familia/grupos/novo', 'icon' => 'plus']]) ?>
+<?php else: ?>
+<section class="al-section" aria-labelledby="pessoas">
+  <h2 id="pessoas">Listas de cada um</h2>
+  <?php if ($people === []): ?>
+    <p class="al-section__text">Ainda não tem mais ninguém. Convide a família pelo grupo.</p>
   <?php else: ?>
-    <?php foreach ($approved as $g): ?>
-      <?= UI::groupRow(['name' => $g['name'], 'href' => '/familia/grupos/' . $g['id'], 'meta' => $g['members'] . ((int) $g['members'] === 1 ? ' pessoa' : ' pessoas') . ((int) $g['pending'] > 0 ? ' · ' . $g['pending'] . ' pedido(s) de entrada' : '')]) ?>
-    <?php endforeach ?>
-    <div class="al-actions"><?= UI::button(['label' => 'Criar outro grupo', 'href' => '/familia/grupos/novo', 'variant' => 'secondary', 'icon' => 'plus']) ?></div>
+    <?php $volta = '/familia'; require __DIR__ . '/../partials/pessoas.php'; ?>
   <?php endif ?>
 </section>
 
-<section class="al-section" aria-labelledby="administrados">
-  <h2 id="administrados">Perfis que você organiza</h2>
-  <p class="al-section__text">Para quem não tem conta, como uma criança, ou para quem pediu ajuda com a lista.</p>
-  <?php if ($managed === []): ?>
-    <?= UI::button(['label' => 'Criar perfil administrado', 'href' => '/meu-perfil/perfis#novo', 'variant' => 'secondary', 'icon' => 'plus']) ?>
-  <?php else: ?>
-    <?php foreach ($managed as $p): ?>
-      <?= UI::groupRow(['name' => $p['display_name'], 'href' => '/meu-perfil/perfis/' . $p['id'], 'meta' => 'Perfil administrado']) ?>
-    <?php endforeach ?>
-  <?php endif ?>
+<section class="al-section" aria-labelledby="grupos">
+  <h2 id="grupos"><?= count($approved) === 1 ? 'Seu grupo' : 'Seus grupos' ?></h2>
+  <?php foreach ($approved as $g): ?>
+    <?= UI::groupRow(['name' => $g['name'], 'href' => '/familia/grupos/' . $g['id'], 'meta' => $g['members'] . ((int) $g['members'] === 1 ? ' pessoa' : ' pessoas') . ((int) $g['pending'] > 0 ? ' · ' . $g['pending'] . ' pedido(s) de entrada' : '') . ' · convidar, datas, amigo-secreto']) ?>
+  <?php endforeach ?>
 </section>
+<?php endif ?>
+
+<details class="al-more-details al-more-details--section">
+  <summary>Mais opções</summary>
+  <?php if ($approved !== []): ?>
+  <p><?= UI::button(['label' => 'Criar outro grupo', 'href' => '/familia/grupos/novo', 'variant' => 'secondary', 'icon' => 'plus']) ?></p>
+  <?php endif ?>
+  <h3 class="al-subtitle">Perfis que você organiza</h3>
+  <p class="al-section__text">Para quem não tem conta, como uma criança ou a vó, você cuida da lista por ela.</p>
+  <?php foreach ($managed as $p): ?>
+    <?= UI::groupRow(['name' => $p['display_name'], 'href' => '/meu-perfil/perfis/' . $p['id'], 'meta' => 'Perfil que você organiza']) ?>
+  <?php endforeach ?>
+  <p><?= UI::button(['label' => 'Criar perfil para alguém', 'href' => '/meu-perfil/perfis#novo', 'variant' => 'secondary', 'icon' => 'plus']) ?></p>
+</details>

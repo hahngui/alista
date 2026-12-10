@@ -10,7 +10,7 @@ $typeLabel = ['product' => 'Produto', 'experience' => 'Experiência', 'idea' => 
 $ideas = $result['ideas'] ?? $examples;
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/minha-lista']) ?>
+  <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/minha-lista'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Ideias para <?= $forName ? 'a lista de ' . $e($forName) : 'sua lista' ?></h1>
 <p class="al-section__text">Responda o que quiser, pule o resto. As ideias viram rascunhos que você ajusta antes de publicar.</p>

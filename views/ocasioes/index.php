@@ -10,7 +10,7 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
 $leadLabels = [30 => '30 dias antes', 14 => '14 dias antes', 7 => '7 dias antes', 3 => '3 dias antes', 1 => 'Na véspera', 0 => 'No dia'];
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Início', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/inicio']) ?>
+  <?= UI::button(['label' => $backLabel('Meu perfil'), 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Datas e lembretes</h1>
 

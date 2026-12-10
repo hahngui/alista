@@ -19,12 +19,16 @@ $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 10
   </div>
 </header>
 
+<?php $tabs = array_filter($tabs, static fn ($label, $key) => $key === 'active' || $tab === $key || (int) ($counts[$key] ?? 0) > 0, ARRAY_FILTER_USE_BOTH); ?>
+<?php if (count($tabs) > 1): ?>
 <nav class="al-segments" aria-label="Situação dos desejos">
 <?php foreach ($tabs as $key => $label): $n = (int) ($counts[$key] ?? 0); ?>
   <a class="al-segment" href="<?= $e($key === 'active' ? '/minha-lista' : '/minha-lista?ver=' . $key) ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>><?= $e($label) ?><?php if ($n > 0): ?> <span class="al-segment__n"><?= $n ?></span><?php endif ?></a>
 <?php endforeach ?>
 </nav>
+<?php endif ?>
 
+<?php if ($hasFilter || $total > 6): ?>
 <details class="al-filters"<?= $hasFilter ? ' open' : '' ?>>
   <summary><?= UI::icon('filter') ?> Buscar e filtrar<?= $hasFilter ? ' (filtros ativos)' : '' ?></summary>
   <form method="get" action="/minha-lista" class="al-form al-filters__form" role="search">
@@ -47,6 +51,7 @@ $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 10
     </div>
   </form>
 </details>
+<?php endif ?>
 
 <?php if ($cards === []): ?>
   <?php if ($hasFilter): ?>

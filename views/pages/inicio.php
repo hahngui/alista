@@ -1,30 +1,42 @@
 <?php use ALista\UI; ?>
 <h1 class="al-page-title">Olá, <?= $e($user) ?></h1>
 <?php if ($welcome): ?>
-<?= UI::alert(['tone' => 'success', 'title' => 'Conta criada', 'message' => 'Sua família vê o que ainda está disponível. Você continua vendo sua lista normalmente.']) ?>
+<?= UI::alert(['tone' => 'success', 'title' => 'Conta criada', 'message' => 'Agora é só adicionar o que você quer ganhar e chamar a família.']) ?>
 <?php endif ?>
 
 <?php foreach ($pending as $g): ?>
 <?= UI::alert(['title' => 'Aguardando aprovação', 'message' => 'Seu pedido para entrar em ' . $g['name'] . ' foi enviado. Um administrador do grupo precisa aprovar.']) ?>
 <?php endforeach ?>
 
-<?php if ($approved === []): ?>
-<section class="al-section" aria-labelledby="comecar">
-  <h2 id="comecar">Por onde começar</h2>
-  <p class="al-section__text">Crie um grupo para sua família ou comece organizando seus desejos. Eles ficam privados até você escolher com quem compartilhar.</p>
-  <div class="al-actions">
-    <?= UI::button(['label' => 'Criar um grupo', 'href' => '/familia/grupos/novo', 'icon' => 'users']) ?>
-    <?= UI::button(['label' => 'Organizar meus desejos', 'href' => '/minha-lista', 'variant' => 'secondary', 'icon' => 'list']) ?>
-  </div>
+<div class="al-home-actions">
+  <a class="al-home-action al-home-action--primary" href="/minha-lista/novo">
+    <?= UI::icon('plus') ?><span><strong>Pedir um presente</strong><small>Cole um link ou escreva o que você quer</small></span>
+  </a>
+  <?php if ($approved === []): ?>
+  <a class="al-home-action" href="/familia/grupos/novo">
+    <?= UI::icon('users') ?><span><strong>Chamar a família</strong><small>Crie um grupo e mande o convite</small></span>
+  </a>
+  <?php else: ?>
+  <a class="al-home-action" href="/vou-presentear">
+    <?= UI::icon('gift') ?><span><strong>Presentes que vou dar</strong><small>O que você já escolheu para alguém</small></span>
+  </a>
+  <?php endif ?>
+</div>
+
+<?php if ($people !== []): ?>
+<section class="al-section" aria-labelledby="familia">
+  <h2 id="familia">Listas da família</h2>
+  <?php $volta = '/inicio'; require __DIR__ . '/../partials/pessoas.php'; ?>
 </section>
-<?php else: ?>
-<section class="al-section" aria-labelledby="atalhos">
-  <h2 id="atalhos">Atalhos</h2>
-  <div class="al-actions">
-    <?= UI::button(['label' => 'Adicionar meus desejos', 'href' => '/minha-lista', 'icon' => 'plus']) ?>
-    <?= UI::button(['label' => 'Ver a família', 'href' => '/familia', 'variant' => 'secondary', 'icon' => 'users']) ?>
-  </div>
+<?php elseif ($approved !== []): ?>
+<section class="al-section" aria-labelledby="familia">
+  <h2 id="familia">Listas da família</h2>
+  <p class="al-section__text">Ainda não tem mais ninguém no grupo. Mande o convite para a família.</p>
+  <?= UI::button(['label' => 'Convidar a família', 'href' => '/familia/grupos/' . (int) $approved[0]['id'] . '#convidar', 'variant' => 'secondary', 'icon' => 'message-circle']) ?>
 </section>
+<?php endif ?>
+
+<?php if ($approved !== []): ?>
 <section class="al-section" aria-labelledby="datas">
   <h2 id="datas">Próximas datas</h2>
   <?php if (empty($upcoming)): ?>
@@ -33,19 +45,13 @@
   <ul class="al-rows">
     <?php foreach ($upcoming as $i): ?>
     <li class="al-row">
-      <div class="al-row__main"><?= UI::icon($i['kind'] === 'birthday' ? 'gift' : 'calendar', ['size' => 20]) ?>
-        <div class="al-row__text"><a href="<?= $e($i['href']) ?>"><strong><?= $e($i['title']) ?></strong></a><small><?= $e(ucfirst(\App\Services\OccasionService::whenText($i['days'], $i['date']))) ?></small></div>
-      </div>
+      <a class="al-row__main al-row__link" href="<?= $e($i['href']) ?>"><?= UI::icon($i['kind'] === 'birthday' ? 'gift' : 'calendar', ['size' => 24]) ?>
+        <span class="al-row__text"><strong><?= $e($i['title']) ?></strong><small><?= $e(ucfirst(\App\Services\OccasionService::whenText($i['days'], $i['date']))) ?></small></span>
+      </a>
     </li>
     <?php endforeach ?>
   </ul>
   <?php endif ?>
-  <?= UI::link(['label' => 'Datas e lembretes', 'href' => '/ocasioes']) ?>
-</section>
-<section class="al-section" aria-labelledby="grupos">
-  <h2 id="grupos">Seus grupos</h2>
-  <?php foreach ($approved as $g): ?>
-  <?= UI::groupRow(['name' => $g['name'], 'href' => '/familia/grupos/' . $g['id'], 'meta' => $g['members'] . ((int) $g['members'] === 1 ? ' pessoa' : ' pessoas') . ((int) $g['pending'] > 0 ? ' · ' . $g['pending'] . ' pedido(s) de entrada' : '')]) ?>
-  <?php endforeach ?>
+  <?= UI::link(['label' => 'Ver todas as datas', 'href' => '/ocasioes?volta=/inicio']) ?>
 </section>
 <?php endif ?>

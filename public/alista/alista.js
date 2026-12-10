@@ -253,10 +253,13 @@
     root.querySelectorAll('[data-al-back]').forEach(function (btn) {
       if (btn.__alBack) return;
       btn.__alBack = true;
+      // Link com destino (<a href>) vai sempre para o pai lógico da tela: o histórico do navegador leva
+      // de volta a formulários já enviados e telas intermediárias, o que confundia as pessoas.
+      if (btn.tagName === 'A' && btn.getAttribute('href')) return;
       btn.addEventListener('click', function (e) {
         var fallback = btn.getAttribute('data-al-back');
-        if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
-        else if (fallback && fallback !== 'true' && fallback !== '') { e.preventDefault(); window.location.href = fallback; }
+        if (fallback && fallback !== 'true' && fallback !== '') { e.preventDefault(); window.location.href = fallback; }
+        else if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
       });
     });
   }

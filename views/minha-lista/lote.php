@@ -15,7 +15,7 @@ $labels = [
 $pending = count(array_filter($jobs, static fn ($j) => in_array($j['status'], ['pending', 'fetching'], true)));
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/minha-lista?ver=draft']) ?>
+  <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/minha-lista?ver=draft'), 'class' => 'al-back']) ?>
   <h1 class="al-page-title">Vários links</h1>
 </header>
 <p class="al-section__text" role="status" data-al-batch-status><?= $pending > 0 ? 'Buscando ' . $pending . ' de ' . count($jobs) . ' links. Pode sair desta tela; os rascunhos ficam salvos.' : 'Busca concluída. Revise cada rascunho e salve os que quiser.' ?></p>

@@ -15,7 +15,7 @@ foreach ($exclusions as $x) { $excluded[$x['giver_profile_id'] . '-' . $x['recei
 $labels = ['invited' => 'Ainda não respondeu', 'accepted' => 'Confirmou', 'declined' => 'Não vai participar'];
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Família', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/familia/grupos/' . (int) $exchange['group_id']]) ?>
+  <?= UI::button(['label' => 'Família', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/familia/grupos/' . (int) $exchange['group_id']), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title"><?= $e($exchange['name']) ?></h1>
 <p class="al-section__text"><?= $e(implode(' · ', array_filter([$date, $budget ? 'até ' . $budget : null, 'Organização: ' . $exchange['organizer_name']]))) ?></p>

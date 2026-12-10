@@ -25,38 +25,32 @@
     });
   }
 
-  /* --------------------------------------------- novo desejo: colar link envia sozinho; vários links viram lote */
+  /* --------------------------------------------- novo desejo: um campo só. Colar um link envia sozinho. */
   function initNew() {
-    var form = document.querySelector('form.al-import--novo');
+    var form = document.querySelector('form[data-al-quick]');
     if (!form) return;
-    var link = form.querySelector('input[name="link"]');
+    var link = form.querySelector('textarea[name="link"]');
     if (!link) return;
-    link.setAttribute('type', 'text'); // aceita colar texto com vários links; o servidor valida
-    link.setAttribute('inputmode', 'url');
+    function submit() { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }
     link.addEventListener('paste', function (e) {
       var text = (e.clipboardData || window.clipboardData).getData('text') || '';
       var urls = text.match(URL_RE) || [];
-      if (urls.length > 1) {
-        e.preventDefault();
-        var batch = document.querySelector('details.al-batch');
-        var area = batch && batch.querySelector('textarea[name="links"]');
-        if (area) { batch.open = true; area.value = urls.join('\n'); area.focus(); }
-        toast('Encontramos ' + urls.length + ' links. Confira e toque em "Buscar todos".');
-        return;
-      }
-      if (urls.length === 1) {
+      // Um link colado num campo vazio já busca; vários links ficam no campo para a pessoa conferir.
+      if (urls.length === 1 && link.value.trim() === '') {
         e.preventDefault();
         link.value = urls[0];
-        setTimeout(function () { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }, 50);
+        setTimeout(submit, 50);
+      } else if (urls.length > 1) {
+        setTimeout(function () { toast('Encontramos ' + urls.length + ' links. Toque em "Continuar" para buscar todos.'); }, 50);
       }
     });
-    // Escolher imagem já envia (o servidor valida tipo e tamanho).
-    var file = form.querySelector('input[type="file"]');
-    if (file) file.addEventListener('change', function () {
-      if (file.files && file.files.length) { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }
+    // Enter envia; Shift+Enter quebra a linha (para colar vários links).
+    link.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (link.value.trim() !== '') submit(); }
     });
-    // Ler a área de transferência só por clique, quando o navegador permite.
-    var wrap = document.querySelector('[data-al-clip-wrap]');
+    var file = form.querySelector('input[type="file"]');
+    if (file) file.addEventListener('change', function () { if (file.files && file.files.length) submit(); });
+    var wrap = form.querySelector('[data-al-clip-wrap]');
     var btn = wrap && wrap.querySelector('[data-al-paste]');
     if (wrap && btn && navigator.clipboard && navigator.clipboard.readText) {
       wrap.hidden = false;
@@ -64,8 +58,8 @@
         navigator.clipboard.readText().then(function (text) {
           var urls = (text || '').match(URL_RE) || [];
           if (!urls.length) { toast('Não encontramos um link copiado. Cole no campo acima.'); link.focus(); return; }
-          link.value = urls[0];
-          if (form.requestSubmit) form.requestSubmit(); else form.submit();
+          link.value = urls.join('\n');
+          submit();
         }).catch(function () { toast('O navegador não deixou ler o que foi copiado. Cole no campo acima.'); link.focus(); });
       });
     }
@@ -192,6 +186,36 @@
     next();
   }
 
+  /* --------------------------------------------- edição no próprio texto: cresce sozinho, foto envia sozinha */
+  function initInline() {
+    function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+    document.querySelectorAll('textarea[data-al-grow]').forEach(function (t) {
+      grow(t);
+      t.addEventListener('input', function () { grow(t); });
+      // Nome do desejo é uma linha só: Enter não quebra linha.
+      if (t.name === 'title') t.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    });
+    window.addEventListener('resize', function () { document.querySelectorAll('textarea[data-al-grow]').forEach(grow); });
+    document.querySelectorAll('input[type="file"][data-al-autosubmit]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (!input.files || !input.files.length || !input.form) return;
+        var wish = document.getElementById('desejo-form');
+        // Guarda o que já foi digitado antes de sair da tela para enviar a foto.
+        var pending = wish && wish.__alSave ? wish.__alSave() : Promise.resolve();
+        toast('Enviando a foto…');
+        pending.then(function () { if (input.form.requestSubmit) input.form.requestSubmit(); else input.form.submit(); });
+      });
+    });
+    // Link com âncora para uma seção recolhida (#imagens, #onde-comprar) abre a seção.
+    function openHash() {
+      var el = location.hash && document.getElementById(location.hash.slice(1));
+      // Abre a seção recolhida que contém o alvo (ex.: voltar de um formulário salvo para #preferencias).
+      for (var d = el; d; d = d.parentElement) { if (d.tagName === 'DETAILS') d.open = true; }
+    }
+    openHash();
+    window.addEventListener('hashchange', openHash);
+  }
+
   ready(function () {
     // Botão "Vou dar esse!" do cartão leva ao detalhe, onde a reserva é confirmada.
     document.querySelectorAll('[data-al-href]').forEach(function (el) {
@@ -199,6 +223,7 @@
     });
     initNew();
     initAutosave();
+    initInline();
     initImport();
     initBatch();
   });

@@ -74,7 +74,13 @@ final class MyListController extends Controller
             $text = trim((string) ($request->input('link') ?? '') . "\n" . (string) ($request->input('links') ?? ''));
             $urls = ImportService::urlsIn($text);
             if ($urls === []) {
-                return $this->backToNew('Cole um link completo, começando com https://', $text);
+                // Campo único da tela Novo desejo: sem link, o texto vira o nome de um desejo digitado.
+                $title = WishInput::text(mb_substr(strtok($text, "\n") ?: '', 0, 160));
+                if ($title === '') {
+                    return $this->backToNew('Cole o link da loja ou escreva o que você quer ganhar.', $text);
+                }
+                $id = $this->c->get(WishService::class)->createDraft($ctx['account'], $ctx['profile'], ['title' => $title], ['title']);
+                return Response::redirect('/desejos/' . $id . '/editar');
             }
             if (count($urls) > 1) {
                 $b = $svc->startBatch($ctx['account'], $ctx['profile'], $urls, $idem);

@@ -12,7 +12,8 @@ $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 10
 $base = '/familia/perfis/' . (int) $profile['id'];
 ?>
 <section class="al-section" aria-labelledby="desejos">
-  <h2 id="desejos">Lista de desejos</h2>
+  <h2 id="desejos">O que <?= $e($profile['display_name']) ?> quer ganhar</h2>
+  <?php if ($hasFilter || count($wishes) > 6): ?>
   <details class="al-filters"<?= $hasFilter ? ' open' : '' ?>>
     <summary><?= UI::icon('filter') ?> Buscar e filtrar<?= $hasFilter ? ' (filtros ativos)' : '' ?></summary>
     <form method="get" action="<?= $e($base) ?>" class="al-form al-filters__form" role="search">
@@ -34,11 +35,11 @@ $base = '/familia/perfis/' . (int) $profile['id'];
       </div>
     </form>
   </details>
+  <?php endif ?>
   <?php if ($wishes === []): ?>
     <?= UI::emptyState(['title' => $hasFilter ? 'Nenhum desejo com esses filtros.' : 'Nenhum desejo compartilhado ainda.', 'text' => $hasFilter ? 'Tente outra busca.' : 'Quando ' . $profile['display_name'] . ' compartilhar desejos com um grupo seu, eles aparecem aqui.']) ?>
   <?php else: ?>
     <?= UI::wishList(['role' => 'giver', 'items' => $wishes]) ?>
   <?php endif ?>
-  <p><?= UI::link(['label' => 'Organizar um presente coletivo para ' . $profile['display_name'], 'href' => '/coletivos/novo?perfil=' . (int) $profile['id']]) ?></p>
   <?= UI::privacyNote(['text' => $profile['display_name'] . ' não vê quem escolheu nem quando.']) ?>
 </section>

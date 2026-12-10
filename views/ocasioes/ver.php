@@ -10,7 +10,7 @@ $max = $money($occasion['budget_max_cents']);
 $range = $min && $max ? $min . ' a ' . $max : ($max ? 'até ' . $max : ($min ? 'a partir de ' . $min : null));
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Datas', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/ocasioes']) ?>
+  <?= UI::button(['label' => 'Datas', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/ocasioes'), 'class' => 'al-back']) ?>
 </header>
 <p class="al-section__text"><?= $e($occasion['group_name']) ?></p>
 <h1 class="al-page-title"><?= $e($occasion['name']) ?></h1>
@@ -27,7 +27,7 @@ $range = $min && $max ? $min . ' a ' . $max : ($max ? 'até ' . $max : ($min ? '
     <?php foreach ($participants as $p): ?>
     <li class="al-row">
       <div class="al-row__main"><?= UI::avatar(['name' => $p['display_name'], 'size' => 'sm', 'decorative' => true]) ?><strong><?= $e($p['display_name']) ?></strong></div>
-      <?= UI::link(['label' => 'Ver lista', 'href' => '/familia/perfis/' . (int) $p['id']]) ?>
+      <?= UI::link(['label' => 'Ver lista', 'href' => '/familia/perfis/' . (int) $p['id'] . '?volta=/ocasioes/' . (int) $occasion['id']]) ?>
     </li>
     <?php endforeach ?>
   </ul>

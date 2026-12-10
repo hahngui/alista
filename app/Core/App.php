@@ -58,6 +58,7 @@ final class App
                 }
             }
 
+            $this->c->get(View::class)->query = $request->query;
             $response = $this->dispatch($handler, $request);
         } catch (AuthRequiredException $e) {
             // E1: sem conta autenticada, vai para /entrar preservando o destino (ou 401 em JSON).

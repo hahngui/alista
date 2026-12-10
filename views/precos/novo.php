@@ -10,7 +10,7 @@ $cur = (string) ($latest['currency'] ?? $offer['currency'] ?? 'BRL');
 $store = $offer['merchant_name'] ?: ($offer['merchant_domain'] ?: parse_url((string) $offer['url'], PHP_URL_HOST));
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Voltar ao desejo', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/desejos/' . (int) $offer['wish_id']]) ?>
+  <?= UI::button(['label' => 'Voltar ao desejo', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/desejos/' . (int) $offer['wish_id']), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Acompanhar preço</h1>
 <p class="al-section__text"><?= $e($offer['wish_title']) ?> em <?= $e($store) ?><?= $offer['variant_label'] ? ' · ' . $e($offer['variant_label']) : '' ?></p>

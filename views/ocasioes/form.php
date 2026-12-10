@@ -7,7 +7,7 @@ $err = static fn (string $k): ?string => $errors[$k] ?? null;
 $chosen = array_map('intval', (array) $v('participantes', []));
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Voltar', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $occasionId ? '/ocasioes/' . $occasionId : '/ocasioes']) ?>
+  <?= UI::button(['label' => 'Voltar', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back($occasionId ? '/ocasioes/' . $occasionId : '/ocasioes'), 'class' => 'al-back']) ?>
   <h1 class="al-page-title"><?= $occasionId ? 'Editar ocasião' : 'Nova ocasião' ?></h1>
 </header>
 <p class="al-section__text">Em <?= $e($groupName) ?>. A lista de cada pessoa continua a mesma: a ocasião só organiza a data.</p>

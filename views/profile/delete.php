@@ -1,5 +1,8 @@
 <?php use ALista\UI; use App\Core\Form; ?>
-<h1 class="al-page-title">Excluir conta</h1>
+<header class="al-page-head al-page-head--back">
+  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title">Excluir conta</h1>
+</header>
 <p class="al-section__text">Antes, se quiser, <a href="/meu-perfil/exportar">baixe uma cópia dos seus dados</a>. A exclusão não pode ser desfeita.</p>
 
 <section class="al-section" aria-labelledby="consequencias">

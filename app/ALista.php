@@ -996,7 +996,9 @@ final class UI
                 : self::iconButton(['icon' => 'arrow-left', 'label' => 'Voltar', 'attrs' => ['data-al-back' => true]]);
             $middle = '<h1 class="al-appbar__title">' . self::e($p['title']) . '</h1>';
         } else {
-            $start = self::logo(['layout' => 'horizontal']);
+            // A marca sempre leva ao início (convenção que todo mundo conhece).
+            $start = '<a class="al-appbar__home" href="' . self::e($p['homeHref'] ?? '/inicio') . '" aria-label="A Lista, ir para o início">'
+                . self::logo(['layout' => 'horizontal', 'label' => null]) . '</a>';
             $middle = '';
         }
         $end = $p['end'] ?? (isset($p['user']) ? self::avatar(['name' => $p['user']]) : '');

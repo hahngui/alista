@@ -9,7 +9,7 @@ $byPerson = [];
 foreach ($ideas as $i) { $byPerson[$i['recipient_name']][] = $i; }
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Vou presentear', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/vou-presentear']) ?>
+  <?= UI::button(['label' => 'Vou presentear', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/vou-presentear'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Ideias para surpreender</h1>
 <p class="al-section__text">Guarde ideias de presente que não estão na lista de ninguém. Quem vai receber nunca vê.</p>
@@ -44,7 +44,7 @@ foreach ($ideas as $i) { $byPerson[$i['recipient_name']][] = $i; }
     <?php foreach ($people as $p): ?>
     <li class="al-row">
       <div class="al-row__main"><?= UI::avatar(['name' => $p['display_name'], 'size' => 'sm', 'decorative' => true]) ?><strong><?= $e($p['display_name']) ?></strong></div>
-      <?= UI::link(['label' => 'Anotar ideia', 'href' => '/vou-presentear/ideias/nova?perfil=' . (int) $p['id']]) ?>
+      <?= UI::link(['label' => 'Anotar ideia', 'href' => '/vou-presentear/ideias/nova?perfil=' . (int) $p['id'] . '&volta=/vou-presentear/ideias']) ?>
     </li>
     <?php endforeach ?>
   </ul>

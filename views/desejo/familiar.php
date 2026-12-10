@@ -17,7 +17,7 @@ $available = (int) $wish['quantity_available'];
 $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'delivered'];
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => $name, 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/familia/perfis/' . (int) $recipient['id'], 'attrs' => ['data-al-back' => '/familia/perfis/' . (int) $recipient['id']]]) ?>
+  <?= UI::button(['label' => $backLabel($name), 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/familia/perfis/' . (int) $recipient['id']), 'class' => 'al-back']) ?>
 </header>
 
 <article class="al-detail">
@@ -37,9 +37,9 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
     <p class="al-section__text">Desejo de <?= $e($name) ?></p>
     <h1 class="al-detail__title"><?= $e($wish['title']) ?></h1>
     <p class="al-detail__meta">
-      <span><?= $e(WishInput::TYPES[$wish['type']] ?? '') ?></span>
-      <?php if ($wish['category']): ?><span>· <?= $e($wish['category']) ?></span><?php endif ?>
-      <?php if ($wish['is_favorite']): ?><span>· <?= UI::icon('heart', ['size' => 16]) ?> Favorito</span><?php endif ?>
+      <?php if ($wish['type'] !== 'product'): ?><span><?= $e(WishInput::TYPES[$wish['type']] ?? '') ?></span><?php endif ?>
+      <?php if ($wish['category']): ?><span><?= $e($wish['category']) ?></span><?php endif ?>
+      <?php if ($wish['is_favorite']): ?><span class="al-fav-tag"><?= UI::icon('heart', ['size' => 16]) ?> Quer muito</span><?php endif ?>
     </p>
     <?php if ($wish['description']): ?><p class="al-detail__desc"><?= $e($wish['description']) ?></p><?php endif ?>
     <dl class="al-facts">
@@ -128,7 +128,10 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
       <p class="al-help">Abrir a loja não marca nada. Depois de comprar, volte aqui e toque em "Já comprei".</p>
     </section>
     <?php endif ?>
-    <?php $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; ?>
+    <details class="al-more-details">
+      <summary>Procurar na internet</summary>
+      <?php $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; ?>
+    </details>
     <?php $askProfileId = (int) $recipient['id']; $askWishId = $id; $askName = $name; $askBack = '/desejos/' . $id; require __DIR__ . '/../perguntas/_perguntar.php'; ?>
   </div>
 </article>

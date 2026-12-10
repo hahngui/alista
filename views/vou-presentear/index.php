@@ -35,7 +35,7 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
         <div class="al-row__main">
           <div class="al-row__text">
             <?php if ($r['has_access']): ?>
-              <a href="/desejos/<?= (int) $r['wish_id'] ?>"><strong><?= $e($r['title']) ?></strong></a>
+              <a href="/desejos/<?= (int) $r['wish_id'] ?>?volta=/vou-presentear"><strong><?= $e($r['title']) ?></strong></a>
             <?php else: ?>
               <strong><?= $e($r['title']) ?></strong>
             <?php endif ?>
@@ -116,7 +116,7 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
     <?php foreach ($people as $p): ?>
     <li class="al-row">
       <div class="al-row__main"><?= UI::avatar(['name' => $p['display_name'], 'size' => 'sm', 'decorative' => true]) ?><strong><?= $e($p['display_name']) ?></strong></div>
-      <?= UI::link(['label' => 'Ver lista', 'href' => '/familia/perfis/' . $p['id']]) ?>
+      <?= UI::link(['label' => 'Ver lista', 'href' => '/familia/perfis/' . $p['id'] . '?volta=/vou-presentear']) ?>
     </li>
     <?php endforeach ?>
   </ul>

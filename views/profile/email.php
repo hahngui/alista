@@ -1,5 +1,8 @@
 <?php use ALista\UI; use App\Core\Form; ?>
-<h1 class="al-page-title">E-mail de acesso</h1>
+<header class="al-page-head al-page-head--back">
+  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title">E-mail de acesso</h1>
+</header>
 <p class="al-section__text">Atual: <strong><?= $e($email) ?></strong>. O e-mail não aparece para a família.</p>
 
 <?php if ($step === 'reauth'): ?>

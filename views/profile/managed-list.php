@@ -1,5 +1,8 @@
 <?php use ALista\UI; use App\Core\Form; ?>
-<h1 class="al-page-title">Perfis</h1>
+<header class="al-page-head al-page-head--back">
+  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title">Perfis</h1>
+</header>
 <section class="al-section" aria-labelledby="em-uso">
   <h2 id="em-uso">Em nome de quem você está atuando</h2>
   <p class="al-section__text">Escolha o perfil cuja lista você quer organizar agora.</p>

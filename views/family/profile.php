@@ -1,5 +1,8 @@
 <?php use ALista\UI; use App\Core\Form; ?>
-<h1 class="al-page-title"><?= $e($profile['display_name']) ?></h1>
+<header class="al-page-head al-page-head--back">
+  <?= UI::button(['label' => $backLabel('Família'), 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/familia'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title"><?= $e($profile['display_name']) ?></h1>
+</header>
 <?php if ($profile['kind'] === 'managed'): ?>
 <p class="al-section__text">Perfil administrado por <?= $e(implode(', ', array_column($managers, 'display_name'))) ?>.</p>
 <?php endif ?>

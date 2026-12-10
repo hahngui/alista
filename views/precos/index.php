@@ -6,7 +6,7 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
 $fmtDate = static fn (string $d) => date('d/m', strtotime($d . ' UTC'));
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/meu-perfil']) ?>
+  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Preços acompanhados</h1>
 <?php if ($watches === []): ?>

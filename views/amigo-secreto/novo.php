@@ -7,7 +7,7 @@ $err = static fn (string $k): ?string => $errors[$k] ?? null;
 $chosen = array_map('intval', (array) ($old['perfis'] ?? array_keys($profiles)));
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Grupo', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/familia/grupos/' . (int) $groupId]) ?>
+  <?= UI::button(['label' => 'Grupo', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/familia/grupos/' . (int) $groupId), 'class' => 'al-back']) ?>
   <h1 class="al-page-title">Novo amigo-secreto</h1>
 </header>
 <form method="post" action="/familia/grupos/<?= (int) $groupId ?>/amigo-secreto" class="al-form">

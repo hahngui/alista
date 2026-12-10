@@ -4,7 +4,10 @@ use App\Core\Form;
 $roleLabel = ['owner' => 'Responsável', 'admin' => 'Administra', 'member' => 'Participa'];
 $isOwner = $role === 'owner';
 ?>
-<h1 class="al-page-title"><?= $e($group['name']) ?></h1>
+<header class="al-page-head al-page-head--back">
+  <?= UI::button(['label' => 'Família', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/familia'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title"><?= $e($group['name']) ?></h1>
+</header>
 
 <?php if ($isAdmin && $pendingRequests !== []): ?>
 <section class="al-section" aria-labelledby="pedidos">
@@ -25,53 +28,73 @@ $isOwner = $role === 'owner';
 </section>
 <?php endif ?>
 
+<?php if ($isAdmin): ?>
+<section class="al-section" id="convidar" aria-labelledby="convidar-titulo">
+  <h2 id="convidar-titulo">Chamar mais gente</h2>
+  <?php if ($newLink): ?>
+    <?= UI::shareLink(['id' => 'link-convite', 'url' => $newLink, 'help' => 'Vale por 7 dias. Quem abrir pede entrada e você aprova.']) ?>
+    <div class="al-actions">
+      <?= UI::button(['label' => 'Enviar pelo WhatsApp', 'href' => 'https://wa.me/?text=' . rawurlencode('Entre no nosso grupo em A Lista: ' . $newLink), 'variant' => 'secondary', 'icon' => 'message-circle', 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer']]) ?>
+      <?= UI::button(['label' => 'Compartilhar', 'variant' => 'secondary', 'icon' => 'share-2', 'attrs' => ['data-al-share' => 'link-convite', 'data-al-share-text' => 'Entre no nosso grupo em A Lista']]) ?>
+    </div>
+  <?php endif ?>
+  <?php if (!$newLink): ?>
+  <p class="al-section__text">Gere um link e mande no WhatsApp da família. Quem abrir pede para entrar e você aprova.</p>
+  <form method="post" action="/familia/grupos/<?= (int) $group['id'] ?>/convites" class="al-form" novalidate>
+    <?= Form::csrf($csrf) ?>
+    <?= UI::button(['label' => 'Gerar link de convite', 'type' => 'submit', 'icon' => 'link', 'attrs' => ['data-al-busy' => 'Gerando…']]) ?>
+  </form>
+  <?php endif ?>
+  <details class="al-more-details">
+    <summary>Mandar convite por e-mail</summary>
+    <form method="post" action="/familia/grupos/<?= (int) $group['id'] ?>/convites" class="al-form" novalidate>
+      <?= Form::csrf($csrf) ?>
+      <?= UI::textField(['label' => 'E-mail da pessoa', 'name' => 'email', 'type' => 'email', 'autocomplete' => 'off']) ?>
+      <?= UI::button(['label' => 'Mandar convite', 'type' => 'submit', 'variant' => 'secondary', 'icon' => 'mail', 'attrs' => ['data-al-busy' => 'Mandando…']]) ?>
+    </form>
+  </details>
+  <?php if ($invitations !== []): ?>
+  <details class="al-more-details"><summary>Convites ainda válidos <span>(<?= count($invitations) ?>)</span></summary>
+  <ul class="al-rows">
+    <?php foreach ($invitations as $i): ?>
+    <li class="al-row">
+      <span class="al-row__text"><strong><?= $i['email'] ? $e($i['email']) : 'Link para compartilhar' ?></strong>
+        <small>Criado por <?= $e($i['created_by_name']) ?> · vale até <?= $e(Form::when($i['expires_at'])) ?> · <?= (int) $i['requests'] ?> pedido(s)<?= $i['email_status'] === 'failed' ? ' · e-mail não enviado' : '' ?></small></span>
+      <?= Form::post("/familia/grupos/{$group['id']}/convites/{$i['id']}/revogar", $csrf, ['label' => 'Cancelar convite']) ?>
+    </li>
+    <?php endforeach ?>
+  </ul>
+  </details>
+  <?php endif ?>
+</section>
+<?php endif ?>
+
 <section class="al-section" aria-labelledby="membros">
   <h2 id="membros">Quem participa</h2>
+  <p class="al-section__text">Toque no nome para ver a lista da pessoa.</p>
   <ul class="al-rows">
   <?php foreach ($members as $m): $self = (int) $m['account_id'] === $accountId; ?>
     <li class="al-row">
       <span class="al-row__main"><?= UI::avatar(['name' => $m['display_name'], 'decorative' => true]) ?>
-        <span class="al-row__text"><strong><?php if (!$self && $m['profile_id']): ?><a href="/familia/perfis/<?= (int) $m['profile_id'] ?>"><?= $e($m['display_name']) ?></a><?php else: ?><?= $e($m['display_name']) ?><?= $self ? ' (você)' : '' ?><?php endif ?></strong>
+        <span class="al-row__text"><strong><?php if (!$self && $m['profile_id']): ?><a href="/familia/perfis/<?= (int) $m['profile_id'] ?>?volta=/familia/grupos/<?= (int) $group['id'] ?>"><?= $e($m['display_name']) ?></a><?php else: ?><?= $e($m['display_name']) ?><?= $self ? ' (você)' : '' ?><?php endif ?></strong>
         <small><?= $e($roleLabel[$m['role']] ?? '') ?></small></span></span>
       <?php if (!$self && $m['role'] !== 'owner' && ($isOwner || ($isAdmin && $m['role'] === 'member'))): ?>
-      <span class="al-row__actions">
+      <details class="al-member-menu">
+        <summary aria-label="Opções para <?= $e($m['display_name']) ?>"><?= UI::icon('ellipsis') ?></summary>
+        <div class="al-member-menu__panel">
         <?php if ($isOwner): ?>
           <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/papel", $csrf, ['label' => $m['role'] === 'admin' ? 'Tirar administração' : 'Tornar administrador'], ['role' => $m['role'] === 'admin' ? 'member' : 'admin']) ?>
           <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/transferir", $csrf, ['label' => 'Passar responsabilidade']) ?>
         <?php endif ?>
-        <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/remover", $csrf, ['label' => 'Remover']) ?>
-      </span>
+        <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/remover", $csrf, ['label' => 'Tirar do grupo']) ?>
+        </div>
+      </details>
       <?php endif ?>
     </li>
   <?php endforeach ?>
   </ul>
 </section>
 
-<section class="al-section" aria-labelledby="administrados">
-  <h2 id="administrados">Perfis administrados no grupo</h2>
-  <?php if ($managedInGroup === []): ?>
-    <p class="al-section__text">Nenhum perfil administrado neste grupo.</p>
-  <?php else: ?>
-  <ul class="al-rows">
-    <?php foreach ($managedInGroup as $p): ?>
-    <li class="al-row">
-      <span class="al-row__main"><?= UI::avatar(['name' => $p['display_name'], 'decorative' => true]) ?>
-        <span class="al-row__text"><strong><a href="/familia/perfis/<?= (int) $p['id'] ?>"><?= $e($p['display_name']) ?></a></strong><small>Responsável: <?= $e($p['managers'] ?? '') ?></small></span></span>
-      <?php if (in_array((int) $p['id'], $myManagedIds, true)): ?>
-      <span class="al-row__actions"><?= Form::post("/familia/grupos/{$group['id']}/perfis/{$p['id']}/remover", $csrf, ['label' => 'Retirar do grupo']) ?></span>
-      <?php endif ?>
-    </li>
-    <?php endforeach ?>
-  </ul>
-  <?php endif ?>
-  <?php if ($myManagedNotInGroup !== []): ?>
-  <form method="post" action="/familia/grupos/<?= (int) $group['id'] ?>/perfis" class="al-form">
-    <?= Form::csrf($csrf) ?>
-    <?= UI::select(['label' => 'Incluir um perfil que você organiza', 'name' => 'profile_id', 'options' => array_column($myManagedNotInGroup, 'display_name', 'id'), 'help' => 'O grupo passa a ver as preferências e os desejos que você compartilhar com ele.']) ?>
-    <?= UI::button(['label' => 'Incluir no grupo', 'type' => 'submit', 'variant' => 'secondary']) ?>
-  </form>
-  <?php endif ?>
-</section>
 
 <section class="al-section" aria-labelledby="ocasioes">
   <h2 id="ocasioes">Ocasiões</h2>
@@ -104,46 +127,48 @@ $isOwner = $role === 'owner';
   <?= UI::button(['label' => 'Criar amigo-secreto', 'variant' => 'secondary', 'icon' => 'shuffle', 'href' => '/familia/grupos/' . $group['id'] . '/amigo-secreto/novo']) ?>
 </section>
 
-<section class="al-section" id="convidar" aria-labelledby="convidar-titulo">
-  <h2 id="convidar-titulo">Convidar</h2>
-  <?php if ($newLink): ?>
-    <?= UI::shareLink(['id' => 'link-convite', 'url' => $newLink, 'help' => 'Vale por 7 dias. Quem abrir pede entrada e você aprova.']) ?>
-    <div class="al-actions">
-      <?= UI::button(['label' => 'Enviar pelo WhatsApp', 'href' => 'https://wa.me/?text=' . rawurlencode('Entre no nosso grupo em A Lista: ' . $newLink), 'variant' => 'secondary', 'icon' => 'message-circle', 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer']]) ?>
-      <?= UI::button(['label' => 'Compartilhar', 'variant' => 'secondary', 'icon' => 'share-2', 'attrs' => ['data-al-share' => 'link-convite', 'data-al-share-text' => 'Entre no nosso grupo em A Lista']]) ?>
-    </div>
-  <?php endif ?>
-  <form method="post" action="/familia/grupos/<?= (int) $group['id'] ?>/convites" class="al-form" novalidate>
-    <?= Form::csrf($csrf) ?>
-    <?= UI::textField(['label' => 'E-mail da pessoa', 'name' => 'email', 'type' => 'email', 'optional' => true, 'autocomplete' => 'off', 'help' => 'Deixe em branco para só gerar o link e compartilhar você mesmo.']) ?>
-    <?= UI::button(['label' => 'Criar convite', 'type' => 'submit', 'icon' => 'link', 'attrs' => ['data-al-busy' => 'Criando…']]) ?>
-  </form>
-  <?php if ($invitations !== []): ?>
-  <h3>Convites válidos</h3>
+
+<?php endif ?>
+
+<details class="al-more-details al-more-details--section" id="configurar">
+  <summary>Configurações do grupo</summary>
+<div id="administrados">
+  <h3 class="al-subtitle">Perfis que alguém organiza</h3>
+  <?php if ($managedInGroup === []): ?>
+    <p class="al-section__text">Nenhum perfil administrado neste grupo.</p>
+  <?php else: ?>
   <ul class="al-rows">
-    <?php foreach ($invitations as $i): ?>
+    <?php foreach ($managedInGroup as $p): ?>
     <li class="al-row">
-      <span class="al-row__text"><strong><?= $i['email'] ? $e($i['email']) : 'Link para compartilhar' ?></strong>
-        <small>Criado por <?= $e($i['created_by_name']) ?> · vale até <?= $e(Form::when($i['expires_at'])) ?> · <?= (int) $i['requests'] ?> pedido(s)<?= $i['email_status'] === 'failed' ? ' · e-mail não enviado' : '' ?></small></span>
-      <?= Form::post("/familia/grupos/{$group['id']}/convites/{$i['id']}/revogar", $csrf, ['label' => 'Cancelar convite']) ?>
+      <span class="al-row__main"><?= UI::avatar(['name' => $p['display_name'], 'decorative' => true]) ?>
+        <span class="al-row__text"><strong><a href="/familia/perfis/<?= (int) $p['id'] ?>?volta=/familia/grupos/<?= (int) $group['id'] ?>"><?= $e($p['display_name']) ?></a></strong><small>Responsável: <?= $e($p['managers'] ?? '') ?></small></span></span>
+      <?php if (in_array((int) $p['id'], $myManagedIds, true)): ?>
+      <span class="al-row__actions"><?= Form::post("/familia/grupos/{$group['id']}/perfis/{$p['id']}/remover", $csrf, ['label' => 'Retirar do grupo']) ?></span>
+      <?php endif ?>
     </li>
     <?php endforeach ?>
   </ul>
   <?php endif ?>
-</section>
-
-<section class="al-section" id="administrar" aria-labelledby="administrar-titulo">
-  <h2 id="administrar-titulo">Nome do grupo</h2>
+  <?php if ($myManagedNotInGroup !== []): ?>
+  <form method="post" action="/familia/grupos/<?= (int) $group['id'] ?>/perfis" class="al-form">
+    <?= Form::csrf($csrf) ?>
+    <?= UI::select(['label' => 'Incluir um perfil que você organiza', 'name' => 'profile_id', 'options' => array_column($myManagedNotInGroup, 'display_name', 'id'), 'help' => 'O grupo passa a ver as preferências e os desejos que você compartilhar com ele.']) ?>
+    <?= UI::button(['label' => 'Incluir no grupo', 'type' => 'submit', 'variant' => 'secondary']) ?>
+  </form>
+  <?php endif ?>
+</div>
+<?php if ($isAdmin): ?>
+<div id="administrar">
+  <h3 class="al-subtitle">Nome do grupo</h3>
   <form method="post" action="/familia/grupos/<?= (int) $group['id'] ?>/nome" class="al-form">
     <?= Form::csrf($csrf) ?>
     <?= UI::textField(['label' => 'Nome', 'name' => 'name', 'value' => $group['name'], 'maxlength' => 80, 'required' => true]) ?>
     <?= UI::button(['label' => 'Salvar nome', 'type' => 'submit', 'variant' => 'secondary']) ?>
   </form>
-</section>
+</div>
 <?php endif ?>
-
-<section class="al-section" id="sair" aria-labelledby="sair-titulo">
-  <h2 id="sair-titulo"><?= $isOwner ? 'Sair ou encerrar' : 'Sair do grupo' ?></h2>
+<div id="sair">
+  <h3 class="al-subtitle"><?= $isOwner ? 'Sair ou encerrar' : 'Sair do grupo' ?></h3>
   <?php if ($isOwner): ?>
     <p class="al-section__text">Você é responsável por este grupo. Para sair, passe a responsabilidade para outra pessoa na lista acima, ou encerre o grupo.</p>
     <?= UI::button(['label' => 'Encerrar grupo', 'variant' => 'secondary', 'icon' => 'trash-2', 'attrs' => ['data-al-dialog-open' => 'encerrar']]) ?>
@@ -168,4 +193,5 @@ $isOwner = $role === 'owner';
         'confirm' => ['label' => 'Sair do grupo'],
     ]) ?>
   <?php endif ?>
-</section>
+</div>
+</details>

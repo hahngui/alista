@@ -1,60 +1,32 @@
 <?php
 /**
- * Novo desejo (PRD 5.1): colar ou soltar link, vários links, imagem, ou digitar.
- * Nada vai para a família antes da revisão. Variáveis: $link, $idem, $aiAvailable, $csrf.
+ * Novo desejo (PRD 5.1) em um campo só: cole um ou vários links, escreva o que quer ou mande uma foto.
+ * Com link, o servidor importa; sem link, o texto vira o nome do desejo. Nada vai para a família antes da revisão.
+ * Variáveis: $link, $idem, $aiAvailable, $csrf.
  */
 use ALista\UI;
-
-$hidden = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '"><input type="hidden" name="_idem" value="' . $e($idem) . '">';
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Voltar', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/minha-lista', 'attrs' => ['data-al-back' => '/minha-lista']]) ?>
-  <h1 class="al-page-title">Novo desejo</h1>
+  <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/minha-lista'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title">O que você quer ganhar?</h1>
 </header>
 
-<?php
-// O DS não recebe valor inicial no link; o compartilhamento do celular (/compartilhar) chega com ?link=.
-$dropzone = UI::importDropzone([
-    'id' => 'importar',
-    'action' => '/minha-lista/importar',
-    'hidden' => $hidden,
-    'help' => 'Cole o link da loja. A gente preenche o que conseguir e você revisa antes de salvar. Pode colar vários links de uma vez.',
-    'class' => 'al-import--novo',
-    'manualHref' => '#digitar',
-]);
-if ($link !== '') {
-    $dropzone = preg_replace('/name="link"/', 'name="link" value="' . $e($link) . '"', $dropzone, 1);
-}
-echo $dropzone;
-?>
-<p class="al-import__clip" hidden data-al-clip-wrap><?= UI::button(['label' => 'Colar link copiado', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'copy', 'attrs' => ['data-al-paste' => 'importar-link']]) ?></p>
+<form method="post" action="/minha-lista/importar" enctype="multipart/form-data" class="al-quick" id="importar" data-al-quick>
+  <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
+  <input type="hidden" name="_idem" value="<?= $e($idem) ?>">
+  <label class="al-quick__label" for="importar-link">Cole o link da loja ou escreva com suas palavras</label>
+  <textarea class="al-input al-quick__input" id="importar-link" name="link" rows="2" maxlength="8000" autocomplete="off" autocapitalize="sentences"
+    placeholder="Ex.: https://loja.com.br/produto ou “aula de cerâmica”" aria-describedby="importar-ajuda"><?= $e($link) ?></textarea>
+  <p class="al-help" id="importar-ajuda">Com link, a gente busca nome, foto e preço. Pode colar vários links de uma vez.</p>
+  <?= UI::button(['label' => 'Continuar', 'type' => 'submit', 'block' => true, 'iconEnd' => 'chevron-right', 'attrs' => ['data-al-busy' => 'Buscando…']]) ?>
+  <div class="al-quick__alt">
+    <span class="al-quick__or">ou</span>
+    <span hidden data-al-clip-wrap><?= UI::button(['label' => 'Colar link copiado', 'variant' => 'secondary', 'icon' => 'copy', 'attrs' => ['data-al-paste' => 'importar-link']]) ?></span>
+    <label class="al-btn al-btn--secondary al-quick__photo" for="importar-foto"><?= UI::icon('image') ?><span>Mandar uma foto</span></label>
+    <input class="al-sr" id="importar-foto" type="file" name="imagem" accept="image/jpeg,image/png,image/webp">
+  </div>
+</form>
 
-<details class="al-section al-batch">
-  <summary>Tenho vários links</summary>
-  <form method="post" action="/minha-lista/importar" class="al-form">
-    <?= $hidden ?>
-    <?= UI::textArea(['label' => 'Links, um por linha', 'name' => 'links', 'rows' => 5, 'maxlength' => 8000, 'help' => 'Até 10 links por vez. Cada um vira um rascunho para você revisar.']) ?>
-    <?= UI::button(['label' => 'Buscar todos', 'type' => 'submit', 'variant' => 'secondary', 'attrs' => ['data-al-busy' => 'Buscando…']]) ?>
-  </form>
-</details>
+<p class="al-quick__ideas">Sem ideias? <?= UI::link(['label' => 'Ver sugestões de presente', 'href' => '/minha-lista/inspiracao?volta=/minha-lista/novo']) ?></p>
 
-<section class="al-section" id="digitar">
-  <h2>Prefere digitar?</h2>
-  <p class="al-section__text">Serve para ideias abertas, experiências e coisas sem link. Você completa os detalhes na próxima tela.</p>
-  <form method="post" action="/minha-lista/manual" class="al-form">
-    <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-    <?= UI::textField(['label' => 'O que você quer ganhar?', 'name' => 'title', 'maxlength' => 160, 'placeholder' => 'Ex.: Aula de cerâmica, livro de receitas', 'optional' => true]) ?>
-    <?= UI::button(['label' => 'Continuar', 'type' => 'submit', 'variant' => 'secondary', 'iconEnd' => 'chevron-right']) ?>
-  </form>
-</section>
-
-<section class="al-section" id="inspiracao">
-  <h2>Sem ideias?</h2>
-  <p class="al-section__text">Responda algumas perguntas rápidas e receba sugestões para começar.</p>
-  <?= UI::button(['label' => 'Buscar inspiração', 'variant' => 'ghost', 'icon' => 'gift', 'href' => '/minha-lista/inspiracao']) ?>
-</section>
-
-<?php if (!$aiAvailable): ?>
-<?= UI::privacyNote(['text' => 'A leitura de imagens depende da ajuda automática, que está desligada agora. Links e digitação continuam funcionando.']) ?>
-<?php endif ?>
-<?= UI::privacyNote(['text' => 'Ninguém da família vê este desejo até você revisar, salvar e escolher os grupos.']) ?>
+<?= UI::privacyNote(['text' => 'Ninguém da família vê nada antes de você conferir e salvar.']) ?>

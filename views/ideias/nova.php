@@ -6,7 +6,7 @@ $v = static fn (string $k, mixed $d = '') => $old[$k] ?? $d;
 $err = static fn (string $k): ?string => $errors[$k] ?? null;
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Voltar', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/familia/perfis/' . (int) $recipient['id']]) ?>
+  <?= UI::button(['label' => 'Voltar', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/familia/perfis/' . (int) $recipient['id']), 'class' => 'al-back']) ?>
   <h1 class="al-page-title">Ideia para <?= $e($recipient['display_name']) ?></h1>
 </header>
 <form method="post" action="/vou-presentear/ideias" class="al-form">

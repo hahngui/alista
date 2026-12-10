@@ -34,6 +34,7 @@ final class FamilyController extends Controller
             'approved' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'approved')),
             'pending' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'pending')),
             'managed' => array_values(array_filter($this->c->get(ProfileService::class)->managedBy($account), static fn ($p) => $p['kind'] === 'managed')),
+            'people' => $this->c->get(\App\Policies\ProfilePolicy::class)->giftableProfiles($account),
         ]);
     }
 

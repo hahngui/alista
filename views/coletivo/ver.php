@@ -15,7 +15,7 @@ $act = static fn (string $acao): string => '/vou-presentear/coletivos/' . $id . 
 $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : null;
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Vou presentear', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => '/vou-presentear']) ?>
+  <?= UI::button(['label' => 'Vou presentear', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/vou-presentear'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title"><?= $e($pool['title']) ?></h1>
 <p class="al-section__text">Para <?= $e($pool['recipient_name']) ?><?= $deadline ? ' · até ' . $e($deadline) : '' ?> · <?= $e(CollectiveService::STATUS_LABEL[$pool['status']] ?? '') ?></p>
