@@ -22,7 +22,7 @@ final class HomeController extends Controller
     /**
      * Início (PRD 4.1 e 4.3). Primeiro uso sem grupo: criar grupo ou organizar desejos privados.
      * Pedido pendente: mostra a espera. Após aprovação: "Adicionar meus desejos" e "Ver a família".
-     * Próximas ocasiões e rascunhos entram nas etapas seguintes.
+     * Próximas datas (PRD 9) nos próximos 60 dias.
      */
     public function inicio(Request $request): Response
     {
@@ -36,6 +36,7 @@ final class HomeController extends Controller
             'approved' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'approved')),
             'pending' => array_values(array_filter($groups, static fn ($g) => $g['status'] === 'pending')),
             'welcome' => $welcome,
+            'upcoming' => array_slice($this->c->get(\App\Services\OccasionService::class)->upcoming($account, 60), 0, 4),
         ]);
     }
 }

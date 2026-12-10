@@ -73,6 +73,22 @@ $isOwner = $role === 'owner';
   <?php endif ?>
 </section>
 
+<section class="al-section" aria-labelledby="ocasioes">
+  <h2 id="ocasioes">Ocasiões</h2>
+  <?php if (empty($occasions)): ?>
+    <p class="al-section__text">Nenhuma ocasião marcada. Aniversários aparecem sozinhos em Datas e lembretes.</p>
+  <?php else: ?>
+    <ul class="al-rows">
+      <?php foreach ($occasions as $o): ?>
+        <li class="al-row"><div class="al-row__text"><strong><?= $e($o['name']) ?></strong><small><?= $e(date('d/m/Y', strtotime($o['date']))) ?></small></div><?= UI::link(['label' => 'Abrir', 'href' => '/ocasioes/' . (int) $o['id']]) ?></li>
+      <?php endforeach ?>
+    </ul>
+  <?php endif ?>
+  <?php if ($isAdmin): ?>
+    <?= UI::button(['label' => 'Marcar ocasião', 'variant' => 'secondary', 'icon' => 'calendar', 'href' => '/familia/grupos/' . $group['id'] . '/ocasioes/nova']) ?>
+  <?php endif ?>
+</section>
+
 <?php if ($isAdmin): ?>
 <section class="al-section" aria-labelledby="amigo-secreto">
   <h2 id="amigo-secreto">Amigo-secreto</h2>

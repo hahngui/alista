@@ -83,6 +83,7 @@ final class FamilyController extends Controller
             'group' => $groups->group($id),
             'role' => $role,
             'isAdmin' => $isAdmin,
+            'occasions' => $this->c->get(\App\Services\OccasionService::class)->forGroup($account, $id),
             'accountId' => $account,
             'members' => $groups->members($id),
             'managedInGroup' => $groups->managedProfiles($id),

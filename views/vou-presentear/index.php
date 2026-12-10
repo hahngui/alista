@@ -2,7 +2,7 @@
 /**
  * Vou presentear (PRD 4.1, 8): os compromissos de quem presenteia, só dele.
  * Quem perdeu acesso ao grupo vê só o registro mínimo e pode liberar ou atualizar (PRD 8.5).
- * Variáveis: $byPerson [nome => linhas], $done, $people, $csrf.
+ * Variáveis: $byPerson [nome => linhas], $done, $people, $pools, $occasionChoices, $csrf.
  */
 use ALista\UI;
 
@@ -40,6 +40,17 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
             <?= UI::reservationState(['state' => 'mine', 'stage' => $stage[$r['status']] ?? 'reserved', 'icon' => true]) ?>
             <?php if (!$r['has_access']): ?><small>Você não participa mais do grupo desta lista. Guardamos só o essencial do que você escolheu.</small>
             <?php elseif ($r['wish_status'] !== 'active'): ?><small>Este desejo saiu da lista. Se já comprou, o presente continua sendo seu.</small><?php endif ?>
+            <?php if (!empty($occasionChoices) && $r['status'] !== 'delivered'): $cur = null; foreach ($occasionChoices as $oc) { if ((int) $oc['id'] === (int) $r['occasion_id']) { $cur = $oc['label']; } } ?>
+            <details class="al-disclosure al-disclosure--small">
+              <summary><?= UI::icon('calendar', ['size' => 16]) ?> <?= $cur ? 'Para ' . $e($cur) : 'Para qual data?' ?></summary>
+              <form method="post" action="/reservas/<?= $rid ?>/ocasiao" class="al-form al-form--inline">
+                <?= $csrfField ?><input type="hidden" name="volta" value="/vou-presentear#reserva-<?= $rid ?>">
+                <?php $opts = ['' => 'Sem data']; foreach ($occasionChoices as $oc) { $opts[(string) $oc['id']] = $oc['label']; } ?>
+                <?= UI::select(['label' => 'Ocasião', 'name' => 'ocasiao', 'value' => (string) ($r['occasion_id'] ?? ''), 'options' => $opts, 'help' => 'Só você vê.']) ?>
+                <?= UI::button(['label' => 'Salvar', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
+              </form>
+            </details>
+            <?php endif ?>
           </div>
         </div>
         <div class="al-row__actions">

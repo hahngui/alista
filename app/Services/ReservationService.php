@@ -160,7 +160,7 @@ final class ReservationService
     {
         $statuses = $finished ? "('delivered')" : "('reserved','purchased')";
         $rows = $this->db->all(
-            "SELECT r.id, r.status, r.created_at, r.status_changed_at, r.gift_pool_id, u.wish_id, w.profile_id, w.status AS wish_status,
+            "SELECT r.id, r.status, r.created_at, r.status_changed_at, r.gift_pool_id, r.occasion_id, u.wish_id, w.profile_id, w.status AS wish_status,
                     s.title, s.variant, s.recipient_name, w.main_media_id, w.category
                FROM reservations r
                JOIN wish_units u ON u.id = r.wish_unit_id

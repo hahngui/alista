@@ -25,6 +25,23 @@
     <?= UI::button(['label' => 'Ver a família', 'href' => '/familia', 'variant' => 'secondary', 'icon' => 'users']) ?>
   </div>
 </section>
+<section class="al-section" aria-labelledby="datas">
+  <h2 id="datas">Próximas datas</h2>
+  <?php if (empty($upcoming)): ?>
+    <p class="al-section__text">Nada nos próximos dois meses.</p>
+  <?php else: ?>
+  <ul class="al-rows">
+    <?php foreach ($upcoming as $i): ?>
+    <li class="al-row">
+      <div class="al-row__main"><?= UI::icon($i['kind'] === 'birthday' ? 'gift' : 'calendar', ['size' => 20]) ?>
+        <div class="al-row__text"><a href="<?= $e($i['href']) ?>"><strong><?= $e($i['title']) ?></strong></a><small><?= $e(ucfirst(\App\Services\OccasionService::whenText($i['days'], $i['date']))) ?></small></div>
+      </div>
+    </li>
+    <?php endforeach ?>
+  </ul>
+  <?php endif ?>
+  <?= UI::link(['label' => 'Datas e lembretes', 'href' => '/ocasioes']) ?>
+</section>
 <section class="al-section" aria-labelledby="grupos">
   <h2 id="grupos">Seus grupos</h2>
   <?php foreach ($approved as $g): ?>

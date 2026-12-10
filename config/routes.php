@@ -12,6 +12,7 @@ use App\Controllers\QuestionController;
 use App\Controllers\ImportController;
 use App\Controllers\MediaController;
 use App\Controllers\MyListController;
+use App\Controllers\OccasionController;
 use App\Controllers\WishController;
 use App\Controllers\InviteController;
 use App\Controllers\ProfileController;
@@ -131,6 +132,17 @@ return static function (Router $r): void {
     $r->post('/familia/grupos/{id:\d+}/amigo-secreto', [ExchangeController::class, 'create']);
     $r->get('/amigo-secreto/{id:\d+}', [ExchangeController::class, 'show']);
     $r->post('/amigo-secreto/{id:\d+}/{acao:responder|regras|sortear|cancelar}', [ExchangeController::class, 'act']);
+
+    // Ocasiões, calendário e lembretes (PRD 9)
+    $r->get('/ocasioes', [OccasionController::class, 'index']);
+    $r->post('/ocasioes/lembretes', [OccasionController::class, 'saveSettings']);
+    $r->get('/ocasioes/calendario.ics', [OccasionController::class, 'calendar']);
+    $r->get('/familia/grupos/{id:\d+}/ocasioes/nova', [OccasionController::class, 'createForm']);
+    $r->post('/familia/grupos/{id:\d+}/ocasioes', [OccasionController::class, 'create']);
+    $r->get('/ocasioes/{id:\d+}', [OccasionController::class, 'show']);
+    $r->get('/ocasioes/{id:\d+}/editar', [OccasionController::class, 'editForm']);
+    $r->post('/ocasioes/{id:\d+}/{acao:editar|cancelar}', [OccasionController::class, 'act']);
+    $r->post('/reservas/{id:\d+}/ocasiao', [OccasionController::class, 'tagReservation']);
 
     // Perguntas anônimas e ideias privadas (E4, PRD 13)
     $r->get('/perguntas', [QuestionController::class, 'index']);
