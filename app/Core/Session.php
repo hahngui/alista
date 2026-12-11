@@ -8,6 +8,11 @@ namespace App\Core;
  * host restrito (__Host-), rotação após autenticação e expiração verificada no servidor
  * (inatividade e limite absoluto). O registro das sessões por conta (encerrar todos os
  * aparelhos) é da E1, na tabela sessions.
+ *
+ * O cookie é persistente e o coletor de lixo do PHP só apaga arquivos parados há mais que a
+ * inatividade permitida: com lifetime 0 o celular jogava o cookie fora ao fechar o navegador, e o
+ * padrão do php.ini (gc_maxlifetime 1440 s) apagava a sessão após 24 minutos parada. Se mesmo
+ * assim a sessão PHP sumir, Auth a reconstrói pelo cookie "lembrar".
  */
 final class Session
 {
@@ -30,9 +35,11 @@ final class Session
         ini_set('session.sid_length', '48');
         ini_set('session.sid_bits_per_character', '6');
         ini_set('session.cache_limiter', 'nocache');
+        $idle = (int) $this->config->get('session.idle_seconds', 604800);
+        ini_set('session.gc_maxlifetime', (string) $idle);
         session_name((string) $this->config->get('session.name', 'alista'));
         session_set_cookie_params([
-            'lifetime' => 0,
+            'lifetime' => $idle,
             'path'     => '/',
             'domain'   => '',            // sem domain: cookie preso ao host
             'secure'   => (bool) $this->config->get('session.secure', true),
@@ -46,6 +53,16 @@ final class Session
         session_save_path($savePath);
         session_start();
         $this->started = true;
+        // Renova a validade do cookie a cada uso (session_start só envia o cookie quando cria a sessão).
+        if (!headers_sent() && session_id() !== '' && ($_COOKIE[session_name()] ?? null) === session_id()) {
+            setcookie(session_name(), session_id(), [
+                'expires'  => time() + $idle,
+                'path'     => '/',
+                'secure'   => (bool) $this->config->get('session.secure', true),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
         $this->enforceLifetime();
     }
 

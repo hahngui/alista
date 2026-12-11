@@ -143,7 +143,7 @@ return static function (Container $c): void {
     $c->set(ProfilePolicy::class, static fn (Container $c) => new ProfilePolicy($c->get(Database::class)));
     $c->set(GroupPolicy::class, static fn (Container $c) => new GroupPolicy($c->get(Database::class)));
     $c->set(AuthCodeService::class, static fn (Container $c) => new AuthCodeService($c->get(Database::class), $c->get(Secrets::class), $c->get(EmailService::class)));
-    $c->set(Auth::class, static fn (Container $c) => new Auth($c->get(Database::class), $c->get(Session::class), $c->get(Config::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class)));
+    $c->set(Auth::class, static fn (Container $c) => new Auth($c->get(Database::class), $c->get(Session::class), $c->get(Config::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class), $c->get(\App\Core\Cookies::class)));
     $c->set(AccountService::class, static fn (Container $c) => new AccountService($c->get(Database::class), $c->get(EmailService::class), $c->get(Audit::class)));
     $c->set(GroupService::class, static fn (Container $c) => new GroupService($c->get(Database::class), $c->get(GroupPolicy::class), $c->get(ProfilePolicy::class), $c->get(EmailService::class), $c->get(Audit::class), $c->get(NotificationService::class)));
     $c->set(ProfileService::class, static fn (Container $c) => new ProfileService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(EmailService::class), $c->get(Audit::class)));

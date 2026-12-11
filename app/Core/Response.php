@@ -5,6 +5,9 @@ namespace App\Core;
 
 final class Response
 {
+    /** @var array<string,array{value:string,maxAge:int,secure:bool}> cookies a gravar (ver Cookies) */
+    public array $cookies = [];
+
     /** @param array<string,string> $headers */
     public function __construct(
         public string $body = '',
@@ -44,6 +47,15 @@ final class Response
         http_response_code($this->status);
         foreach ($this->headers as $k => $v) {
             header("$k: $v");
+        }
+        foreach ($this->cookies as $name => $c) {
+            setcookie($name, $c['value'], [
+                'expires'  => $c['maxAge'] > 0 ? time() + $c['maxAge'] : 1,
+                'path'     => '/',
+                'secure'   => $c['secure'],
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
         }
         echo $this->body;
     }

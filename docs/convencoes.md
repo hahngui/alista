@@ -79,8 +79,11 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
   `actingProfileId()` é o perfil em nome de quem a pessoa atua (pessoal ou administrado); `setActingProfile()` troca.
 - **Páginas autenticadas**: `$this->page('pasta/view', 'area-da-nav', [...])` já preenche `user`, `actingAs` e o aviso
   (`$this->flash()` / `$this->back($url, 'mensagem')`). Páginas públicas: `$this->publicPage(...)` (passe `noindex` em convites).
-- **Sessão**: a sessão PHP guarda só `{sid, token}`; toda requisição confere a linha em `sessions` (revogação, 7 dias de
-  inatividade, 30 dias absolutos, conta ativa). `revokeAll()` encerra os outros aparelhos na hora.
+- **Sessão**: a sessão PHP guarda só `{sid, token}`; toda requisição confere a linha em `sessions` (revogação, 180 dias de
+  inatividade, 400 dias absolutos, conta ativa; `session.*` na config). `revokeAll()` encerra os outros aparelhos na hora.
+  O mesmo `{sid}.{token}` fica no cookie persistente `<session.name>_lembrar` (HttpOnly, Lax, renovado a cada hora de uso):
+  se a sessão PHP sumir, `Auth` a reconstrói sem pedir código. O cookie de sessão também é persistente e o
+  `gc_maxlifetime` acompanha a inatividade. Cookies novos: `App\Core\Cookies` (o App copia para a Response).
 - **Policies**: `ProfilePolicy::canManage` (titular ou responsável), `canViewAsGiver` (grupo ativo em comum aprovado ou
   responsável; nunca o titular), `canViewPreferences`, `giftableProfiles`. `GroupPolicy::role|isMember|isAdmin|isOwner`
   (owner = responsável). Só participação `approved` em grupo `active` conta.
