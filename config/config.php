@@ -36,8 +36,11 @@ return [
     ],
     'session' => [
         'name'             => '__Host-alista',
-        'idle_seconds'     => 7 * 24 * 3600,   // PRD 18.2: 7 dias de inatividade
-        'absolute_seconds' => 30 * 24 * 3600,  // PRD 18.2: limite absoluto de 30 dias
+        // Gui (11/12/2026): login no celular precisa durar; o PRD 18.2 previa 7 e 30 dias, curto demais
+        // para quem entra por código no e-mail. Cada uso renova a inatividade; o limite absoluto pede
+        // um código novo pouco mais de uma vez por ano.
+        'idle_seconds'     => 180 * 24 * 3600, // 180 dias sem abrir A Lista
+        'absolute_seconds' => 400 * 24 * 3600, // 400 dias desde a entrada
         'secure'           => true,
     ],
     'paths' => [

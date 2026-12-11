@@ -71,9 +71,59 @@ final class AuthFlowTest extends DatabaseTestCase
         $b->login('bia@exemplo.test');
         $s = $b->sessionData();
         $this->assertTrue(isset($s['_auth']['sid'], $s['_auth']['token']));
-        $row = $this->database->one('SELECT token_hash, expires_at > UTC_TIMESTAMP(6) + INTERVAL 29 DAY AS long_enough FROM sessions WHERE id = ?', [$s['_auth']['sid']]);
+        $row = $this->database->one('SELECT token_hash, expires_at > UTC_TIMESTAMP(6) + INTERVAL 399 DAY AS long_enough FROM sessions WHERE id = ?', [$s['_auth']['sid']]);
         $this->assertSame(hash('sha256', hex2bin($s['_auth']['token']), true), $row['token_hash']);
         $this->assertSame(1, (int) $row['long_enough']);
+    }
+
+    private static function remember(): string
+    {
+        return (string) self::testConfig()->get('session.name', 'alista') . '_lembrar';
+    }
+
+    public function testRememberCookieKeepsPhoneLoggedInAfterSessionIsLost(): void
+    {
+        $this->makeAccount('Bia');
+        $b = new Browser($this->database);
+        $b->login('bia@exemplo.test');
+        $sid = $b->sessionData()['_auth']['sid'];
+        $this->assertSame($sid . '.' . $b->sessionData()['_auth']['token'], $b->cookies[self::remember()] ?? null);
+
+        $b->loseSession();
+        $page = $b->get('/inicio');
+        $this->assertSame(200, $page->status);
+        $this->assertContains('Olá, Bia', $page->body);
+        $this->assertSame($sid, $b->sessionData()['_auth']['sid']);
+        $this->assertSame(1, (int) $this->database->scalar('SELECT COUNT(*) FROM sessions'));
+    }
+
+    public function testRememberCookieDiesWithLogoutRevokeAndTampering(): void
+    {
+        $this->makeAccount('Bia');
+        $b = new Browser($this->database);
+        $b->login('bia@exemplo.test');
+        $cookie = $b->cookies[self::remember()];
+
+        // Adulterado: não entra e o cookie é apagado.
+        $b->cookies[self::remember()] = preg_replace('/.$/', $cookie[-1] === '0' ? '1' : '0', $cookie);
+        $b->loseSession();
+        $this->assertSame(303, $b->get('/inicio')->status);
+        $this->assertTrue(!isset($b->cookies[self::remember()]));
+
+        // Aparelho encerrado em outro lugar: o cookie deixa de valer.
+        $b->cookies[self::remember()] = $cookie;
+        $this->database->run("UPDATE sessions SET revoked_at = UTC_TIMESTAMP(6) WHERE id = ?", [(int) explode('.', $cookie)[0]]);
+        $this->assertSame(303, $b->get('/inicio')->status);
+        $this->assertTrue(!isset($b->cookies[self::remember()]));
+
+        // Sair apaga o cookie.
+        $this->database->run('UPDATE auth_challenges SET created_at = created_at - INTERVAL 61 SECOND');
+        $b->login('bia@exemplo.test');
+        $this->assertTrue(isset($b->cookies[self::remember()]));
+        $b->post('/sair');
+        $this->assertTrue(!isset($b->cookies[self::remember()]));
+        $b->loseSession();
+        $this->assertSame(303, $b->get('/inicio')->status);
     }
 
     public function testRevokeAllDevicesEndsOtherSessionsImmediately(): void
@@ -96,7 +146,7 @@ final class AuthFlowTest extends DatabaseTestCase
         $this->makeAccount('Bia');
         $b = new Browser($this->database);
         $b->login('bia@exemplo.test');
-        $this->database->run('UPDATE sessions SET last_seen_at = UTC_TIMESTAMP(6) - INTERVAL 8 DAY');
+        $this->database->run('UPDATE sessions SET last_seen_at = UTC_TIMESTAMP(6) - INTERVAL 181 DAY');
         $this->assertSame(303, $b->get('/inicio')->status);
         $this->assertSame('idle', $this->database->scalar('SELECT revoked_reason FROM sessions'));
 

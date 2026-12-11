@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\AuthRequiredException;
 use App\Core\Config;
+use App\Core\Cookies;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Secrets;
@@ -13,8 +14,13 @@ use App\Policies\ProfilePolicy;
 
 /**
  * Conta autenticada da requisição. A sessão PHP guarda só o id e o token da linha em `sessions`;
- * cada requisição confere no banco (revogação, 7 dias de inatividade, 30 dias absolutos, conta ativa),
+ * cada requisição confere no banco (revogação, inatividade, limite absoluto, conta ativa),
  * então encerrar um aparelho ou excluir a conta tem efeito imediato (CA-04).
+ *
+ * O mesmo {id, token} também vai num cookie persistente "lembrar" (HttpOnly, renovado no uso). Se a
+ * sessão PHP se perder (navegador do celular descartou o cookie de sessão, arquivo apagado), a
+ * entrada volta sozinha a partir dele, sem pedir código de novo. O banco continua sendo a fonte de
+ * verdade: aparelho encerrado ou conta excluída invalidam o cookie na hora.
  *
  * Interface usada pelas demais etapas: accountId(), requireAccount(), displayName(),
  * actingProfileId(), setActingProfile().
@@ -23,6 +29,8 @@ final class Auth
 {
     private const string KEY = '_auth';
     private const int TOUCH_EVERY = 300;
+    /** Renova o cookie "lembrar" no máximo uma vez por hora. */
+    private const int REMEMBER_REFRESH = 3600;
 
     /** @var array{id:int,session_id:int,display_name:string,email:string}|false|null */
     private array|false|null $current = null;
@@ -33,6 +41,7 @@ final class Auth
         private Config $config,
         private Secrets $secrets,
         private ProfilePolicy $profiles,
+        private ?Cookies $cookies = null,
     ) {
     }
 
@@ -50,7 +59,38 @@ final class Auth
         $this->db->run('UPDATE accounts SET email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP(6)) WHERE id = ?', [$accountId]);
         $this->session->set(self::KEY, ['sid' => $sid, 'token' => bin2hex($token)]);
         $this->session->forget('acting_profile');
+        $this->remember($sid, bin2hex($token));
         $this->current = null;
+    }
+
+    /** Nome do cookie "lembrar" (segue o prefixo do cookie de sessão, ex.: __Host-alista_lembrar). */
+    public function rememberCookieName(): string
+    {
+        return (string) $this->config->get('session.name', 'alista') . '_lembrar';
+    }
+
+    private function remember(int $sid, string $tokenHex): void
+    {
+        $this->cookies?->set($this->rememberCookieName(), $sid . '.' . $tokenHex, (int) $this->config->get('session.idle_seconds', 604800));
+        $this->session->set('_remember_at', time());
+    }
+
+    private function forgetRemembered(): void
+    {
+        if ($this->cookies?->get($this->rememberCookieName()) !== null) {
+            $this->cookies->forget($this->rememberCookieName());
+        }
+        $this->session->forget('_remember_at');
+    }
+
+    /** @return array{sid:int,token:string}|null o {id, token} do cookie "lembrar", se bem formado */
+    private function rememberedCredentials(): ?array
+    {
+        $raw = $this->cookies?->get($this->rememberCookieName());
+        if ($raw === null || !preg_match('/^(\d{1,19})\.([0-9a-f]{64})$/', $raw, $m)) {
+            return null;
+        }
+        return ['sid' => (int) $m[1], 'token' => $m[2]];
     }
 
     public function accountId(): ?int
@@ -153,6 +193,7 @@ final class Auth
         if (($sid = $this->sessionId()) !== null) {
             $this->revoke($sid, 'logout');
         }
+        $this->forgetRemembered();
         $this->session->destroy();
         $this->current = false;
     }
@@ -206,6 +247,28 @@ final class Auth
         $this->current = null;
     }
 
+    /** @return array<string,mixed>|null a linha de `sessions` viva e conferida pelo token (revoga se parada demais) */
+    private function validRow(int $sid, string $tokenHex): ?array
+    {
+        $idle = (int) $this->config->get('session.idle_seconds', 604800);
+        $row = $this->db->one(
+            "SELECT s.id, s.token_hash, s.account_id, a.display_name, a.email,
+                    TIMESTAMPDIFF(SECOND, s.last_seen_at, UTC_TIMESTAMP(6)) AS idle_for
+               FROM sessions s JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+              WHERE s.id = ? AND s.revoked_at IS NULL AND s.expires_at > UTC_TIMESTAMP(6)",
+            [$sid],
+        );
+        $token = @hex2bin($tokenHex);
+        if ($row === null || $token === false || !hash_equals((string) $row['token_hash'], hash('sha256', $token, true))) {
+            return null;
+        }
+        if ((int) $row['idle_for'] > $idle) {
+            $this->db->run("UPDATE sessions SET revoked_at = UTC_TIMESTAMP(6), revoked_reason = 'idle' WHERE id = ? AND revoked_at IS NULL", [(int) $row['id']]);
+            return null;
+        }
+        return $row;
+    }
+
     /** @return array{id:int,session_id:int,display_name:string,email:string}|false */
     private function load(): array|false
     {
@@ -214,28 +277,37 @@ final class Auth
         }
         $this->session->start();
         $data = $this->session->get(self::KEY);
-        if (!is_array($data) || !isset($data['sid'], $data['token']) || !is_string($data['token'])) {
+        $fromSession = is_array($data) && isset($data['sid'], $data['token']) && is_string($data['token']);
+        $creds = $fromSession ? ['sid' => (int) $data['sid'], 'token' => $data['token']] : $this->rememberedCredentials();
+        if ($creds === null) {
             return $this->current = false;
         }
-        $idle = (int) $this->config->get('session.idle_seconds', 604800);
-        $row = $this->db->one(
-            "SELECT s.id, s.token_hash, s.account_id, a.display_name, a.email,
-                    TIMESTAMPDIFF(SECOND, s.last_seen_at, UTC_TIMESTAMP(6)) AS idle_for
-               FROM sessions s JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-              WHERE s.id = ? AND s.revoked_at IS NULL AND s.expires_at > UTC_TIMESTAMP(6)",
-            [(int) $data['sid']],
-        );
-        $token = @hex2bin($data['token']);
-        if ($row === null || $token === false || !hash_equals((string) $row['token_hash'], hash('sha256', $token, true)) || (int) $row['idle_for'] > $idle) {
-            if ($row !== null && (int) $row['idle_for'] > $idle) {
-                $this->db->run("UPDATE sessions SET revoked_at = UTC_TIMESTAMP(6), revoked_reason = 'idle' WHERE id = ? AND revoked_at IS NULL", [(int) $row['id']]);
-            }
+        $row = $this->validRow($creds['sid'], $creds['token']);
+        if ($row === null && $fromSession && ($cookie = $this->rememberedCredentials()) !== null && $cookie['sid'] !== $creds['sid']) {
+            // Sessão PHP antiga, mas o cookie aponta para uma entrada mais nova e válida.
+            $creds = $cookie;
+            $fromSession = false;
+            $row = $this->validRow($creds['sid'], $creds['token']);
+        }
+        if ($row === null) {
             $this->session->forget(self::KEY);
             $this->session->forget('acting_profile');
+            $this->forgetRemembered();
             return $this->current = false;
+        }
+        if (!$fromSession) {
+            // Retomada pelo cookie "lembrar": novo id de sessão PHP, mesma linha em `sessions`.
+            $this->session->regenerate();
+            $this->session->set(self::KEY, ['sid' => $creds['sid'], 'token' => $creds['token']]);
+            $this->session->forget('acting_profile');
         }
         if ((int) $row['idle_for'] > self::TOUCH_EVERY) {
             $this->db->run('UPDATE sessions SET last_seen_at = UTC_TIMESTAMP(6) WHERE id = ?', [(int) $row['id']]);
+        }
+        $cookie = $this->rememberedCredentials();
+        if ($cookie === null || $cookie['sid'] !== $creds['sid'] || $cookie['token'] !== $creds['token']
+            || time() - (int) $this->session->get('_remember_at', 0) > self::REMEMBER_REFRESH) {
+            $this->remember($creds['sid'], $creds['token']);
         }
         return $this->current = [
             'id' => (int) $row['account_id'],

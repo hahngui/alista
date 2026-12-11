@@ -30,6 +30,7 @@ final class App
         $c->set(Migrator::class, static fn (Container $c) => new Migrator($c->get(Database::class), ALISTA_ROOT . '/database/migrations'));
         $c->set(View::class, static fn () => new View(ALISTA_ROOT . '/views'));
         $c->set(Session::class, static fn (Container $c) => new Session($c->get(Config::class)));
+        $c->set(Cookies::class, static fn (Container $c) => new Cookies($c->get(Config::class)));
         $c->set(Logger::class, static fn (Container $c) => new Logger($c->get(Config::class)->path('logs')));
         (require ALISTA_ROOT . '/config/services.php')($c);
 
@@ -50,6 +51,7 @@ final class App
                 return $this->secure($this->maintenance($request));
             }
 
+            $this->c->get(Cookies::class)->incoming = $request->cookies;
             $session = $this->c->get(Session::class);
             if (!self::hasPrefix($request->path, self::SESSIONLESS_PREFIXES)) {
                 $session->start();
@@ -79,6 +81,7 @@ final class App
             $debug = (bool) $this->c->get(Config::class)->get('app.debug', false);
             $response = $this->errorResponse($request, 500, $debug ? $e->getMessage() : 'Algo deu errado do nosso lado. Tente de novo em instantes.');
         }
+        $response->cookies += $this->c->get(Cookies::class)->queued();
         return $this->secure($response);
     }
 

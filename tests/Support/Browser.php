@@ -24,6 +24,8 @@ final class Browser
     public ?\App\Core\Config $config = null;
     /** @var array<string,mixed> */
     private array $session = [];
+    /** @var array<string,string> pote de cookies persistentes (ex.: o "lembrar" da entrada) */
+    public array $cookies = [];
 
     public function __construct(Database $db, ?MemoryMailer $mail = null, public string $ip = '203.0.113.10')
     {
@@ -53,8 +55,15 @@ final class Browser
         if ($method !== 'GET') {
             $body += ['_csrf' => $this->app->c->get(Session::class)->csrfToken()];
         }
-        $res = $this->app->handle(new Request($method, $path, $query, $body, $headers + ['user-agent' => 'Mozilla/5.0 (iPhone) Safari/604.1'], [], $this->ip));
+        $res = $this->app->handle(new Request($method, $path, $query, $body, $headers + ['user-agent' => 'Mozilla/5.0 (iPhone) Safari/604.1'], $this->cookies, $this->ip));
         $this->session = $_SESSION;
+        foreach ($res->cookies as $name => $c) {
+            if ($c['maxAge'] > 0) {
+                $this->cookies[$name] = $c['value'];
+            } else {
+                unset($this->cookies[$name]);
+            }
+        }
         return $res;
     }
 
@@ -89,6 +98,12 @@ final class Browser
             $res = $this->post('/entrar/nome', ['name' => $name]);
         }
         return $res;
+    }
+
+    /** Simula o celular descartando a sessão (navegador fechado, arquivo apagado): ficam só os cookies persistentes. */
+    public function loseSession(): void
+    {
+        $this->session = [];
     }
 
     /** @return array<string,mixed> */
