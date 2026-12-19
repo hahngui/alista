@@ -104,6 +104,34 @@ final class WishHttpTest extends DatabaseTestCase
         $this->assertContains('Ainda não está em nenhum grupo', $a->get("/desejos/$id")->body);
     }
 
+    /** Padrão desde 19/12/2026: desejo novo vem marcado para todos os grupos; criar grupo depois compartilha os antigos. */
+    public function testNewWishIsSharedWithAllGroupsByDefault(): void
+    {
+        $ana = $this->makeAccount('Ana');
+        $bia = $this->makeAccount('Bia');
+        $g1 = $this->makeGroup($ana, [$bia]);
+        $this->joinProfiles($g1, [$ana, $bia]);
+        $a = new Browser($this->database);
+        $a->login('ana@exemplo.test');
+        $a->post('/familia/grupos', ['name' => 'Amigos']);
+        $g2 = (int) $this->database->scalar("SELECT id FROM family_groups WHERE name = 'Amigos'");
+
+        $res = $a->post('/minha-lista/manual', ['title' => 'Bicicleta']);
+        preg_match('~/desejos/(\d+)/editar~', $res->headers['Location'], $m);
+        $id = (int) $m[1];
+        $page = $a->get("/desejos/$id/editar")->body;
+        $this->assertSame(2, preg_match_all('~name="groups\[\]" value="\d+" checked~', $page));
+        $this->assertContains('Todos os seus grupos veem', $page);
+
+        // Grupo criado depois de o desejo estar publicado também passa a ver.
+        $a->post("/desejos/$id", ['intent' => 'publish', 'title' => 'Bicicleta', 'type' => 'product', 'quantity' => '1', 'alternatives' => 'unanswered', 'manual_currency' => 'BRL', 'groups' => [(string) $g1, (string) $g2]]);
+        $a->post('/familia/grupos', ['name' => 'Trabalho']);
+        $this->assertSame(3, (int) $this->database->scalar('SELECT COUNT(*) FROM wish_shares WHERE wish_id = ?', [$id]));
+        $b = new Browser($this->database, $a->mail, '198.51.100.22');
+        $b->login('bia@exemplo.test', 'Bia');
+        $this->assertContains('Bicicleta', $b->get('/familia/perfis/' . $this->personalProfile($ana))->body);
+    }
+
     public function testReservationIsInvisibleToOwnerAndIdempotent(): void
     {
         [$a, $b, $wish, $ana] = $this->published(2);

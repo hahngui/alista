@@ -29,44 +29,50 @@ final class GroupFlowTest extends DatabaseTestCase
         return [$ana, $gid, $m[1]];
     }
 
-    public function testInviteFlowRequiresApprovalAndPreservesContext(): void
+    public function testInviteJoinsRightAwayAndPreservesContext(): void
     {
         [$ana, $gid, $invite] = $this->ownerWithInvite();
+        // Bia já tem conta e um desejo publicado antes de entrar (sem grupo nenhum).
+        $biaId = $this->makeAccount('Bia');
+        $biaProfile = $this->personalProfile($biaId);
+        $wish = $this->database->insert("INSERT INTO wishes (profile_id, author_account_id, type, status, title) VALUES (?, ?, 'product', 'active', 'Livro de receitas')", [$biaProfile, $biaId]);
         $bia = new Browser($this->database, $ana->mail, '198.51.100.7');
 
-        // Antes de entrar: só o nome do grupo e a instrução; página não indexável.
+        // Antes de entrar: só o nome do grupo; página não indexável.
         $page = $bia->get($invite);
         $this->assertSame(200, $page->status);
         $this->assertContains('Família Souza', $page->body);
+        $this->assertContains('Entrar no grupo', $page->body);
         $this->assertContains('noindex', $page->body);
         $this->assertNotContains('Ana', $page->body);
 
-        // Verificação do e-mail retoma o convite (PRD 4.3).
+        // Verificação do e-mail volta ao convite e entra direto, sem aprovação.
         $res = $bia->login('bia@exemplo.test', 'Bia');
         $this->assertSame($invite, $res->headers['Location']);
-        $this->assertContains('Pedir entrada', $bia->get($invite)->body);
-        $bia->post($invite);
-        $this->assertContains('Pedido enviado', $bia->get($invite)->body);
-
-        // CA-01: sem acesso antes da aprovação.
-        $this->assertSame(404, $bia->get("/familia/grupos/$gid")->status);
-        $biaProfile = $this->personalProfile((int) $this->database->scalar("SELECT id FROM accounts WHERE email = 'bia@exemplo.test'"));
-        $this->assertSame(404, $bia->get('/familia/perfis/' . $this->personalProfile((int) $this->database->scalar("SELECT id FROM accounts WHERE email = 'ana@exemplo.test'")))->status);
-
-        // Administrador vê nome e e-mail mascarado; nunca o e-mail completo.
-        $admin = $ana->get("/familia/grupos/$gid");
-        $this->assertContains('Bia', $admin->body);
-        $this->assertContains('bi***@e***.test', $admin->body);
-        $this->assertNotContains('bia@exemplo.test', $admin->body);
-
-        $this->assertSame(1, (int) $this->database->scalar("SELECT COUNT(*) FROM notifications n JOIN accounts a ON a.id = n.account_id WHERE a.email = 'ana@exemplo.test' AND n.category = 'group'"));
-        $mid = (int) $this->database->scalar("SELECT id FROM memberships WHERE status = 'pending'");
-        $ana->post("/familia/grupos/$gid/pedidos/$mid/aprovar");
-        $this->assertSame('Sua entrada no grupo foi aprovada', $ana->mail->last()['subject']);
+        $back = $bia->get($invite);
+        $this->assertSame("/familia/grupos/$gid", $back->headers['Location']);
+        $this->assertSame('approved', $this->database->scalar('SELECT status FROM memberships WHERE group_id = ? AND account_id = ?', [$gid, $biaId]));
         $this->assertSame(200, $bia->get("/familia/grupos/$gid")->status);
         $this->assertSame(1, (int) $this->database->scalar('SELECT COUNT(*) FROM group_profiles WHERE group_id = ? AND profile_id = ?', [$gid, $biaProfile]));
-        // Membro aprovado não vê e-mail de ninguém.
+
+        // Os desejos de Bia passam a ser vistos pelo grupo, e Ana é avisada de quem entrou.
+        $this->assertSame(1, (int) $this->database->scalar('SELECT COUNT(*) FROM wish_shares WHERE wish_id = ? AND group_id = ?', [$wish, $gid]));
+        $this->assertContains('Livro de receitas', $ana->get('/familia/perfis/' . $biaProfile)->body);
+        $this->assertSame(1, (int) $this->database->scalar("SELECT COUNT(*) FROM notifications n JOIN accounts a ON a.id = n.account_id WHERE a.email = 'ana@exemplo.test' AND n.category = 'group' AND n.title LIKE 'Bia entrou%'"));
+        // Membro não vê e-mail de ninguém.
         $this->assertNotContains('ana@exemplo.test', $bia->get("/familia/grupos/$gid")->body);
+    }
+
+    public function testLoggedInMemberJoinsWithOneTap(): void
+    {
+        [$ana, $gid, $invite] = $this->ownerWithInvite();
+        $this->makeAccount('Bia');
+        $bia = new Browser($this->database, $ana->mail);
+        $bia->login('bia@exemplo.test');
+        $this->assertContains('Entrar no grupo', $bia->get($invite)->body);
+        $res = $bia->post($invite);
+        $this->assertSame("/familia/grupos/$gid", $res->headers['Location']);
+        $this->assertSame(200, $bia->get("/familia/grupos/$gid")->status);
     }
 
     public function testRepeatedOrInvalidInvitationsNeverDuplicateOrGrantAccess(): void
@@ -76,7 +82,7 @@ final class GroupFlowTest extends DatabaseTestCase
         $bia->login('bia@exemplo.test', 'Bia');
         $bia->post($invite);
         $bia->post($invite);
-        $this->assertSame(1, (int) $this->database->scalar('SELECT COUNT(*) FROM memberships WHERE group_id = ? AND status = ?', [$gid, 'pending']));
+        $this->assertSame(1, (int) $this->database->scalar("SELECT COUNT(*) FROM memberships m JOIN accounts a ON a.id = m.account_id WHERE m.group_id = ? AND a.email = 'bia@exemplo.test'", [$gid]));
 
         // Vencido e revogado (CA-05).
         $this->database->run('UPDATE invitations SET expires_at = UTC_TIMESTAMP(6) - INTERVAL 1 SECOND');

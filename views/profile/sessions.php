@@ -3,7 +3,7 @@
   <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
   <h1 class="al-page-title">Aparelhos conectados</h1>
 </header>
-<p class="al-section__text">Sessões ficam ativas por até 30 dias, ou terminam após 7 dias sem uso.</p>
+<p class="al-section__text">Você fica conectado por muitos meses em cada aparelho. Se usou um aparelho que não é seu, encerre a sessão dele aqui.</p>
 <ul class="al-rows">
 <?php foreach ($sessions as $s): ?>
   <li class="al-row">

@@ -17,7 +17,7 @@ use App\Services\Mail\EmailService;
  */
 final class GroupService
 {
-    public const int INVITE_DAYS = 7;
+    public const int INVITE_DAYS = 30;
 
     public function __construct(
         private Database $db,
@@ -144,7 +144,7 @@ final class GroupService
     }
 
     /**
-     * Cria um convite (token imprevisível, só o hash fica no banco, validade de 7 dias).
+     * Cria um convite (token imprevisível, só o hash fica no banco, validade de 30 dias).
      * Com e-mail, envia o link em ação explícita de convidar (PRD 15): nome do grupo e link, sem desejos.
      * @return array{token:string,id:int,emailed:?bool}
      */
@@ -174,7 +174,7 @@ final class GroupService
                 "Convite para o grupo {$group['name']} em A Lista",
                 (new EmailContent('Você foi convidado para um grupo', "$inviter convidou você para o grupo \"{$group['name']}\"."))
                     ->paragraph("$inviter convidou você para o grupo \"{$group['name']}\" em A Lista.")
-                    ->paragraph('Para pedir entrada, abra o convite e confirme seu e-mail. Um administrador do grupo aprova o pedido.')
+                    ->paragraph('Para entrar, abra o convite e confirme seu e-mail com o código que chega na hora.')
                     ->button('Abrir o convite', $link)
                     ->note('O convite vale por ' . self::INVITE_DAYS . ' dias.'),
             ));
@@ -215,8 +215,11 @@ final class GroupService
     }
 
     /**
-     * Pede entrada pelo convite. Nunca concede acesso: cria (ou reabre) uma participação pendente.
-     * @return 'pending'|'already_member'|'already_pending'
+     * Entra no grupo pelo convite, na hora (19/12/2026: Gui pediu acesso simples; antes era pedido
+     * pendente com aprovação do administrador). Quem tem o link entra; o administrador pode remover
+     * depois e cancelar o link. Os desejos ativos da pessoa passam a ser vistos pelo grupo.
+     * Pedidos antigos ainda pendentes são aprovados pelo mesmo caminho.
+     * @return 'joined'|'already_member'
      */
     public function requestJoin(int $accountId, string $token): string
     {
@@ -229,16 +232,15 @@ final class GroupService
             if ($m !== null && $m['status'] === 'approved') {
                 return 'already_member';
             }
-            if ($m !== null && $m['status'] === 'pending') {
-                return 'already_pending';
-            }
             if ($m === null) {
-                $db->run("INSERT INTO memberships (group_id, account_id, role, status, invitation_id) VALUES (?, ?, 'member', 'pending', ?)", [$inv['group_id'], $accountId, $inv['invitation_id']]);
+                $db->run("INSERT INTO memberships (group_id, account_id, role, status, invitation_id, decided_at) VALUES (?, ?, 'member', 'approved', ?, UTC_TIMESTAMP(6))", [$inv['group_id'], $accountId, $inv['invitation_id']]);
             } else {
-                $db->run("UPDATE memberships SET status = 'pending', role = 'member', invitation_id = ?, requested_at = UTC_TIMESTAMP(6), decided_at = NULL, decided_by = NULL WHERE id = ?", [$inv['invitation_id'], $m['id']]);
+                $db->run("UPDATE memberships SET status = 'approved', role = 'member', invitation_id = ?, requested_at = UTC_TIMESTAMP(6), decided_at = UTC_TIMESTAMP(6), decided_by = NULL WHERE id = ?", [$inv['invitation_id'], $m['id']]);
             }
-            $this->notifyAdmins((int) $inv['group_id'], (string) $inv['group_name']);
-            return 'pending';
+            $this->addProfileRow((int) $inv['group_id'], $this->personalProfile($accountId), $accountId);
+            $this->audit->log($accountId, 'group.joined', 'group', (int) $inv['group_id']);
+            $this->notifyAdminsJoined((int) $inv['group_id'], (string) $inv['group_name'], $accountId);
+            return 'joined';
         });
     }
 
@@ -410,12 +412,13 @@ final class GroupService
         ), $accountId);
     }
 
-    /** Aviso na central para quem administra: há pedido de entrada (um por grupo e dia). */
-    private function notifyAdmins(int $groupId, string $groupName): void
+    /** Aviso na central para quem administra: alguém entrou pelo convite (pode remover se não reconhecer). */
+    private function notifyAdminsJoined(int $groupId, string $groupName, int $accountId): void
     {
-        $admins = $this->db->all("SELECT account_id FROM memberships WHERE group_id = ? AND status = 'approved' AND role IN ('owner','admin')", [$groupId]);
+        $name = (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [$accountId]);
+        $admins = $this->db->all("SELECT account_id FROM memberships WHERE group_id = ? AND status = 'approved' AND role IN ('owner','admin') AND account_id <> ?", [$groupId, $accountId]);
         foreach ($admins as $a) {
-            $this->notifications->notify((int) $a['account_id'], 'group', 'Novo pedido de entrada em ' . $groupName, 'Alguém pediu para entrar no grupo. Confira e aprove só quem você reconhece.', '/familia/grupos/' . $groupId, 'join-request:' . $groupId . ':' . $a['account_id'] . ':' . gmdate('Ymd'), 'group', $groupId);
+            $this->notifications->notify((int) $a['account_id'], 'group', ($name !== '' ? $name : 'Alguém') . ' entrou em ' . $groupName, 'Entrou pelo link de convite. Se não reconhecer, remova na página do grupo.', '/familia/grupos/' . $groupId, 'joined:' . $groupId . ':' . $accountId . ':' . $a['account_id'], 'group', $groupId);
         }
     }
 
@@ -438,9 +441,17 @@ final class GroupService
         return (int) $this->db->scalar("SELECT id FROM profiles WHERE kind = 'personal' AND account_id = ?", [$accountId]);
     }
 
+    /**
+     * Põe o perfil no grupo e compartilha com o grupo todos os desejos ativos dele (19/12/2026:
+     * por padrão tudo é visto por todos os grupos; quem quiser tira depois na edição do desejo).
+     */
     private function addProfileRow(int $groupId, int $profileId, int $by): void
     {
         $this->db->run('INSERT IGNORE INTO group_profiles (group_id, profile_id, added_by) VALUES (?, ?, ?)', [$groupId, $profileId, $by]);
+        $this->db->run(
+            "INSERT IGNORE INTO wish_shares (wish_id, group_id, shared_by) SELECT w.id, ?, ? FROM wishes w WHERE w.profile_id = ? AND w.status = 'active'",
+            [$groupId, $by, $profileId],
+        );
     }
 
     /**
