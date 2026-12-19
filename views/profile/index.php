@@ -2,21 +2,12 @@
 <header class="al-profile-head">
   <?= UI::avatar(['name' => $profile['display_name'], 'decorative' => true, 'size' => 'lg']) ?>
   <div>
-    <h1 class="al-page-title"><?= $e($profile['display_name']) ?></h1>
-    <p class="al-section__text"><?= ($b = Form::birthday($profile['birth_day'], $profile['birth_month'])) ? 'Aniversário: ' . $e($b) : 'Aniversário não informado' ?></p>
+    <h1 class="al-page-title" data-al-about-name><?= $e($profile['display_name']) ?></h1>
+    <p class="al-section__text" data-al-about-birthday><?= ($b = Form::birthday($profile['birth_day'], $profile['birth_month'])) ? 'Aniversário: ' . $e($b) : 'Conte seu aniversário logo abaixo' ?></p>
   </div>
 </header>
 
-<details class="al-more-details al-more-details--section" id="dados">
-  <summary>Mudar nome ou aniversário</summary>
-  <?php $action = '/meu-perfil'; $nameLabel = 'Como a família te chama'; require __DIR__ . '/_basics.php'; ?>
-</details>
-
-<details class="al-more-details al-more-details--section" id="gostos">
-  <summary>Seus gostos e tamanhos</summary>
-  <p class="al-section__text">Ajuda a família a acertar no presente.</p>
-  <?php $pid = $profile['id']; $whose = 'você'; require __DIR__ . '/_prefs.php'; ?>
-</details>
+<?php $nameLabel = 'Como a família te chama'; $whose = 'você'; require __DIR__ . '/_about.php'; ?>
 
 <section class="al-section" aria-labelledby="atalhos">
   <h2 id="atalhos" class="al-sr">Mais</h2>

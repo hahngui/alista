@@ -313,3 +313,44 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-landing-wrap .al-btn--primary { min-height: 56px; padding-inline: var(--space-24); font-size: 18px; }
 .al-auth .al-input[name="code"] { font-size: 28px; line-height: 36px; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; min-height: 64px; }
 .al-auth .al-input[name="email"] { font-size: 18px; min-height: 56px; }
+
+/* Perfil "Sobre": o perfil se lê como um cartão de texto; cada campo salva sozinho ao sair dele. */
+.al-about { margin: 0 0 var(--space-24); padding: var(--space-20) var(--space-16) var(--space-16); border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); }
+.al-about__title { margin: 0 0 var(--space-4); font-family: var(--font-display); font-size: 20px; line-height: 26px; color: var(--brand-plum); }
+.al-about__form { display: grid; gap: 0; margin: 0; }
+.al-about__item { margin: 0; padding: 0; border: 0; min-width: 0; }
+.al-about__item > .al-inline-label, .al-about__item > legend.al-inline-label { display: block; margin-top: var(--space-16); padding: 0; }
+.al-about__hint { display: block; margin-top: var(--space-4); color: var(--text-secondary); font-size: 15px; line-height: 20px; }
+.al-inline--name { font-weight: 600; }
+.al-inline--select { appearance: none; -webkit-appearance: none; cursor: pointer; flex: 0 1 auto !important; width: auto; padding-right: var(--space-8); }
+.al-inline--day { min-width: 3.2em; text-align: center; }
+.al-inline--select:invalid, .al-inline--select.al-inline--empty { color: var(--text-secondary); font-style: italic; }
+.al-about__status:empty { display: none; }
+.al-about__status { margin: var(--space-12) 0 0; font-size: 15px; line-height: 22px; color: var(--text-secondary); }
+.al-about__status[data-tone="ok"] { color: var(--success); }
+.al-about__status[data-tone="error"] { color: var(--error); font-weight: 600; }
+.al-about__save { margin-top: var(--space-8); }
+.al-js-autosave .al-about__save { display: none; }
+.al-about__sizes { margin-top: var(--space-8); }
+.al-size-chips { display: flex; flex-wrap: wrap; gap: var(--space-8); margin: var(--space-8) 0 0; padding: 0; list-style: none; }
+.al-size-chips:empty { display: none; }
+.al-size-chip { display: inline-flex; align-items: center; gap: var(--space-4); min-height: var(--touch-target); padding: 0 var(--space-4) 0 var(--space-16); border-radius: var(--radius-pill); background: var(--brand-cream); border: 1px solid var(--border); font-size: 17px; }
+.al-size-chip__text strong { color: var(--brand-plum); }
+.al-size-chip__text small { color: var(--text-secondary); font-size: 15px; }
+.al-size-chip__remove { display: inline; margin: 0; }
+.al-size-chip__remove button { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.al-size-chip__remove button:hover, .al-size-chip__remove button:focus-visible { background: var(--state-neutral); color: var(--text); }
+.al-size-add { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: var(--space-12); row-gap: 0; margin: var(--space-4) 0 0; }
+.al-size-add .al-inline { width: 0; min-width: 0; }
+.al-size-add__item { flex: 1 1 100%; }
+.al-size-add__size { flex: 1 1 6em; }
+.al-size-add__brand { flex: 2 1 10em; }
+.al-size-add__btn { margin-top: var(--space-12); }
+.al-about__privacy { display: flex; gap: var(--space-8); align-items: flex-start; margin: var(--space-20) 0 0; font-size: 15px; line-height: 22px; color: var(--text-secondary); }
+.al-about__privacy .al-icon { flex: none; margin-top: 3px; }
+@media (min-width: 720px) {
+  .al-size-add__item { flex: 2 1 12em; }
+  .al-size-add__btn { margin-top: 0; margin-bottom: 2px; }
+}
+.al-about__birthday > legend { float: left; width: 100%; }
+.al-about__birthday > .al-inline-row { clear: both; }

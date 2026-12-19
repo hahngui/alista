@@ -165,3 +165,194 @@
     if (d && d.open) { setTimeout(function () { d.close('sent'); }, 300); }
   });
 })();
+
+/* Perfil "Sobre": cada campo salva sozinho (ao sair dele, ao escolher, ou depois de uma pausa digitando).
+   Nada de vários formulários com botões separados: era fácil preencher uma parte e salvar outra. */
+(function () {
+  'use strict';
+  var TYPING_PAUSE = 1500;
+
+  function csrfToken() {
+    var m = document.querySelector('meta[name="csrf-token"]');
+    var i = document.querySelector('input[name="_csrf"]');
+    return (m && m.content) || (i && i.value) || '';
+  }
+  function setToken(t) {
+    if (!t) return;
+    var m = document.querySelector('meta[name="csrf-token"]');
+    if (m) m.content = t;
+    document.querySelectorAll('input[name="_csrf"]').forEach(function (i) { i.value = t; });
+  }
+  // A sessão pode ter sido renovada em outra aba ou depois de muito tempo parada: busca um token novo na própria página.
+  function refreshToken() {
+    return fetch(location.pathname, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var m = html.match(/<meta name="csrf-token" content="([^"]+)"/);
+        if (m) setToken(m[1]);
+        return !!m;
+      });
+  }
+  function send(url, body, retried) {
+    body.set('_csrf', csrfToken());
+    return fetch(url, {
+      method: 'POST', credentials: 'same-origin', keepalive: true,
+      headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrfToken() },
+      body: new URLSearchParams(body)
+    }).then(function (r) {
+      if (r.status === 419 && !retried) {
+        return refreshToken().then(function (ok) { return ok ? send(url, body, true) : { ok: false, message: 'Sua sessão expirou. Recarregue a página.' }; });
+      }
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        data.ok = r.ok && data.ok !== false;
+        return data;
+      });
+    });
+  }
+  function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  function markEmpty(s) { s.classList.toggle('al-inline--empty', s.value === ''); }
+
+  function ready(fn) {
+    if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn);
+  }
+
+  ready(function () {
+    document.querySelectorAll('form[data-al-about-form]').forEach(function (form) {
+      form.classList.add('al-js-autosave');
+      var status = form.querySelector('[data-al-about-status]');
+      var timer = null, saving = null, dirty = false, again = false;
+
+      function say(text, tone) {
+        if (!status) return;
+        status.textContent = text;
+        if (tone) status.setAttribute('data-tone', tone); else status.removeAttribute('data-tone');
+      }
+      function payload() {
+        var data = new FormData(form);
+        var d = data.get('birth_day'), m = data.get('birth_month');
+        var note = null;
+        if ((d === '') !== (m === '')) {
+          // Aniversário pela metade ainda não vai: o resto salva normalmente.
+          data.delete('birth_day'); data.delete('birth_month');
+          note = d === '' ? 'Falta escolher o dia do aniversário.' : 'Falta escolher o mês do aniversário.';
+        }
+        var name = form.querySelector('[name="name"]');
+        if (name && name.value.trim() === '') {
+          data.delete('name');
+          note = 'O nome não pode ficar vazio.';
+          name.setAttribute('aria-invalid', 'true');
+        } else if (name) {
+          name.removeAttribute('aria-invalid');
+        }
+        return { data: data, note: note };
+      }
+      function save() {
+        clearTimeout(timer);
+        if (saving) { again = true; return saving; }
+        if (!dirty) return Promise.resolve();
+        dirty = false;
+        var p = payload();
+        say('Salvando…');
+        saving = send(form.action, p.data).then(function (r) {
+          if (!r.ok) { dirty = true; say(r.message || 'Não deu para salvar agora. Tente de novo.', 'error'); return; }
+          if (p.note) say('Salvo. ' + p.note, 'error'); else say('Tudo salvo ✓', 'ok');
+          var h = document.querySelector('[data-al-about-name]');
+          if (h && r.name) h.textContent = r.name;
+          var b = document.querySelector('[data-al-about-birthday]');
+          if (b && !p.note) b.textContent = r.birthday ? 'Aniversário: ' + r.birthday : 'Conte seu aniversário logo abaixo';
+        }, function () {
+          dirty = true;
+          say('Sem conexão. Salvamos assim que a internet voltar.', 'error');
+        }).then(function () {
+          saving = null;
+          if (again) { again = false; return save(); }
+        });
+        return saving;
+      }
+
+      form.querySelectorAll('textarea').forEach(function (t) { grow(t); t.addEventListener('input', function () { grow(t); }); });
+      form.querySelectorAll('select').forEach(function (s) { markEmpty(s); s.addEventListener('change', function () { markEmpty(s); }); });
+      form.addEventListener('input', function () {
+        dirty = true;
+        say('');
+        clearTimeout(timer);
+        timer = setTimeout(save, TYPING_PAUSE);
+      });
+      form.addEventListener('change', function () { dirty = true; save(); });
+      form.addEventListener('focusout', function () { if (dirty) save(); });
+      form.addEventListener('submit', function (ev) { ev.preventDefault(); dirty = true; save(); });
+      window.addEventListener('online', function () { if (dirty) save(); });
+      // Saiu da tela (outra aba, fechou o app, tocou no menu): grava o que falta.
+      window.addEventListener('pagehide', function () { if (dirty) save(); });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && dirty) save(); });
+    });
+
+    // Tamanhos: pôr e tirar sem recarregar a página.
+    document.querySelectorAll('form[data-al-size-add]').forEach(function (form) {
+      var list = form.parentNode.querySelector('[data-al-sizes]');
+      var status = document.createElement('p');
+      status.className = 'al-about__status';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      form.after(status);
+      function say(t, tone) { status.textContent = t; if (tone) status.setAttribute('data-tone', tone); else status.removeAttribute('data-tone'); }
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var item = form.querySelector('[name="item"]'), size = form.querySelector('[name="size"]');
+        if (!item.value.trim() || !size.value.trim()) { say('Escreva a peça e o tamanho.', 'error'); (item.value.trim() ? size : item).focus(); return; }
+        var btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        send(form.action, new FormData(form)).then(function (r) {
+          if (!r.ok || !r.size) { say(r.message || 'Não deu para adicionar agora.', 'error'); return; }
+          list.appendChild(chip(r.size));
+          form.reset();
+          item.focus();
+          say(r.size.item + ' ' + r.size.size + ' adicionado ✓', 'ok');
+        }, function () { say('Sem conexão. Tente de novo quando a internet voltar.', 'error'); })
+          .then(function () { btn.disabled = false; });
+      });
+
+      function chip(s) {
+        var li = document.createElement('li');
+        li.className = 'al-size-chip';
+        var text = document.createElement('span');
+        text.className = 'al-size-chip__text';
+        text.appendChild(document.createTextNode(s.item + ' '));
+        var strong = document.createElement('strong');
+        strong.textContent = s.size;
+        text.appendChild(strong);
+        var extra = [s.brand, s.note].filter(Boolean).join(' · ');
+        if (extra) { var sm = document.createElement('small'); sm.textContent = extra; text.appendChild(document.createTextNode(' ')); text.appendChild(sm); }
+        var f = document.createElement('form');
+        f.method = 'post';
+        f.action = s.remove;
+        f.className = 'al-size-chip__remove';
+        f.setAttribute('data-al-size-remove', '');
+        var tok = document.createElement('input');
+        tok.type = 'hidden'; tok.name = '_csrf'; tok.value = csrfToken();
+        var b = document.createElement('button');
+        b.type = 'submit';
+        b.setAttribute('aria-label', 'Tirar ' + s.item + ' ' + s.size);
+        b.innerHTML = '<svg class="al-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+        f.appendChild(tok); f.appendChild(b);
+        li.appendChild(text); li.appendChild(f);
+        return li;
+      }
+
+      list.addEventListener('submit', function (ev) {
+        var f = ev.target.closest('form[data-al-size-remove]');
+        if (!f) return;
+        ev.preventDefault();
+        var li = f.closest('li');
+        var label = (f.querySelector('button') || {}).getAttribute ? f.querySelector('button').getAttribute('aria-label').replace(/^Tirar /, '') : '';
+        send(f.action, new FormData(f)).then(function (r) {
+          if (!r.ok) { say(r.message || 'Não deu para tirar agora.', 'error'); return; }
+          li.remove();
+          say(label + ' tirado.', 'ok');
+          form.querySelector('[name="item"]').focus();
+        }, function () { say('Sem conexão. Tente de novo quando a internet voltar.', 'error'); });
+      });
+    });
+  });
+})();

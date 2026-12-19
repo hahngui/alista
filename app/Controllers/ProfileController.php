@@ -65,18 +65,55 @@ final class ProfileController extends Controller
         return $this->back($to . '#preferencias', 'Preferências salvas.');
     }
 
+    /** Nome, aniversário e gostos de uma vez (tela "Sobre"); responde JSON ao salvamento automático. */
+    public function saveAbout(Request $request): Response
+    {
+        $account = $this->account($request);
+        $pid = (int) $request->param('id');
+        $to = $this->profileUrl($account, $pid);
+        $input = array_intersect_key($request->body, array_flip(['name', 'birth_day', 'birth_month', 'likes', 'avoid', 'colors', 'notes']));
+        try {
+            $saved = $this->profiles()->saveAbout($account, $pid, $input);
+        } catch (HttpException $e) {
+            if ($e->status !== 422) {
+                throw $e;
+            }
+            return $request->wantsJson()
+                ? $this->json(['ok' => false, 'message' => $e->getMessage()], 422)
+                : $this->back($to . '#sobre', $e->getMessage(), 'error');
+        }
+        if ($to === '/meu-perfil') {
+            $this->auth()->refresh();
+        }
+        return $request->wantsJson()
+            ? $this->json(['ok' => true] + $saved)
+            : $this->back($to . '#sobre', 'Tudo salvo.');
+    }
+
     public function addSize(Request $request): Response
     {
         $account = $this->account($request);
         $pid = (int) $request->param('id');
         $to = $this->profileUrl($account, $pid);
+        $item = trim((string) $request->input('item', ''));
+        $size = trim((string) $request->input('size', ''));
+        $brand = trim((string) $request->input('brand', ''));
+        $note = trim((string) $request->input('note', ''));
         try {
-            $this->profiles()->addSize($account, $pid, (string) $request->input('item', ''), (string) $request->input('size', ''), (string) $request->input('brand', ''), (string) $request->input('note', ''));
+            $id = $this->profiles()->addSize($account, $pid, $item, $size, $brand, $note);
         } catch (HttpException $e) {
             if ($e->status !== 422) {
                 throw $e;
             }
-            return $this->back($to . '#tamanhos', $e->getMessage(), 'error');
+            return $request->wantsJson()
+                ? $this->json(['ok' => false, 'message' => $e->getMessage()], 422)
+                : $this->back($to . '#tamanhos', $e->getMessage(), 'error');
+        }
+        if ($request->wantsJson()) {
+            return $this->json(['ok' => true, 'size' => [
+                'id' => $id, 'item' => $item, 'size' => $size, 'brand' => $brand ?: null, 'note' => $note ?: null,
+                'remove' => "/meu-perfil/tamanhos/$pid/$id/remover",
+            ]]);
         }
         return $this->back($to . '#tamanhos', 'Tamanho adicionado.');
     }
@@ -86,7 +123,9 @@ final class ProfileController extends Controller
         $account = $this->account($request);
         $pid = (int) $request->param('id');
         $this->profiles()->removeSize($account, $pid, (int) $request->param('size'));
-        return $this->back($this->profileUrl($account, $pid) . '#tamanhos', 'Tamanho removido.');
+        return $request->wantsJson()
+            ? $this->json(['ok' => true])
+            : $this->back($this->profileUrl($account, $pid) . '#tamanhos', 'Tamanho removido.');
     }
 
     /* ------------------------------------------------------------ perfis administrados */
