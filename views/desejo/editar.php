@@ -19,9 +19,9 @@ $jobId = $job ? (int) $job['id'] : null;
 $jobStatus = $job['status'] ?? null;
 $running = in_array($jobStatus, ['pending', 'fetching', 'enriching'], true);
 $selectedGroups = array_map('intval', (array) $selectedGroups);
-// Família com um grupo só (o caso comum): já vem marcado, visível logo acima do botão de salvar.
-if ($isDraft && !$errors && $selectedGroups === [] && count($groups) === 1) {
-    $selectedGroups = [(int) $groups[0]['id']];
+// Padrão (19/12/2026): desejo novo aparece para todos os grupos; quem quiser desmarca algum.
+if ($isDraft && !$errors && $selectedGroups === []) {
+    $selectedGroups = array_map(static fn ($g) => (int) $g['id'], $groups);
 }
 
 /** Campo que veio da loja e a pessoa ainda não mexeu. */
@@ -212,6 +212,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
       <?php endforeach ?>
       </div>
       <?= $errLine('groups') ?>
+      <p class="al-help"><?= count($groups) > 1 ? 'Todos os seus grupos veem. Desmarque se quiser esconder de algum.' : 'Desmarque se não quiser que o grupo veja.' ?></p>
       <p class="al-help"><?= UI::icon('lock') ?> Você nunca vai saber quem escolheu ou comprou. A surpresa fica guardada.</p>
     <?php endif ?>
   </fieldset>

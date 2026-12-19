@@ -11,8 +11,10 @@ use App\Core\Session;
 use App\Services\GroupService;
 
 /**
- * Convite de grupo (PRD 3.3, 4.3, CA-01, CA-05). Antes da aprovação mostra só o nome do grupo e a
- * instrução de entrada. Página não indexável; a prévia em mensageiros é genérica (sem og: do grupo).
+ * Convite de grupo (PRD 3.3, 4.3, CA-05). Antes de entrar mostra só o nome do grupo.
+ * Desde 19/12/2026 quem tem o link entra na hora, sem aprovação: quem toca "Entrar no grupo"
+ * sem estar logado confirma o e-mail e volta já participando.
+ * Página não indexável; a prévia em mensageiros é genérica (sem og: do grupo).
  */
 final class InviteController extends Controller
 {
@@ -32,12 +34,22 @@ final class InviteController extends Controller
             $s = $this->c->get(Session::class);
             $s->set(AuthController::RETURN, '/convite/' . $token);
             $s->set('_invite_name', $inv['group_name']);
+            $s->set('_invite_join', $token);
             $data['membership'] = 'anonymous';
             return $this->publicPage('invite/show', $data);
         }
-        $this->c->get(Session::class)->forget('_invite_name');
+        $s = $this->c->get(Session::class);
+        $s->forget('_invite_name');
         $status = $this->c->get(Database::class)->scalar('SELECT status FROM memberships WHERE group_id = ? AND account_id = ?', [$inv['group_id'], $account]);
-        $data['membership'] = $status ?? 'none';
+        if ($s->get('_invite_join') === $token) {
+            // Voltou do login depois de tocar "Entrar no grupo": entra sem pedir de novo.
+            $s->forget('_invite_join');
+            if ($status !== 'approved') {
+                $this->c->get(GroupService::class)->requestJoin($account, $token);
+            }
+            return $this->back('/familia/grupos/' . $inv['group_id'], 'Pronto, você entrou no grupo.');
+        }
+        $data['membership'] = $status === 'approved' ? 'approved' : 'none';
         $data['groupId'] = $inv['group_id'];
         return $this->publicPage('invite/show', $data);
     }
@@ -46,14 +58,15 @@ final class InviteController extends Controller
     {
         $account = $this->account($request);
         $token = (string) $request->param('token');
+        $groups = $this->c->get(GroupService::class);
         try {
-            $this->c->get(GroupService::class)->requestJoin($account, $token);
+            $groups->requestJoin($account, $token);
         } catch (HttpException $e) {
             if ($e->status !== 410) {
                 throw $e;
             }
             return Response::redirect('/convite/' . $token);
         }
-        return Response::redirect('/convite/' . $token);
+        return $this->back('/familia/grupos/' . $groups->inspectInvitation($token)['group_id'], 'Pronto, você entrou no grupo.');
     }
 }

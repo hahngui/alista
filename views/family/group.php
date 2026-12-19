@@ -32,14 +32,14 @@ $isOwner = $role === 'owner';
 <section class="al-section" id="convidar" aria-labelledby="convidar-titulo">
   <h2 id="convidar-titulo">Chamar mais gente</h2>
   <?php if ($newLink): ?>
-    <?= UI::shareLink(['id' => 'link-convite', 'url' => $newLink, 'help' => 'Vale por 7 dias. Quem abrir pede entrada e você aprova.']) ?>
+    <?= UI::shareLink(['id' => 'link-convite', 'url' => $newLink, 'help' => 'Vale por 30 dias. Quem abrir entra no grupo na hora.']) ?>
     <div class="al-actions">
       <?= UI::button(['label' => 'Enviar pelo WhatsApp', 'href' => 'https://wa.me/?text=' . rawurlencode('Entre no nosso grupo em A Lista: ' . $newLink), 'variant' => 'secondary', 'icon' => 'message-circle', 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer']]) ?>
       <?= UI::button(['label' => 'Compartilhar', 'variant' => 'secondary', 'icon' => 'share-2', 'attrs' => ['data-al-share' => 'link-convite', 'data-al-share-text' => 'Entre no nosso grupo em A Lista']]) ?>
     </div>
   <?php endif ?>
   <?php if (!$newLink): ?>
-  <p class="al-section__text">Gere um link e mande no WhatsApp da família. Quem abrir pede para entrar e você aprova.</p>
+  <p class="al-section__text">Gere um link e mande no WhatsApp da família. Quem abrir entra no grupo na hora.</p>
   <form method="post" action="/familia/grupos/<?= (int) $group['id'] ?>/convites" class="al-form" novalidate>
     <?= Form::csrf($csrf) ?>
     <?= UI::button(['label' => 'Gerar link de convite', 'type' => 'submit', 'icon' => 'link', 'attrs' => ['data-al-busy' => 'Gerando…']]) ?>

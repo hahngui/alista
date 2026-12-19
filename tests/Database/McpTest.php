@@ -302,7 +302,13 @@ final class McpTest extends DatabaseTestCase
         $a->login('ana@exemplo.test');
         $t = $this->connect($a)['access_token'];
 
-        $draft = $this->tool($t, 'adicionar_desejo', ['titulo' => 'Panela de ferro', 'preco' => 249.9, 'descricao' => 'Tamanho 24 cm'])['structuredContent'];
+        // Sem grupos informados: publica em todos os grupos da pessoa (padrão desde 19/12/2026).
+        $auto = $this->tool($t, 'adicionar_desejo', ['titulo' => 'Panela de ferro', 'preco' => 249.9, 'descricao' => 'Tamanho 24 cm'])['structuredContent'];
+        $this->assertTrue($auto['publicado']);
+        $this->assertSame(1, (int) $this->database->scalar('SELECT COUNT(*) FROM wish_shares WHERE wish_id = ? AND group_id = ?', [$auto['id'], $group]));
+
+        // Lista vazia de grupos: fica como rascunho privado.
+        $draft = $this->tool($t, 'adicionar_desejo', ['titulo' => 'Vaso', 'grupos' => []])['structuredContent'];
         $this->assertTrue(!$draft['publicado']);
         $this->assertSame([['id' => $group, 'nome' => 'Família Teste']], $draft['grupos_disponiveis']);
         $this->assertSame('draft', $this->database->scalar('SELECT status FROM wishes WHERE id = ?', [$draft['id']]));

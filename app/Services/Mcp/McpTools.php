@@ -18,7 +18,7 @@ use App\Services\WishService;
  * Ferramentas do MCP. Cada uma reaproveita os serviços e policies do app, então valem as mesmas regras da tela:
  * - lista do dono sai por WishProjection::forOwner e consultas sem reservas (o dono nunca sabe o que foi escolhido);
  * - lista de outra pessoa sai por forGiver (só "disponível / já escolhido / você reservou", nunca quem);
- * - autorreserva é recusada pela ReservationService; publicar exige grupos escolhidos explicitamente.
+ * - autorreserva é recusada pela ReservationService; sem grupos informados, publica em todos os grupos da pessoa (padrão desde 19/12/2026).
  */
 final class McpTools
 {
@@ -50,15 +50,15 @@ final class McpTools
                 'name' => 'adicionar_desejo',
                 'title' => 'Adicionar desejo',
                 'description' => 'Adiciona um desejo à lista da pessoa conectada. Com link de loja, A Lista lê nome, preço e foto da página. '
-                    . 'Para a família ver, informe em quais grupos compartilhar (ids de ver_familia); pergunte à pessoa se ela tiver mais de um grupo. '
-                    . 'Sem grupos, o desejo fica como rascunho privado.',
+                    . 'Por padrão o desejo aparece para todos os grupos da pessoa. Só informe grupos (ids de ver_familia) se ela pedir para mostrar a alguns apenas. '
+                    . 'Se ela não estiver em nenhum grupo, o desejo fica guardado só para ela.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
                     'titulo' => ['type' => 'string', 'maxLength' => 120, 'description' => 'Nome do desejo. Opcional quando houver link.'],
                     'link' => ['type' => 'string', 'description' => 'Link da loja (https://...).'],
                     'descricao' => ['type' => 'string', 'maxLength' => 1000, 'description' => 'Detalhes: modelo, cor, tamanho, observações.'],
                     'preco' => ['type' => 'number', 'exclusiveMinimum' => 0, 'description' => 'Preço aproximado em reais.'],
                     'quantidade' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 99, 'description' => 'Quantas unidades (padrão 1).'],
-                    'grupos' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Ids dos grupos que vão ver o desejo.'],
+                    'grupos' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Opcional. Ids dos grupos que vão ver o desejo; sem este campo, todos os grupos veem.'],
                     'perfil_id' => $id('Perfil organizado pela pessoa, para adicionar na lista dele.'),
                 ], 'additionalProperties' => false],
                 'annotations' => ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false, 'openWorldHint' => true],
@@ -213,6 +213,10 @@ final class McpTools
         }
 
         $groups = array_values(array_filter(array_map('intval', (array) ($a['grupos'] ?? [])), static fn ($g) => $g > 0));
+        if (!isset($a['grupos'])) {
+            // Padrão desde 19/12/2026: todos os grupos veem; a pessoa tira depois se quiser.
+            $groups = array_map(static fn ($g) => (int) $g['id'], $wishes->shareableGroups($account, $profile));
+        }
         $published = false;
         if ($groups !== []) {
             $input = WishService::inputFromRow($wishes->ownedWish($account, $wishId)) + ['groups' => $groups];
@@ -226,7 +230,7 @@ final class McpTools
         }
         $out = $this->wishSummary($account, $wishId) + ['publicado' => $published];
         if (!$published) {
-            $out['aviso'] = 'Ficou como rascunho privado. Para a família ver, diga em quais grupos compartilhar ou abra o link para revisar.';
+            $out['aviso'] = 'Ficou como rascunho privado porque a pessoa ainda não está em nenhum grupo (ou nenhum foi escolhido). Para a família ver, entre em um grupo ou informe os grupos.';
             $out['grupos_disponiveis'] = array_map(static fn ($g) => ['id' => (int) $g['id'], 'nome' => (string) $g['name']], $wishes->shareableGroups($account, $profile));
         }
         return $out;
