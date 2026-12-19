@@ -20,6 +20,24 @@
       });
     });
 
+    // U12: alturas reais do topo e da navegação de baixo viram variáveis CSS (barras e avisos não se cobrem).
+    (function () {
+      var page = document.querySelector('.al-page');
+      if (!page) return;
+      var top = document.querySelector('.al-page .al-appbar');
+      var nav = document.querySelector('.al-page .al-nav');
+      function measure() {
+        if (top) document.documentElement.style.setProperty('--al-top-h', top.getBoundingClientRect().height + 'px');
+        if (nav) {
+          var bottomNav = getComputedStyle(nav).position === 'sticky' && nav.getBoundingClientRect().width >= window.innerWidth - 1;
+          document.documentElement.style.setProperty('--al-nav-h', (bottomNav ? nav.getBoundingClientRect().height : 0) + 'px');
+        }
+      }
+      measure();
+      if (window.ResizeObserver) { var ro = new ResizeObserver(measure); if (top) ro.observe(top); if (nav) ro.observe(nav); }
+      window.addEventListener('resize', measure);
+    })();
+
     // Voltar pelo navegador (cache de página) não deixa botão travado em "Salvando…".
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;

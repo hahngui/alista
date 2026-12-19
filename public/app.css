@@ -4,7 +4,7 @@
 .al-page { margin: 0; background: var(--background); min-height: 100vh; }
 .al-landing-wrap { max-width: 960px; margin: 0 auto; padding: 0 var(--space-20) var(--space-48); }
 .al-landing-wrap section { display: grid; gap: var(--space-16); margin-top: var(--space-32); }
-.al-skip:focus { position: fixed; top: var(--space-8); left: var(--space-8); width: auto; height: auto; clip: auto; padding: var(--space-12); background: var(--surface); z-index: 10; }
+.al-skip:focus { position: fixed; top: var(--space-8); left: var(--space-8); width: auto; height: auto; clip: auto; padding: var(--space-12); background: var(--surface); color: var(--brand-plum); font-weight: 700; border-radius: var(--radius-control); outline: 3px solid var(--brand-plum); outline-offset: 3px; z-index: 1100; }
 .al-acting-as { margin: 0 0 var(--space-16); padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--brand-blush); color: var(--brand-plum); }
 
 /* E1: entrada, família e perfil */
@@ -54,7 +54,7 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-field-wrap { display: grid; gap: var(--space-4); }
 .al-field-wrap > .al-source { justify-self: start; }
 .al-wish-form { margin-bottom: var(--space-32); }
-.al-wish-form__actions { position: sticky; bottom: calc(var(--space-64) + var(--space-8)); background: var(--background); padding: var(--space-12) 0; }
+.al-wish-form__actions { position: sticky; bottom: var(--al-nav-h); background: var(--background); padding: var(--space-12) 0; }
 .al-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-12); margin: 0; padding: 0; list-style: none; }
 .al-gallery__item { display: grid; gap: var(--space-4); }
 .al-gallery__item img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-control); background: var(--surface); }
@@ -165,7 +165,6 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
   .al-page .al-nav a:hover { background: var(--state-neutral); }
   .al-page main.al-screen__content { grid-column: 2; grid-row: 2; max-width: 1040px; margin: 0; padding: var(--space-40) var(--space-48) var(--space-64); }
   .al-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .al-wish-form__actions { bottom: 0; }
 }
 
 /* Novo desejo: um campo só */
@@ -258,9 +257,9 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-who legend + * { clear: both; }
 .al-wish-card__photo-empty { grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: var(--space-12); padding: var(--space-16); text-align: left; }
 .al-wish-card__photo-empty .al-icon { grid-row: 1 / span 2; width: 32px; height: 32px; }
-.al-wish-card .al-wish-form__actions { position: sticky; bottom: 76px; z-index: 5; grid-template-columns: 1fr auto; align-items: center; box-shadow: 0 -6px 12px -10px rgba(41, 33, 42, .25); }
+.al-wish-card .al-wish-form__actions { position: sticky; bottom: var(--al-nav-h); z-index: 5; grid-template-columns: 1fr auto; align-items: center; box-shadow: 0 -6px 12px -10px rgba(41, 33, 42, .25); }
 .al-wish-card .al-wish-form__actions .al-btn--ghost.al-btn--block { width: auto; }
-@media (min-width: 1000px) { .al-wish-card .al-wish-form__actions { bottom: 0; padding-bottom: var(--space-16); } }
+@media (min-width: 1000px) { .al-wish-card .al-wish-form__actions { padding-bottom: var(--space-16); } }
 
 /* Início e Família: tarefas principais em blocos grandes */
 .al-subtitle { margin: var(--space-16) 0 var(--space-8); font-size: 17px; line-height: 24px; color: var(--text); }
@@ -292,9 +291,9 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-member-menu__panel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; display: grid; gap: var(--space-8); min-width: 240px; padding: var(--space-12);
   border-radius: var(--radius-control); background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(41, 33, 42, .16); }
 .al-member-menu__panel form, .al-member-menu__panel .al-btn { width: 100%; }
-.al-page .al-toasts { bottom: calc(var(--space-16) + 80px); }
+.al-page .al-toasts { bottom: calc(var(--space-16) + var(--al-nav-h)); }
 @media (min-width: 720px) { .al-home-actions { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 1000px) { .al-page .al-toasts { bottom: var(--space-24); } }
+
 .al-detail__media .al-thumb { height: 140px; }
 .al-detail__meta:empty { display: none; }
 .al-fav-tag { display: inline-flex; align-items: center; gap: 4px; color: var(--brand-action); font-weight: 600; }
@@ -376,3 +375,38 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-save--pending { color: var(--text-secondary); }
 .al-save .al-link, .al-save button.al-link { margin-left: var(--space-8); background: none; border: 0; padding: 0; font: inherit; color: var(--brand-plum); text-decoration: underline; cursor: pointer; min-height: 32px; }
 .al-save { font-size: 14px; line-height: 20px; }
+
+/* U12: uma conta só para topo fixo, navegação de baixo e barras de ação. app.js mede as alturas reais
+   (ResizeObserver) e atualiza as variáveis; estes valores valem sem JS. */
+html { --al-top-h: 73px; --al-nav-h: calc(84px + env(safe-area-inset-bottom, 0px)); }
+html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16)); scroll-padding-bottom: calc(var(--al-nav-h) + 96px); }
+@media (min-width: 1000px) { html { --al-nav-h: 0px; } html:has(.al-page) { scroll-padding-bottom: var(--space-24); } }
+:target, [id^="reserva-"], #convidar, #reservar, #imagens, #grupos, #erros, #destino { scroll-margin-top: calc(var(--al-top-h, 73px) + var(--space-16)); scroll-margin-bottom: calc(var(--al-nav-h, 84px) + 96px); }
+/* Rótulos da navegação com altura estável: o item ativo muda cor, ícone e marca, não a largura. */
+@media (max-width: 999px) {
+  .al-page .al-nav a { grid-template-rows: 24px calc(2 * 1.25em); line-height: 1.25; position: relative; }
+  .al-page .al-nav a[aria-current="page"] { font-weight: inherit; }
+  .al-page .al-nav a[aria-current="page"]::before { content: ""; position: absolute; top: -8px; left: 25%; right: 25%; height: 3px; border-radius: 0 0 3px 3px; background: var(--brand-plum); }
+}
+@media (min-width: 1000px) and (max-height: 640px) { .al-page .al-nav { overflow-y: auto; } }
+/* Barra de ação do editor: resumo de quem vê e estado do rascunho em linha própria. */
+.al-wish-card .al-wish-form__actions > .al-who-summary, .al-wish-card .al-wish-form__actions > .al-save { grid-column: 1 / -1; }
+/* Com teclado aberto ou altura baixa, a barra de ação volta para o fluxo e não cobre o campo. */
+@media (max-height: 520px) { .al-wish-form__actions, .al-wish-card .al-wish-form__actions { position: static; box-shadow: none; } }
+
+/* U11: nada passa da largura da tela. Colunas de grade nunca crescem pelo conteúdo (min 0), a lista de
+   cartões usa a largura real do miolo (2 colunas com o menu lateral a 1000 px, 3 só com ≥ 288 px por cartão). */
+@media (max-width: 719px) { .al-wish-card { grid-template-columns: minmax(0, 1fr); } }
+.al-wish-card > *, .al-wish-card__body > *, .al-wish-card__body, .al-list > li, .al-card__body, .al-form > *, .al-field { min-inline-size: 0; }
+.al-wish-card .al-inline, .al-wish-card textarea, .al-wish-card input:not([type="checkbox"]):not([type="radio"]) { max-inline-size: 100%; box-sizing: border-box; }
+.al-list { display: grid; gap: var(--space-12); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+@media (min-width: 720px) { .al-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); } }
+@media (min-width: 1000px) { .al-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); } }
+.al-card__title, .al-card h3 { overflow-wrap: break-word; hyphens: manual; }
+@media (max-width: 359px) {
+  .al-screen__content { padding-inline: var(--space-16); }
+  .al-wish-card { padding: var(--space-12); }
+  .al-wish-card .al-wish-form__actions { margin-inline: calc(-1 * var(--space-12)); padding-inline: var(--space-12); grid-template-columns: minmax(0, 1fr); }
+  .al-wish-card .al-wish-form__actions .al-btn--ghost.al-btn--block { width: 100%; }
+}
+.al-screen__content .al-wish-card { max-width: 920px; }
