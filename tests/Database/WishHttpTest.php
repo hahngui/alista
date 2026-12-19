@@ -121,7 +121,7 @@ final class WishHttpTest extends DatabaseTestCase
         $id = (int) $m[1];
         $page = $a->get("/desejos/$id/editar")->body;
         $this->assertSame(2, preg_match_all('~name="groups\[\]" value="\d+" checked~', $page));
-        $this->assertContains('Todos os seus grupos veem', $page);
+        $this->assertContains('Quem vai ver: <strong data-al-who-text>2 grupos', $page);
 
         // Grupo criado depois de o desejo estar publicado também passa a ver.
         $a->post("/desejos/$id", ['intent' => 'publish', 'title' => 'Bicicleta', 'type' => 'product', 'quantity' => '1', 'alternatives' => 'unanswered', 'manual_currency' => 'BRL', 'groups' => [(string) $g1, (string) $g2]]);

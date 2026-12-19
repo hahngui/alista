@@ -110,6 +110,7 @@ final class WishController extends Controller
         $old = (array) $this->c->get(\App\Core\Session::class)->get('_old', []);
         $this->c->get(\App\Core\Session::class)->forget('_errors');
         $this->c->get(\App\Core\Session::class)->forget('_old');
+        $audience = $row['status'] === 'draft' ? $svc->draftAudience($account, $row) : ['groups' => null, 'removed' => false];
         $repeated = isset($request->query['repetido']) ? $this->c->get(Database::class)->one('SELECT id, title FROM wishes WHERE id = ? AND profile_id = ?', [(int) $request->query['repetido'], (int) $row['profile_id']]) : null;
         if ($repeated === null && $row['status'] === 'draft' && $row['source_url']) {
             $d = $svc->findDuplicates((int) $row['profile_id'], $row['source_url'], $id);
@@ -122,7 +123,10 @@ final class WishController extends Controller
             'evidence' => $import->evidence($id), 'edited' => WishService::editedList($row),
             'offers' => $svc->offers($id), 'media' => $this->c->get(MediaService::class)->forWish($id),
             'groups' => $svc->shareableGroups($account, (int) $row['profile_id']),
-            'selectedGroups' => $old['groups'] ?? ($row['status'] === 'draft' ? [] : $svc->sharedGroupIds($id)),
+            // U02: rascunho lembra a escolha salva (null = ainda não escolheu → padrão de todos os grupos).
+            'selectedGroups' => array_key_exists('groups', $old) || $old !== [] ? array_map('intval', (array) ($old['groups'] ?? [])) : ($row['status'] === 'draft' ? $audience['groups'] : $svc->sharedGroupIds($id)),
+            'currentShares' => $row['status'] === 'draft' ? [] : $svc->sharedGroupIds($id),
+            'audienceRemoved' => $audience['removed'],
             'aiAvailable' => $this->c->get(AiGateway::class)->available(), 'repeated' => $repeated,
             'isManaged' => $ctx['profileRow']['kind'] === 'managed', 'profileName' => $ctx['profileRow']['display_name'],
         ]);
@@ -134,12 +138,15 @@ final class WishController extends Controller
         $account = $this->account($request);
         $fields = array_intersect_key($request->body, array_flip(['title', 'type', 'description', 'category', 'quantity', 'variant_size', 'variant_color', 'variant_model', 'variant_sku', 'alternatives', 'manual_price', 'manual_currency', 'source_url', 'is_favorite']));
         $version = isset($request->body['version']) ? (int) $request->body['version'] : null;
+        // U02: "groups_sent" diferencia "não mexeu nos grupos" de "desmarcou todos".
+        $groups = !empty($request->body['groups_sent']) ? array_map('intval', (array) ($request->body['groups'] ?? [])) : null;
         try {
-            $r = $this->c->get(WishService::class)->saveDraft($account, (int) $request->param('id'), $fields, $version);
+            $r = $this->c->get(WishService::class)->saveDraft($account, (int) $request->param('id'), $fields, $version, $groups);
         } catch (HttpException $e) {
-            return $this->json(['ok' => false, 'message' => $e->getMessage()], $e->status);
+            return $this->json(['ok' => false, 'saved' => false, 'message' => $e->getMessage()], $e->status);
         }
-        return $this->json(['ok' => true, 'version' => $r['version'], 'errors' => $r['errors']]);
+        // U03: "saved" = tudo aceito. Com erro de campo, o resto foi gravado e o campo recusado manteve o valor anterior.
+        return $this->json(['ok' => true, 'saved' => $r['errors'] === [], 'version' => $r['version'], 'errors' => $r['errors']]);
     }
 
     /** Salvar desejo (publica um rascunho ou grava a edição). */
@@ -149,18 +156,37 @@ final class WishController extends Controller
         $id = (int) $request->param('id');
         $body = $request->body;
         $body['groups'] = (array) ($body['groups'] ?? []);
-        if (($body['intent'] ?? '') === 'draft') {
-            $this->c->get(WishService::class)->saveDraft($account, $id, array_diff_key($body, ['groups' => 1, '_csrf' => 1, 'intent' => 1, '_idem' => 1]));
-            $this->flash('Rascunho salvo. Ele continua só para você.');
-            return Response::redirect('/minha-lista?ver=draft');
+        $session = $this->c->get(\App\Core\Session::class);
+        $backWithErrors = function (array $errors, string $message) use ($session, $body, $id): Response {
+            $session->set('_errors', $errors);
+            $session->set('_old', array_diff_key($body, ['_csrf' => 1, 'version' => 1]));
+            $this->flash($message, 'error');
+            return Response::redirect('/desejos/' . $id . '/editar#erros');
+        };
+        try {
+            if (($body['intent'] ?? '') === 'draft') {
+                $fields = array_diff_key($body, ['groups' => 1, '_csrf' => 1, 'intent' => 1, '_idem' => 1, 'version' => 1, 'groups_sent' => 1]);
+                $r = $this->c->get(WishService::class)->saveDraft($account, $id, $fields, null, $body['groups']);
+                if ($r['errors'] !== []) {
+                    // U03: nunca diz "salvo" quando um campo foi recusado; o resto já está gravado.
+                    return $backWithErrors($r['errors'], 'Revise o que está marcado. Os outros campos foram salvos.');
+                }
+                $this->flash('Rascunho salvo. Ele continua só para você.');
+                return Response::redirect('/minha-lista?ver=draft');
+            }
+            $r = $this->c->get(WishService::class)->save($account, $id, $body);
+        } catch (HttpException $e) {
+            if ($e->status !== 409) {
+                throw $e;
+            }
+            return $backWithErrors(['version' => $e->getMessage()], 'Há outra versão deste rascunho. Confira antes de salvar; o que você escreveu continua na tela.');
         }
-        $r = $this->c->get(WishService::class)->save($account, $id, $body);
         if (!$r['ok']) {
             $this->c->get(\App\Core\Session::class)->set('_errors', $r['errors']);
             $this->c->get(\App\Core\Session::class)->set('_old', array_diff_key($body, ['_csrf' => 1]));
             return Response::redirect('/desejos/' . $id . '/editar#erros');
         }
-        $this->flash($body['groups'] ? 'Desejo salvo e compartilhado com os grupos escolhidos.' : 'Desejo salvo. Ele ainda não está em nenhum grupo.');
+        $this->flash($body['groups'] ? 'Desejo salvo e compartilhado com os grupos escolhidos.' : 'Desejo salvo só para você. Nenhum grupo vê ainda.');
         return Response::redirect('/desejos/' . $id);
     }
 
@@ -206,34 +232,43 @@ final class WishController extends Controller
         return Response::redirect('/desejos/' . $new . '/editar');
     }
 
+    /** Foto do desejo. Com JS chega por fetch (JSON) e a tela não recarrega, para não perder texto em edição (U04). */
     public function uploadImage(Request $request): Response
     {
         $account = $this->account($request);
         $id = (int) $request->param('id');
+        $json = $request->wantsJson();
+        $fail = function (string $message, int $status) use ($json, $id): Response {
+            if ($json) {
+                return $this->json(['ok' => false, 'message' => $message], $status);
+            }
+            $this->flash($message, 'error');
+            return Response::redirect('/desejos/' . $id . '/editar#imagens');
+        };
         $wish = $this->c->get(WishService::class)->ownedWish($account, $id);
         $svc = $this->c->get(MediaService::class);
         $file = $_FILES['imagem'] ?? null;
         if (!is_array($file) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-            $this->flash('Escolha uma imagem JPEG, PNG ou WebP de até 5 MB.', 'error');
-            return Response::redirect('/desejos/' . $id . '/editar#imagens');
+            return $fail('Escolha uma foto JPG, PNG ou WebP de até 5 MB.', 422);
         }
         $existing = $svc->forWish($id);
         if (count($existing) >= 1 + MediaService::MAX_GALLERY) {
-            $this->flash('Cada desejo pode ter uma imagem principal e até cinco adicionais.', 'error');
-            return Response::redirect('/desejos/' . $id . '/editar#imagens');
+            return $fail('Cada desejo pode ter uma foto principal e até cinco adicionais.', 422);
         }
         try {
             $m = $svc->store($account, (string) file_get_contents($file['tmp_name']));
         } catch (MediaRejected $e) {
-            $this->flash($e->getMessage(), 'error');
-            return Response::redirect('/desejos/' . $id . '/editar#imagens');
+            return $fail($e->getMessage(), 422);
         }
         $isMain = $wish['main_media_id'] === null;
         $svc->attach($m['id'], $id, $account, $isMain ? 'main' : 'gallery', count($existing));
         if ($isMain) {
             $this->c->get(Database::class)->run('UPDATE wishes SET main_media_id = ? WHERE id = ?', [$m['id'], $id]);
         }
-        $this->flash('Imagem adicionada.');
+        if ($json) {
+            return $this->json(['ok' => true, 'media' => ['id' => (int) $m['id'], 'main' => $isMain, 'count' => count($existing) + 1]]);
+        }
+        $this->flash('Foto adicionada.');
         return Response::redirect('/desejos/' . $id . '/editar#imagens');
     }
 

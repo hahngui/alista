@@ -48,58 +48,93 @@ final class MyListController extends Controller
     /** Tela de novo desejo: colar/soltar link, imagem, vários links ou digitar. */
     public function create(Request $request): Response
     {
-        $this->acting($request);
-        return $this->page('minha-lista/novo', 'minha-lista', [
-            'title' => 'Novo desejo',
-            'link' => (string) ($request->query['link'] ?? ''),
-            'idem' => bin2hex(random_bytes(16)), 'aiAvailable' => $this->c->get(\App\Services\Ai\AiGateway::class)->available(),
-        ]);
+        $ctx = $this->acting($request);
+        $session = $this->c->get(Session::class);
+        // Conteúdo recebido pelo compartilhamento do celular fica na sessão, não na URL (U04, U15).
+        $shared = (string) $session->get('_shared_text', '');
+        $session->forget('_shared_text');
+        return $this->renderNew($ctx, $shared !== '' ? $shared : (string) ($request->query['link'] ?? ''));
     }
 
-    /** Recebe link, texto com links, vários links ou imagem. */
+    /**
+     * Recebe link, texto com links, vários links, texto digitado e foto, tudo como uma intenção só (U04).
+     * Antes de gravar, confere se o perfil ainda é o que a tela mostrava (U01).
+     */
     public function import(Request $request): Response
     {
-        $ctx = $this->acting($request);
-        $svc = $this->c->get(ImportService::class);
-        $idem = $this->idemKey($request);
+        $text = str_replace(["\r\n", "\r"], "\n", trim((string) ($request->input('link') ?? '') . "\n" . (string) ($request->input('links') ?? '')));
         $file = $_FILES['imagem'] ?? null;
+        $hasFile = is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        $d = $this->confirmDestination($request, $this->acting($request));
+        $ctx = $d['ctx'];
+        if ($d['conflict'] !== null) {
+            return $this->renderNew($ctx, $text, null, $d['conflict'], $hasFile, 409);
+        }
+        $svc = $this->c->get(ImportService::class);
+        $wishes = $this->c->get(WishService::class);
+        $idem = $this->idemKey($request);
+        $urls = ImportService::urlsIn($text);
         try {
-            if (is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-                    return $this->backToNew('Não conseguimos receber a imagem. Envie uma de até 5 MB.');
-                }
-                $job = $svc->startImage($ctx['account'], $ctx['profile'], (string) file_get_contents($file['tmp_name']), $idem);
-                return Response::redirect('/desejos/' . (int) $job['wish_id'] . '/editar?importacao=' . (int) $job['id']);
+            if ($hasFile && ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name']))) {
+                return $this->renderNew($ctx, $text, 'Não conseguimos receber a foto. Use JPG, PNG ou WebP de até 5 MB. O que você escreveu continua aqui; pode continuar sem a foto.', null, false, 422);
             }
-            $text = trim((string) ($request->input('link') ?? '') . "\n" . (string) ($request->input('links') ?? ''));
-            $urls = ImportService::urlsIn($text);
-            if ($urls === []) {
-                // Campo único da tela Novo desejo: sem link, o texto vira o nome de um desejo digitado.
-                $title = WishInput::text(mb_substr(strtok($text, "\n") ?: '', 0, 160));
-                if ($title === '') {
-                    return $this->backToNew('Cole o link da loja ou escreva o que você quer ganhar.', $text);
-                }
-                $id = $this->c->get(WishService::class)->createDraft($ctx['account'], $ctx['profile'], ['title' => $title], ['title']);
-                return Response::redirect('/desejos/' . $id . '/editar');
+            if (count($urls) > ImportService::MAX_BATCH) {
+                return $this->renderNew($ctx, $text, 'Há ' . count($urls) . ' links. Escolha até ' . ImportService::MAX_BATCH . ' para este lote; os outros continuam aqui para a próxima vez.', null, $hasFile, 422);
             }
             if (count($urls) > 1) {
                 $b = $svc->startBatch($ctx['account'], $ctx['profile'], $urls, $idem);
                 return Response::redirect('/minha-lista/lote/' . $b['batch']);
             }
-            $dups = $this->c->get(WishService::class)->findDuplicates($ctx['profile'], $urls[0]);
-            $job = $svc->startUrl($ctx['account'], $ctx['profile'], $urls[0], $idem);
-            $q = 'importacao=' . (int) $job['id'] . ($dups ? '&repetido=' . $dups[0]['id'] : '');
-            return Response::redirect('/desejos/' . (int) $job['wish_id'] . '/editar?' . $q);
+            if (count($urls) === 1) {
+                $dups = $wishes->findDuplicates($ctx['profile'], $urls[0]);
+                $job = $svc->startUrl($ctx['account'], $ctx['profile'], $urls[0], $idem);
+                $wishId = (int) $job['wish_id'];
+                // Observação escrita junto do link vai para os detalhes, como edição da pessoa.
+                $note = WishInput::multiline(trim(str_replace($urls[0], '', $text)));
+                if ($note !== '') {
+                    $wishes->saveDraft($ctx['account'], $wishId, ['description' => mb_substr($note, 0, WishInput::MAX_DESCRIPTION)]);
+                }
+                if ($hasFile) {
+                    $this->attachUpload($ctx['account'], $wishId, (string) file_get_contents($file['tmp_name']));
+                }
+                $q = 'importacao=' . (int) $job['id'] . ($dups ? '&repetido=' . $dups[0]['id'] : '');
+                return Response::redirect('/desejos/' . $wishId . '/editar?' . $q);
+            }
+            $typed = WishInput::splitTyped($text);
+            if ($typed['error'] !== null) {
+                return $this->renderNew($ctx, $text, $typed['error'], null, $hasFile, 422);
+            }
+            if ($hasFile) {
+                $job = $svc->startImage($ctx['account'], $ctx['profile'], (string) file_get_contents($file['tmp_name']), $idem);
+                if ($typed['title'] !== '') {
+                    // O que a pessoa digitou vale mais que a leitura da foto.
+                    $wishes->saveDraft($ctx['account'], (int) $job['wish_id'], array_filter(['title' => $typed['title'], 'description' => $typed['description']], static fn ($v) => $v !== ''));
+                }
+                return Response::redirect('/desejos/' . (int) $job['wish_id'] . '/editar?importacao=' . (int) $job['id']);
+            }
+            if ($typed['title'] === '') {
+                return $this->renderNew($ctx, $text, 'Cole o link da loja ou escreva o que você quer ganhar.', null, false, 422);
+            }
+            $fields = ['title' => $typed['title']] + ($typed['description'] !== '' ? ['description' => $typed['description']] : []);
+            $id = $wishes->createDraft($ctx['account'], $ctx['profile'], $fields, array_keys($fields));
+            if ($typed['moved']) {
+                $this->flash('O nome ficou com até ' . WishInput::MAX_TITLE . ' letras. O resto foi para os detalhes.', 'neutral');
+            }
+            return Response::redirect('/desejos/' . $id . '/editar');
         } catch (MediaRejected $e) {
-            return $this->backToNew($e->getMessage());
+            return $this->renderNew($ctx, $text, $e->getMessage() . ' O que você escreveu continua aqui; pode continuar sem a foto.', null, false, 422);
         }
     }
 
     /** "Prefiro digitar": cria rascunho vazio e abre o formulário (sempre disponível). */
     public function manual(Request $request): Response
     {
-        $ctx = $this->acting($request);
+        $d = $this->confirmDestination($request, $this->acting($request));
+        $ctx = $d['ctx'];
         $title = WishInput::text($request->input('title') ?? '');
+        if ($d['conflict'] !== null) {
+            return $this->renderNew($ctx, $title, null, $d['conflict'], false, 409);
+        }
         $id = $this->c->get(WishService::class)->createDraft($ctx['account'], $ctx['profile'], ['title' => $title !== '' ? $title : 'Novo desejo'], $title !== '' ? ['title'] : []);
         return Response::redirect('/desejos/' . $id . '/editar');
     }
@@ -128,8 +163,16 @@ final class MyListController extends Controller
     public function shareTarget(Request $request): Response
     {
         $text = implode("\n", array_map('strval', [$request->query['url'] ?? '', $request->query['text'] ?? '', $request->query['title'] ?? '']));
+        $this->account($request);
         $urls = ImportService::urlsIn($text);
-        return Response::redirect('/minha-lista/novo' . ($urls ? '?link=' . rawurlencode($urls[0]) : ''));
+        // Todos os links e a observação seguem para a tela, pela sessão (nunca de volta na URL). Nada é gravado
+        // antes de a pessoa ver o destino e tocar em Continuar.
+        $rest = WishInput::multiline(trim(str_replace($urls, '', $text)));
+        $content = trim(implode("\n", $urls) . ($rest !== '' ? "\n" . $rest : ''));
+        if ($content !== '') {
+            $this->c->get(Session::class)->set('_shared_text', mb_substr($content, 0, 8000));
+        }
+        return Response::redirect('/minha-lista/novo');
     }
 
     /* ------------------------------------------------------------ utilidades */
@@ -156,9 +199,32 @@ final class MyListController extends Controller
         ];
     }
 
-    private function backToNew(string $error, string $link = ''): Response
+    /**
+     * Tela de novo desejo, também usada para devolver um erro sem perder o que foi escrito (U04: o texto
+     * fica na própria resposta, nunca na URL) e para avisar que o perfil mudou em outra aba (U01).
+     * @param array<string,mixed> $ctx
+     * @param array<string,mixed>|null $conflict
+     */
+    private function renderNew(array $ctx, string $text, ?string $error = null, ?array $conflict = null, bool $hadFile = false, int $status = 200): Response
     {
-        $this->flash($error, 'error');
-        return Response::redirect('/minha-lista/novo' . ($link !== '' ? '?link=' . rawurlencode(mb_substr($link, 0, 500)) : ''));
+        $profiles = $this->c->get(\App\Services\ProfileService::class)->managedBy($ctx['account']);
+        return $this->page('minha-lista/novo', 'minha-lista', [
+            'title' => 'Novo desejo',
+            'link' => mb_substr($text, 0, 8000), 'error' => $error, 'conflict' => $conflict, 'hadFile' => $hadFile,
+            'profileId' => $ctx['profile'], 'destName' => $this->destinationName($ctx), 'canSwitch' => count($profiles) > 1,
+            'idem' => bin2hex(random_bytes(16)), 'aiAvailable' => $this->c->get(\App\Services\Ai\AiGateway::class)->available(),
+        ], $status);
+    }
+
+    /** Foto escolhida junto de um link: vira a foto principal do mesmo rascunho. */
+    private function attachUpload(int $account, int $wishId, string $bytes): void
+    {
+        $media = $this->c->get(\App\Services\MediaService::class);
+        $m = $media->store($account, $bytes);
+        $hasMain = (bool) $this->c->get(\App\Core\Database::class)->scalar('SELECT main_media_id FROM wishes WHERE id = ?', [$wishId]);
+        $media->attach($m['id'], $wishId, $account, $hasMain ? 'gallery' : 'main', count($media->forWish($wishId)));
+        if (!$hasMain) {
+            $this->c->get(\App\Core\Database::class)->run('UPDATE wishes SET main_media_id = ? WHERE id = ?', [$m['id'], $wishId]);
+        }
     }
 }

@@ -30,6 +30,38 @@ final class WishInput
         'similar' => 'Aceito algo parecido',
     ];
 
+    public const int MAX_TITLE = 120;
+    public const int MAX_DESCRIPTION = 1500;
+
+    /**
+     * Texto digitado no campo único do novo desejo (U04): a primeira linha vira o nome e as seguintes, os detalhes.
+     * Nome longo não é cortado em silêncio: o excedente vai para o começo dos detalhes. Se não couber nos limites,
+     * devolve erro para a tela mostrar com o original editável.
+     * @return array{title:string, description:string, moved:bool, error:?string}
+     */
+    public static function splitTyped(string $text): array
+    {
+        $text = self::multiline($text);
+        $lines = $text === '' ? [] : explode("\n", $text);
+        $first = self::text(array_shift($lines) ?? '');
+        $rest = trim(implode("\n", $lines));
+        $moved = false;
+        if (mb_strlen($first) > self::MAX_TITLE) {
+            $cut = mb_substr($first, 0, self::MAX_TITLE);
+            $space = mb_strrpos($cut, ' ');
+            if ($space !== false && $space > 40) {
+                $cut = mb_substr($cut, 0, $space);
+            }
+            $rest = trim(mb_substr($first, mb_strlen($cut)) . ($rest !== '' ? "\n" . $rest : ''));
+            $first = rtrim($cut);
+            $moved = true;
+        }
+        $error = mb_strlen($rest) > self::MAX_DESCRIPTION
+            ? 'O texto ficou maior que o limite: até ' . self::MAX_TITLE . ' letras no nome e ' . number_format(self::MAX_DESCRIPTION, 0, ',', '.') . ' nos detalhes. Encurte um pouco para continuar.'
+            : null;
+        return ['title' => $first, 'description' => $rest, 'moved' => $moved, 'error' => $error];
+    }
+
     /** Campos de conteúdo que contam como edição do usuário (o enriquecimento tardio respeita). */
     public const array CONTENT_FIELDS = ['title', 'description', 'category', 'variant_size', 'variant_color', 'variant_model', 'variant_sku', 'manual_price_cents', 'type', 'alternatives'];
 

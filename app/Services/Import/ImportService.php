@@ -95,7 +95,11 @@ final class ImportService
     public function startBatch(int $accountId, int $profileId, array $urls, string $idemKey): array
     {
         $this->wishes->assertCanManage($accountId, $profileId);
-        $urls = array_slice(array_values(array_unique($urls)), 0, self::MAX_BATCH);
+        $urls = array_values(array_unique($urls));
+        if (count($urls) > self::MAX_BATCH) {
+            // Nunca corta em silêncio (U05): quem chama mostra a contagem e deixa a pessoa escolher.
+            throw new HttpException(422, 'Escolha até ' . self::MAX_BATCH . ' links por vez.');
+        }
         if ($urls === []) {
             throw new HttpException(422, 'Cole pelo menos um link completo, começando com https://');
         }
@@ -150,7 +154,7 @@ final class ImportService
         if ($job === null || $job['source'] !== 'url' || $job['wish_id'] === null) {
             return;
         }
-        $allowed = $retry ? ['pending', 'failed', 'blocked', 'partial'] : ['pending'];
+        $allowed = $retry ? ['pending', 'fetching', 'failed', 'blocked', 'partial'] : ['pending'];
         if (!in_array($job['status'], $allowed, true)) {
             return;
         }

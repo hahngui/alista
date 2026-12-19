@@ -54,41 +54,74 @@ final class WishService
     /**
      * Autosave do rascunho. Devolve a nova versão. Versão desatualizada (outra aba) → 409.
      * Campos enviados viram "editados pelo usuário": o enriquecimento não os sobrescreve.
+     * U03: campo recusado não apaga o valor válido anterior (o erro volta para a tela, que mantém o que foi digitado);
+     * a versão é conferida na própria gravação (UPDATE condicional), não só antes.
+     * U02: $groups guarda a intenção de "quem vai ver" (null = não enviado; [] = nenhum grupo), sem dar acesso.
+     * @param list<int>|null $groups
      * @return array{version:int, errors:array<string,string>}
      */
-    public function saveDraft(int $accountId, int $wishId, array $input, ?int $expectedVersion = null): array
+    public function saveDraft(int $accountId, int $wishId, array $input, ?int $expectedVersion = null, ?array $groups = null): array
     {
         $wish = $this->ownedWish($accountId, $wishId);
         if ($wish['status'] !== 'draft') {
             throw new HttpException(409, 'Esse desejo já foi publicado. Abra a edição para alterar.');
         }
         if ($expectedVersion !== null && $expectedVersion !== (int) $wish['draft_version']) {
-            throw new HttpException(409, 'Este rascunho foi alterado em outra janela. Recarregue para ver a versão mais nova.');
+            throw new HttpException(409, 'Há outra versão deste rascunho, salva em outra janela.');
         }
         [$d, $errors] = WishInput::validate($input + self::inputFromRow($wish), $this->maxQuantity);
-        $sent = array_intersect(array_keys($input), ['title', 'description', 'category', 'variant_size', 'variant_color', 'variant_model', 'variant_sku', 'manual_price', 'type', 'alternatives', 'quantity']);
-        // Rascunho aceita valores parciais: se o título ficou inválido, mantém o anterior.
-        if (isset($errors['title'])) {
-            $d['title'] = $wish['title'];
+        unset($errors['groups']);
+        // Rascunho aceita valores parciais: campo recusado mantém o valor que já estava salvo.
+        $keep = [
+            'title' => ['title'], 'description' => ['description'], 'quantity' => ['quantity'], 'source_url' => ['source_url'],
+            'manual_price' => ['manual_price_cents', 'manual_currency'], 'variant_size' => ['variant_size'], 'variant_color' => ['variant_color'],
+            'variant_model' => ['variant_model'], 'variant_sku' => ['variant_sku'], 'type' => ['type'],
+        ];
+        foreach ($errors as $field => $_) {
+            foreach ($keep[$field] ?? [] as $col) {
+                $d[$col] = $col === 'quantity' ? (int) $wish['quantity_requested'] : $wish[$col];
+            }
         }
+        $sent = array_diff(array_intersect(array_keys($input), ['title', 'description', 'category', 'variant_size', 'variant_color', 'variant_model', 'variant_sku', 'manual_price', 'type', 'alternatives', 'quantity']), array_keys($errors));
         $edited = array_unique(array_merge(self::editedList($wish), array_map(static fn ($f) => $f === 'manual_price' ? 'manual_price_cents' : $f, $sent)));
-        $this->db->transaction(function (Database $db) use ($wishId, $d, $edited, $wish): void {
-            $db->run(
+        $audience = $groups === null ? $wish['draft_groups'] : implode(',', array_values(array_unique(array_map('intval', $groups))));
+        $version = (int) $wish['draft_version'];
+        $this->db->transaction(function (Database $db) use ($wishId, $d, $edited, $wish, $version, $audience): void {
+            $n = $db->run(
                 'UPDATE wishes SET type = ?, title = ?, description = ?, category = ?, variant_size = ?, variant_color = ?, variant_model = ?,
                     variant_sku = ?, alternatives = ?, is_favorite = ?, manual_price_cents = ?, manual_currency = ?, source_url = ?, source_url_hash = ?,
-                    quantity_requested = ?, user_edited_fields = ?, draft_version = draft_version + 1, content_updated_at = UTC_TIMESTAMP(6)
-                 WHERE id = ? AND status = \'draft\'',
+                    quantity_requested = ?, user_edited_fields = ?, draft_groups = ?, draft_version = draft_version + 1, content_updated_at = UTC_TIMESTAMP(6)
+                 WHERE id = ? AND status = \'draft\' AND draft_version = ?',
                 [$d['type'], $d['title'], $d['description'], $d['category'], $d['variant_size'], $d['variant_color'], $d['variant_model'],
                     $d['variant_sku'], $d['alternatives'], $d['is_favorite'], $d['manual_price_cents'], $d['manual_currency'], $d['source_url'],
-                    WishInput::urlHash($d['source_url']), $d['quantity'], implode(',', $edited) ?: null, $wishId],
-            );
+                    WishInput::urlHash($d['source_url']), $d['quantity'], implode(',', $edited) ?: null, $audience, $wishId, $version],
+            )->rowCount();
+            if ($n === 0) {
+                throw new HttpException(409, 'Há outra versão deste rascunho, salva em outra janela.');
+            }
             $this->syncDraftUnits($db, $wishId, $d['quantity']);
             if ($d['source_url'] !== $wish['source_url']) {
                 // Trocar o link invalida resultados de importação anteriores (PRD 5.3).
                 $db->run("UPDATE import_jobs SET version = version + 1, status = IF(status IN ('done','failed','blocked','cancelled'), status, 'cancelled') WHERE wish_id = ?", [$wishId]);
             }
         });
-        return ['version' => (int) $wish['draft_version'] + 1, 'errors' => array_diff_key($errors, ['groups' => 1])];
+        return ['version' => $version + 1, 'errors' => $errors];
+    }
+
+    /**
+     * Grupos escolhidos no rascunho (U02), já conferidos contra os grupos permitidos agora.
+     * null = a pessoa ainda não escolheu. 'removed' indica grupos que deixaram de ser permitidos.
+     * @return array{groups:?list<int>, removed:bool}
+     */
+    public function draftAudience(int $accountId, array $wish): array
+    {
+        if ($wish['draft_groups'] === null) {
+            return ['groups' => null, 'removed' => false];
+        }
+        $chosen = array_values(array_filter(array_map('intval', explode(',', (string) $wish['draft_groups']))));
+        $allowed = array_map('intval', array_column($this->shareableGroups($accountId, (int) $wish['profile_id']), 'id'));
+        $ok = array_values(array_intersect($chosen, $allowed));
+        return ['groups' => $ok, 'removed' => count($ok) !== count($chosen)];
     }
 
     /**
@@ -109,14 +142,19 @@ final class WishService
             return ['ok' => false, 'errors' => $errors];
         }
         $wasDraft = $wish['status'] === 'draft';
+        $expected = isset($input['version']) && $input['version'] !== '' ? (int) $input['version'] : null;
         $hadShares = !$wasDraft && $this->sharedGroupIds($wishId) !== [];
-        $this->db->transaction(function (Database $db) use ($accountId, $wishId, $d, $wish, $wasDraft): void {
-            $db->one('SELECT id FROM wishes WHERE id = ? FOR UPDATE', [$wishId]);
+        $this->db->transaction(function (Database $db) use ($accountId, $wishId, $d, $wish, $wasDraft, $expected): void {
+            $locked = $db->one('SELECT status, draft_version FROM wishes WHERE id = ? FOR UPDATE', [$wishId]);
+            if ($wasDraft && ($locked['status'] !== 'draft' || ($expected !== null && $expected !== (int) $locked['draft_version']))) {
+                // U03: publicar uma versão antiga do rascunho apagaria o que foi salvo em outra janela.
+                throw new HttpException(409, 'Há outra versão deste rascunho, salva em outra janela.');
+            }
             $contentChanged = $wasDraft || self::contentDiffers($wish, $d);
             $db->run(
                 'UPDATE wishes SET type = ?, title = ?, description = ?, category = ?, variant_size = ?, variant_color = ?, variant_model = ?,
                     variant_sku = ?, alternatives = ?, is_favorite = ?, manual_price_cents = ?, manual_currency = ?, source_url = ?, source_url_hash = ?,
-                    status = IF(status = \'draft\', \'active\', status)' . ($contentChanged ? ', content_updated_at = UTC_TIMESTAMP(6)' : '') . '
+                    draft_groups = NULL, status = IF(status = \'draft\', \'active\', status)' . ($contentChanged ? ', content_updated_at = UTC_TIMESTAMP(6)' : '') . '
                  WHERE id = ?',
                 [$d['type'], $d['title'], $d['description'], $d['category'], $d['variant_size'], $d['variant_color'], $d['variant_model'],
                     $d['variant_sku'], $d['alternatives'], $d['is_favorite'], $d['manual_price_cents'], $d['manual_currency'], $d['source_url'],

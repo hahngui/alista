@@ -78,6 +78,7 @@ return static function (Router $r): void {
     $r->get('/meu-perfil/perfis', [ProfileController::class, 'managed']);
     $r->post('/meu-perfil/perfis', [ProfileController::class, 'createManaged']);
     $r->post('/meu-perfil/perfis/atuar', [ProfileController::class, 'act']);
+    $r->get('/meu-perfil/em-uso', [ProfileController::class, 'current']);
     $r->get('/meu-perfil/perfis/{id:\d+}', [ProfileController::class, 'showManaged']);
     $r->post('/meu-perfil/perfis/{id:\d+}', [ProfileController::class, 'updateManaged']);
     $r->post('/meu-perfil/perfis/{id:\d+}/excluir', [ProfileController::class, 'deleteManaged']);

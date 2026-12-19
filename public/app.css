@@ -1,4 +1,6 @@
 /* Ajustes da aplicação sobre o DS Afeto (public/alista). Só tokens, sem cores soltas. */
+/* Auditoria UX (U10): componente com display próprio também respeita o atributo hidden. */
+[hidden] { display: none !important; }
 .al-page { margin: 0; background: var(--background); min-height: 100vh; }
 .al-landing-wrap { max-width: 960px; margin: 0 auto; padding: 0 var(--space-20) var(--space-48); }
 .al-landing-wrap section { display: grid; gap: var(--space-16); margin-top: var(--space-32); }
@@ -354,3 +356,23 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 }
 .al-about__birthday > legend { float: left; width: 100%; }
 .al-about__birthday > .al-inline-row { clear: both; }
+
+/* Auditoria UX dez/2026: destino, resumo de quem vê, estados do rascunho, prévia de foto (U01–U04) */
+.al-dest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); margin: 0 0 var(--space-4); color: var(--text-secondary); font-size: 15px; line-height: 22px; }
+.al-dest .al-icon { width: 18px; height: 18px; }
+.al-dest strong { color: var(--brand-plum); }
+.al-dest-warn { margin-bottom: var(--space-16); }
+.al-actions--stack { display: grid; gap: var(--space-12); }
+.al-quick.is-dragging { outline: 3px dashed var(--brand-plum); outline-offset: 6px; border-radius: var(--radius-card); }
+.al-quick__next { margin: 0; text-align: center; }
+.al-quick__file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-12); padding: var(--space-8); border-radius: var(--radius-control); background: var(--surface); }
+.al-quick__file img { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-control); }
+.al-quick__file span { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; color: var(--text-secondary); font-size: 15px; }
+.al-who-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); margin: 0; font-size: 15px; line-height: 22px; color: var(--text); }
+.al-who-summary .al-icon { width: 18px; height: 18px; color: var(--brand-plum); }
+.al-who-summary strong { color: var(--brand-plum); overflow-wrap: anywhere; }
+.al-who-summary small { flex-basis: 100%; color: var(--text-secondary); font-size: 14px; }
+.al-save { flex-wrap: wrap; }
+.al-save--pending { color: var(--text-secondary); }
+.al-save .al-link, .al-save button.al-link { margin-left: var(--space-8); background: none; border: 0; padding: 0; font: inherit; color: var(--brand-plum); text-decoration: underline; cursor: pointer; min-height: 32px; }
+.al-save { font-size: 14px; line-height: 20px; }

@@ -4,7 +4,8 @@
  * O que a busca achou aparece como texto com sublinhado pontilhado: tocou, editou. O resto fica em "Mais detalhes".
  * Rascunho salva sozinho; só "Salvar" publica, e só nos grupos marcados.
  * Variáveis: $wish, $input, $errors, $job, $candidates, $evidence, $edited, $offers, $media, $groups,
- * $selectedGroups, $aiAvailable, $repeated, $isManaged, $profileName, $csrf.
+ * $selectedGroups (null = rascunho sem escolha ainda), $currentShares, $audienceRemoved, $aiAvailable, $repeated,
+ * $isManaged, $profileName, $csrf.
  */
 use ALista\UI;
 use App\Controllers\ImportController;
@@ -18,11 +19,27 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
 $jobId = $job ? (int) $job['id'] : null;
 $jobStatus = $job['status'] ?? null;
 $running = in_array($jobStatus, ['pending', 'fetching', 'enriching'], true);
-$selectedGroups = array_map('intval', (array) $selectedGroups);
-// Padrão (19/12/2026): desejo novo aparece para todos os grupos; quem quiser desmarca algum.
-if ($isDraft && !$errors && $selectedGroups === []) {
-    $selectedGroups = array_map(static fn ($g) => (int) $g['id'], $groups);
-}
+// Padrão (19/12/2026, Gui): desejo novo aparece para todos os grupos; quem quiser desmarca algum.
+// U02: só vale enquanto a pessoa não escolheu; "nenhum grupo" escolhido continua nenhum ao voltar.
+$selectedGroups = $selectedGroups === null
+    ? array_map(static fn ($g) => (int) $g['id'], $groups)
+    : array_map('intval', (array) $selectedGroups);
+$currentShares = array_map('intval', (array) ($currentShares ?? []));
+$audienceRemoved ??= false;
+$groupNames = array_column($groups, 'name', 'id');
+$chosenNames = array_values(array_filter(array_map(static fn ($id) => $groupNames[$id] ?? null, $selectedGroups)));
+$whoLabel = match (true) {
+    $chosenNames === [] && $isManaged => 'Fora dos grupos · só quem organiza ' . $profileName . ' vê',
+    $chosenNames === [] => 'Só você',
+    count($chosenNames) === 1 => $chosenNames[0],
+    default => count($chosenNames) . ' grupos: ' . implode(', ', $chosenNames),
+};
+$primaryLabel = match (true) {
+    !$isDraft => 'Salvar alterações',
+    $chosenNames !== [] => 'Salvar e compartilhar',
+    $isManaged => 'Salvar na lista de ' . $profileName,
+    default => 'Salvar só para mim',
+};
 
 /** Campo que veio da loja e a pessoa ainda não mexeu. */
 $found = static fn (string $f): bool => isset($evidence[$f]) && !in_array($f, $edited, true);
@@ -52,8 +69,8 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 ?>
 <header class="al-page-head">
   <?= UI::button(['label' => $isDraft ? 'Minha lista' : 'Voltar ao desejo', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back($isDraft ? '/minha-lista' : '/desejos/' . $id), 'class' => 'al-back']) ?>
+  <?php if ($isManaged): ?><p class="al-dest"><?= UI::icon('user') ?><span>Na lista de <strong><?= $e($profileName) ?></strong></span></p><?php endif ?>
   <h1 class="al-page-title"><?= $isDraft ? 'Confira seu desejo' : 'Editar desejo' ?></h1>
-  <?php if ($isDraft): ?><?= UI::saveIndicator(['state' => 'saved']) ?><?php endif ?>
 </header>
 
 <?php if ($job): ?>
@@ -124,8 +141,14 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 <p><?= UI::link(['label' => 'Abrir o que já existe', 'href' => '/desejos/' . (int) $repeated['id']]) ?></p>
 <?php endif ?>
 
+<?php if ($audienceRemoved): ?>
+<?= UI::alert(['tone' => 'warning', 'title' => 'Revise quem vai ver', 'message' => 'Um grupo que você tinha escolhido não está mais disponível. Nada foi compartilhado com outros grupos.']) ?>
+<?php endif ?>
+
 <?php if ($errors): ?>
-<div id="erros"><?= UI::alert(['tone' => 'error', 'title' => 'Faltou pouco para salvar', 'message' => 'Confira o que está marcado em vermelho.']) ?></div>
+<div id="erros"><?= isset($errors['version'])
+    ? UI::alert(['tone' => 'warning', 'title' => 'Há outra versão deste rascunho', 'message' => 'Ele foi salvo em outra janela. O que você escreveu está aqui; confira e salve de novo para ficar com esta versão.'])
+    : UI::alert(['tone' => 'error', 'title' => 'Faltou pouco para salvar', 'message' => 'Confira o que está marcado em vermelho.' . ($isDraft ? ' Os outros campos já estão salvos no rascunho.' : '')]) ?></div>
 <?php endif ?>
 
 <form method="post" action="/desejos/<?= $id ?>/imagens" enctype="multipart/form-data" id="foto-form" class="al-sr-form"><?= $csrfField ?></form>
@@ -133,6 +156,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 <form method="post" action="/desejos/<?= $id ?>" class="al-wish-card" id="desejo-form"
   <?php if ($isDraft): ?>data-al-autosave="/desejos/<?= $id ?>/rascunho" data-al-version="<?= (int) $wish['draft_version'] ?>"<?php endif ?>>
   <?= $csrfField ?>
+  <?php if ($isDraft): ?><input type="hidden" name="version" value="<?= (int) $wish['draft_version'] ?>" data-al-version-field><input type="hidden" name="groups_sent" value="1"><?php endif ?>
 
   <div class="al-wish-card__media">
     <?php if ($main): ?>
@@ -212,15 +236,24 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
       <?php endforeach ?>
       </div>
       <?= $errLine('groups') ?>
-      <p class="al-help"><?= count($groups) > 1 ? 'Todos os seus grupos veem. Desmarque se quiser esconder de algum.' : 'Desmarque se não quiser que o grupo veja.' ?></p>
+      <p class="al-help"><?= count($groups) > 1 ? 'Marque os grupos que podem ver. Desmarque se quiser esconder de algum.' : 'Desmarque se não quiser que o grupo veja.' ?> Nada é compartilhado antes de você salvar.</p>
       <p class="al-help"><?= UI::icon('lock') ?> Você nunca vai saber quem escolheu ou comprou. A surpresa fica guardada.</p>
     <?php endif ?>
   </fieldset>
 
   <div class="al-wish-form__actions">
-    <?= UI::button(['label' => $isDraft ? 'Salvar desejo' : 'Salvar alterações', 'type' => 'submit', 'name' => 'intent', 'value' => 'publish', 'block' => true, 'attrs' => ['data-al-busy' => 'Salvando…']]) ?>
+    <p class="al-who-summary" data-al-who-summary
+       data-managed="<?= $isManaged ? $e($profileName) : '' ?>" data-draft="<?= $isDraft ? '1' : '' ?>"
+       data-current="<?= $e(implode(',', $currentShares)) ?>">
+      <?= UI::icon($chosenNames === [] ? 'lock' : 'users') ?>
+      <span>Quem vai ver: <strong data-al-who-text><?= $e($whoLabel) ?></strong></span>
+      <?php if ($groups !== []): ?><a class="al-link" href="#grupos">Alterar</a><?php endif ?>
+      <small data-al-who-change hidden></small>
+    </p>
+    <?php if ($isDraft): ?><?= UI::saveIndicator(['state' => 'saved']) ?><?php endif ?>
+    <?= UI::button(['label' => $primaryLabel, 'type' => 'submit', 'name' => 'intent', 'value' => 'publish', 'block' => true, 'attrs' => ['data-al-busy' => 'Salvando…', 'data-al-primary' => '']]) ?>
     <?php if ($isDraft): ?>
-      <?= UI::button(['label' => 'Terminar depois', 'type' => 'submit', 'name' => 'intent', 'value' => 'draft', 'variant' => 'ghost', 'block' => true]) ?>
+      <?= UI::button(['label' => 'Terminar depois', 'type' => 'submit', 'name' => 'intent', 'value' => 'draft', 'variant' => 'ghost', 'block' => true, 'attrs' => ['formnovalidate' => true]]) ?>
     <?php endif ?>
   </div>
 </form>

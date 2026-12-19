@@ -9,14 +9,21 @@
   ready(function () {
     // Botão de envio mostra carregamento e evita duplo envio (PRD 4.2: carregamento e repetição segura).
     document.querySelectorAll('form').forEach(function (form) {
-      form.addEventListener('submit', function () {
-        var btn = form.querySelector('[data-al-busy]');
+      form.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
+        var btn = (e.submitter && e.submitter.hasAttribute('data-al-busy')) ? e.submitter : form.querySelector('[data-al-busy]');
         if (!btn) return;
         var label = btn.querySelector('span');
         if (label) label.textContent = btn.getAttribute('data-al-busy');
         btn.setAttribute('aria-busy', 'true');
         setTimeout(function () { btn.disabled = true; }, 0);
       });
+    });
+
+    // Voltar pelo navegador (cache de página) não deixa botão travado em "Salvando…".
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      document.querySelectorAll('button[aria-busy="true"]').forEach(function (b) { b.disabled = false; b.removeAttribute('aria-busy'); });
     });
 
     // Contagem regressiva do reenvio do código.

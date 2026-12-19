@@ -148,6 +148,13 @@ final class ProfileController extends Controller
         return $this->back($to, 'Perfil em uso trocado.');
     }
 
+    /** Perfil em uso agora (JSON), para a tela avisar que outra aba trocou o perfil (U01). Só o id. */
+    public function current(Request $request): Response
+    {
+        $this->account($request);
+        return $this->json(['profile' => $this->auth()->actingProfileId()]);
+    }
+
     public function createManaged(Request $request): Response
     {
         $account = $this->account($request);
