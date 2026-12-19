@@ -360,8 +360,12 @@ final class McpTest extends DatabaseTestCase
             {
                 $this->calls++;
                 return ['status' => 200, 'url' => $url, 'contentType' => 'application/json', 'body' => json_encode([
-                    'client_id' => $url, 'client_name' => 'ChatGPT', 'redirect_uris' => ['https://chatgpt.com/connector_platform_oauth_redirect'],
-                    'token_endpoint_auth_method' => 'none',
+                    // Documento real do ChatGPT (19/12/2026): prefere private_key_jwt, aceita none.
+                    'client_id' => $url, 'client_uri' => 'https://chatgpt.com/', 'client_name' => 'ChatGPT',
+                    'redirect_uris' => ['https://chatgpt.com/connector_platform_oauth_redirect'],
+                    'token_endpoint_auth_method' => 'private_key_jwt', 'token_endpoint_auth_methods_supported' => ['none', 'private_key_jwt'],
+                    'grant_types' => ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer'],
+                    'response_types' => ['code'], 'token_endpoint_auth_signing_alg' => 'RS256', 'jwks_uri' => 'https://chatgpt.com/oauth/jwks.json',
                 ])];
             }
         };

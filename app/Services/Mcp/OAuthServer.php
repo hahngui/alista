@@ -186,9 +186,12 @@ final class OAuthServer
         if (!is_array($doc) || ($doc['client_id'] ?? null) !== $url) {
             return null;
         }
+        // Só tratamos o cliente como público (PKCE). O ChatGPT declara private_key_jwt como preferido, mas lista "none"
+        // como aceito e segue os métodos que anunciamos; se mandar client_assertion mesmo assim, ela é ignorada.
         $method = (string) ($doc['token_endpoint_auth_method'] ?? 'none');
-        if ($method !== 'none') {
-            return null; // private_key_jwt não é suportado; o cliente cai para o registro dinâmico
+        $supported = is_array($doc['token_endpoint_auth_methods_supported'] ?? null) ? $doc['token_endpoint_auth_methods_supported'] : [];
+        if (!in_array($method, ['none', 'private_key_jwt'], true) && !in_array('none', $supported, true)) {
+            return null;
         }
         try {
             $uris = self::validRedirectUris($doc['redirect_uris'] ?? null);
