@@ -1,6 +1,6 @@
 <?php use ALista\UI; use App\Core\Form; ?>
 <div class="al-auth">
-<?= UI::logo(['layout' => 'horizontal']) ?>
+<a href="/" class="al-auth__home" aria-label="A Lista, página inicial"><?= UI::logo(['layout' => 'horizontal']) ?></a>
 <h1 class="al-auth__title">Digite o código</h1>
 <p class="al-auth__text">Enviamos um código de 6 dígitos para <strong><?= $e($email) ?></strong>. Ele vale por 10 minutos. Confira também a caixa de spam.</p>
 <form method="post" action="/entrar/codigo" class="al-form" novalidate>

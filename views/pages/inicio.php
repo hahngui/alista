@@ -5,8 +5,14 @@
 <?php endif ?>
 
 <?php foreach ($pending as $g): ?>
-<?= UI::alert(['title' => 'Aguardando aprovação', 'message' => 'Seu pedido para entrar em ' . $g['name'] . ' foi enviado. Um administrador do grupo precisa aprovar.']) ?>
+<?= UI::alert(['title' => 'Aguardando aprovação', 'message' => 'Seu pedido para entrar em ' . $g['name'] . ' foi enviado. Enquanto espera, você já pode montar sua lista.']) ?>
 <?php endforeach ?>
+
+<?php if (!empty($lastDraft)): ?>
+<a class="al-home-resume" href="/desejos/<?= (int) $lastDraft['id'] ?>/editar?volta=/inicio">
+  <?= UI::icon('pencil') ?><span><small>Continuar de onde parou</small><strong><?= $e($lastDraft['title'] === 'Novo desejo' ? 'Rascunho sem nome' : $lastDraft['title']) ?></strong></span><?= UI::icon('chevron-right') ?>
+</a>
+<?php endif ?>
 
 <div class="al-home-actions">
   <a class="al-home-action al-home-action--primary" href="/minha-lista/novo">
@@ -26,7 +32,8 @@
 <?php if ($people !== []): ?>
 <section class="al-section" aria-labelledby="familia">
   <h2 id="familia">Listas da família</h2>
-  <?php $volta = '/inicio'; require __DIR__ . '/../partials/pessoas.php'; ?>
+  <?php $allPeople = $people; $people = array_slice($people, 0, 6); $volta = '/inicio'; require __DIR__ . '/../partials/pessoas.php'; ?>
+  <?php if (count($allPeople) > 6): ?><?= UI::link(['label' => 'Ver toda a família (' . count($allPeople) . ')', 'href' => '/familia']) ?><?php endif ?>
 </section>
 <?php elseif ($approved !== []): ?>
 <section class="al-section" aria-labelledby="familia">

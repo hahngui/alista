@@ -8,6 +8,20 @@ $isOwner = $role === 'owner';
   <?= UI::button(['label' => 'Família', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/familia'), 'class' => 'al-back']) ?>
   <h1 class="al-page-title"><?= $e($group['name']) ?></h1>
 </header>
+<?php // U17: tarefas do grupo a um toque, antes da lista de participantes (que cresce com o grupo). ?>
+<nav class="al-shortcuts" aria-label="Neste grupo">
+  <a href="#membros"><?= UI::icon('users') ?><span>Participantes</span></a>
+  <?php if ($isAdmin): ?><a href="#convidar"><?= UI::icon('link') ?><span>Convidar</span></a><?php endif ?>
+  <a href="#ocasioes"><?= UI::icon('calendar') ?><span>Ocasiões</span></a>
+  <a href="#amigo-secreto"><?= UI::icon('shuffle') ?><span>Amigo-secreto</span></a>
+</nav>
+<?php if (!empty($_GET['entrou'])): ?>
+<?= UI::alert(['tone' => 'success', 'title' => 'Você entrou em ' . $group['name'] . '.', 'message' => 'Agora você vê as listas de quem está aqui, e o grupo vê os seus desejos.']) ?>
+<div class="al-actions">
+  <?= UI::button(['label' => 'Ver a família', 'href' => '#membros', 'variant' => 'secondary']) ?>
+  <?= UI::button(['label' => 'Adicionar meus desejos', 'href' => '/minha-lista/novo', 'icon' => 'plus']) ?>
+</div>
+<?php endif ?>
 
 <?php if ($isAdmin && $pendingRequests !== []): ?>
 <section class="al-section" aria-labelledby="pedidos">

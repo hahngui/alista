@@ -47,7 +47,7 @@ final class InviteController extends Controller
             if ($status !== 'approved') {
                 $this->c->get(GroupService::class)->requestJoin($account, $token);
             }
-            return $this->back('/familia/grupos/' . $inv['group_id'], 'Pronto, você entrou no grupo.');
+            return $this->back('/familia/grupos/' . $inv['group_id'] . '?entrou=1', 'Você entrou em ' . $inv['group_name'] . '.');
         }
         $data['membership'] = $status === 'approved' ? 'approved' : 'none';
         $data['groupId'] = $inv['group_id'];
@@ -67,6 +67,7 @@ final class InviteController extends Controller
             }
             return Response::redirect('/convite/' . $token);
         }
-        return $this->back('/familia/grupos/' . $groups->inspectInvitation($token)['group_id'], 'Pronto, você entrou no grupo.');
+        $inv = $groups->inspectInvitation($token);
+        return $this->back('/familia/grupos/' . $inv['group_id'] . '?entrou=1', 'Você entrou em ' . $inv['group_name'] . '.');
     }
 }

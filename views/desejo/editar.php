@@ -148,7 +148,10 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 <?php if ($errors): ?>
 <div id="erros"><?= isset($errors['version'])
     ? UI::alert(['tone' => 'warning', 'title' => 'Há outra versão deste rascunho', 'message' => 'Ele foi salvo em outra janela. O que você escreveu está aqui; confira e salve de novo para ficar com esta versão.'])
-    : UI::alert(['tone' => 'error', 'title' => 'Faltou pouco para salvar', 'message' => 'Confira o que está marcado em vermelho.' . ($isDraft ? ' Os outros campos já estão salvos no rascunho.' : '')]) ?></div>
+    : UI::alert(['tone' => 'error', 'title' => 'Faltou pouco para salvar', 'message' => 'Confira o que está marcado em vermelho.' . ($isDraft ? ' Os outros campos já estão salvos no rascunho.' : '')]) ?>
+  <?php $fieldIds = ['title' => 'f-title', 'manual_price' => 'f-price', 'description' => 'f-desc', 'groups' => 'grupos', 'quantity' => 'grupos'];
+  $links = array_filter(array_map(static fn ($k) => isset($fieldIds[$k]) ? '<li><a href="#' . $fieldIds[$k] . '">' . htmlspecialchars($errors[$k], ENT_QUOTES, 'UTF-8') . '</a></li>' : null, array_keys($errors)));
+  if ($links): ?><ul class="al-error-links"><?= implode('', $links) ?></ul><?php endif ?></div>
 <?php endif ?>
 
 <form method="post" action="/desejos/<?= $id ?>/imagens" enctype="multipart/form-data" id="foto-form" class="al-sr-form"><?= $csrfField ?></form>
@@ -200,7 +203,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 
     <div class="al-wish-card__toggles">
       <div class="al-qty">
-        <?= UI::quantityStepper(['label' => 'Quantos', 'name' => 'quantity', 'value' => (int) $input['quantity'], 'max' => 99, 'error' => $err('quantity'), 'class' => 'al-qty__field']) ?>
+        <?= UI::quantityStepper(['label' => 'Quantos', 'itemName' => $title, 'name' => 'quantity', 'value' => (int) $input['quantity'], 'max' => 99, 'error' => $err('quantity'), 'class' => 'al-qty__field']) ?>
       </div>
       <label class="al-fav-toggle">
         <input type="checkbox" name="is_favorite" value="1"<?= $input['is_favorite'] ? ' checked' : '' ?>>

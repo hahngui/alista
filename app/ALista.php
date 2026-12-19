@@ -681,12 +681,14 @@ final class UI
         $min = (int) ($p['min'] ?? 1);
         $max = (int) ($p['max'] ?? 99);
         $value = max($min, min($max, (int) ($p['value'] ?? $min)));
+        // U13: nome específico ("Aumentar quantidade de Aula de cerâmica") quando houver item.
+        $of = isset($p['itemName']) && $p['itemName'] !== '' ? ' quantidade de ' . $p['itemName'] : ' quantidade';
         $input = '<div class="al-stepper" data-al-stepper>'
-            . '<button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="-1" aria-label="Diminuir" aria-controls="' . self::e($id) . '"' . ($value <= $min ? ' disabled' : '') . '>' . self::icon('minus') . '</button>'
+            . '<button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="-1" aria-label="' . self::e('Diminuir' . $of) . '" aria-controls="' . self::e($id) . '"' . ($value <= $min ? ' disabled' : '') . '>' . self::icon('minus') . '</button>'
             . '<input' . self::attrs(['class' => 'al-input al-stepper__input', 'id' => $id, 'type' => 'number', 'inputmode' => 'numeric', 'name' => $p['name'] ?? null,
                 'value' => $value, 'min' => $min, 'max' => $max, 'step' => 1, 'required' => true, 'disabled' => !empty($p['disabled']),
                 'aria-describedby' => self::described($p, $id)] + self::extra($p)) . '>'
-            . '<button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="1" aria-label="Aumentar" aria-controls="' . self::e($id) . '"' . ($value >= $max ? ' disabled' : '') . '>' . self::icon('plus') . '</button>'
+            . '<button type="button" class="al-iconbtn al-iconbtn--outline" data-al-step="1" aria-label="' . self::e('Aumentar' . $of) . '" aria-controls="' . self::e($id) . '"' . ($value >= $max ? ' disabled' : '') . '>' . self::icon('plus') . '</button>'
             . '</div>';
         return self::field($p + ['label' => 'Quantidade'], $id, $input);
     }

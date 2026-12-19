@@ -178,7 +178,13 @@
       btn.__alDlg = true;
       btn.addEventListener('click', function () {
         var d = document.getElementById(btn.getAttribute('data-al-dialog-open'));
-        if (d && d.showModal && !d.open) d.showModal();
+        if (d && d.showModal && !d.open) {
+          d.showModal();
+          // U13: foco inicial seguro (nunca na ação destrutiva) e volta ao botão que abriu.
+          var safe = d.querySelector('[data-al-dialog-close], .al-dialog__actions .al-btn--secondary');
+          if (safe) safe.focus();
+          d.addEventListener('close', function () { btn.focus(); }, { once: true });
+        }
       });
     });
     root.querySelectorAll('dialog.al-dialog').forEach(function (d) {

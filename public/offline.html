@@ -14,8 +14,10 @@
 <main id="conteudo" class="al-auth">
   <img src="/alista/assets/logo_horizontal_cor.svg" alt="A Lista" width="160" height="40">
   <h1 class="al-auth__title">Sem conexão no momento</h1>
-  <p class="al-auth__text">Não conseguimos falar com A Lista. Nada foi reservado nem alterado enquanto você estava sem internet. Quando a conexão voltar, recarregue a página.</p>
-  <a class="al-btn al-btn--primary al-btn--block" href="/inicio"><span>Tentar de novo</span></a>
+  <p class="al-auth__text">Sem conexão. Reconecte-se para tentar de novo. Se você tinha acabado de tocar em salvar ou reservar, confira depois se a ação apareceu antes de repetir.</p>
+  <!-- U18: href vazio abre de novo esta mesma página (o endereço que a pessoa pediu), sem script. -->
+  <a class="al-btn al-btn--primary al-btn--block" href=""><span>Tentar de novo</span></a>
+  <a class="al-btn al-btn--ghost al-btn--block" href="/inicio"><span>Ir para o início</span></a>
 </main>
 </body>
 </html>

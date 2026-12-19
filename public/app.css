@@ -438,3 +438,42 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
 .al-tease-scope { display: flex; gap: var(--space-8); align-items: flex-start; margin: 0 0 var(--space-8); padding: var(--space-12); border-radius: var(--radius-control); background: var(--state-neutral); }
 .al-tease-scope .al-icon { flex: none; width: 20px; height: 20px; color: var(--brand-plum); margin-top: 2px; }
 .al-tease-scope p { margin: 0; font-size: 15px; line-height: 22px; color: var(--text); }
+/* U13: foco do campo de arquivo aparece no botão visível; lista de erros com links */
+.al-quick__alt:has(.al-file-trigger:focus-visible) .al-quick__photo,
+.al-wish-card__media:has(input[type="file"]:focus-visible) label,
+.al-more-details:has(input[type="file"]:focus-visible) label[for="foto"] { outline: 3px solid var(--brand-plum); outline-offset: 3px; }
+.al-error-links { margin: var(--space-8) 0 0; padding-left: var(--space-20); }
+.al-error-links a { color: var(--error); font-weight: 600; }
+:focus-visible { outline-width: 3px; outline-offset: 3px; }
+/* U17: atalhos de tarefas do grupo */
+.al-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-8); margin: 0 0 var(--space-24); }
+.al-shortcuts a { display: flex; align-items: center; gap: var(--space-8); min-height: 48px; padding: var(--space-8) var(--space-12); border-radius: var(--radius-control); background: var(--surface); border: 1px solid var(--border); color: var(--brand-plum); font-weight: 600; font-size: 15px; text-decoration: none; }
+.al-shortcuts a:hover { border-color: var(--brand-plum); }
+.al-shortcuts .al-icon { width: 20px; height: 20px; flex: none; }
+.al-home-resume { display: flex; align-items: center; gap: var(--space-12); margin: 0 0 var(--space-16); padding: var(--space-12) var(--space-16); border-radius: var(--radius-card); background: var(--brand-blush); color: var(--brand-plum); text-decoration: none; }
+.al-home-resume > span { display: grid; flex: 1; min-width: 0; }
+.al-home-resume small { font-size: 14px; color: var(--text-secondary); }
+.al-home-resume strong { overflow-wrap: anywhere; }
+.al-home-resume .al-icon { flex: none; width: 22px; height: 22px; }
+
+/* U19: página inicial com exemplo de pedir e presentear; cabeçalho em fluxo (não passa por cima do conteúdo) */
+.al-landing-wrap .al-appbar { position: static; }
+.al-hero--demo .al-hero__title { font-size: clamp(34px, 7vw, 56px); line-height: 1.05; margin: var(--space-12) 0 var(--space-16); }
+.al-hero--demo .al-hero__text { font-size: 18px; line-height: 27px; margin-bottom: var(--space-20); }
+.al-hero__cta { max-width: 360px; }
+.al-hero__note { margin: var(--space-8) 0 0; color: var(--text-secondary); font-size: 15px; }
+.al-demo { display: grid; gap: var(--space-12); margin: 0; padding: var(--space-20); border-radius: 28px; background: var(--brand-plum); }
+.al-demo__panel { display: grid; gap: var(--space-8); }
+.al-demo__label { margin: 0; color: var(--surface); font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+.al-demo__card { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12); border-radius: 16px; background: var(--surface); }
+.al-demo__card > span:last-child { display: grid; min-width: 0; }
+.al-demo__card small { color: var(--text-secondary); font-size: 14px; }
+.al-demo__icon { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 12px; background: var(--brand-blush); color: var(--brand-plum); }
+.al-demo__chosen { display: inline-flex; align-items: center; gap: 4px; width: max-content; margin-top: 2px; padding: 0 var(--space-8); border-radius: 999px; background: var(--state-neutral); }
+.al-demo__chosen .al-icon { width: 14px; height: 14px; }
+.al-demo__caption { margin: 0; color: var(--surface); opacity: .9; font-size: 14px; }
+@media (max-width: 760px) { .al-hero--demo { gap: var(--space-20); } .al-demo { padding: var(--space-16); } }
+
+/* U19: logo da entrada volta à página inicial */
+.al-auth__home{display:inline-flex;border-radius:12px;text-decoration:none}
+.al-auth__home:focus-visible{outline:3px solid var(--al-focus, #b8362c);outline-offset:4px}

@@ -50,8 +50,9 @@ final class GroupFlowTest extends DatabaseTestCase
         $res = $bia->login('bia@exemplo.test', 'Bia');
         $this->assertSame($invite, $res->headers['Location']);
         $back = $bia->get($invite);
-        $this->assertSame("/familia/grupos/$gid", $back->headers['Location']);
+        $this->assertSame("/familia/grupos/$gid?entrou=1", $back->headers['Location']);
         $this->assertSame('approved', $this->database->scalar('SELECT status FROM memberships WHERE group_id = ? AND account_id = ?', [$gid, $biaId]));
+        $this->assertContains('Você entrou em Família Souza', $bia->get("/familia/grupos/$gid?entrou=1")->body);
         $this->assertSame(200, $bia->get("/familia/grupos/$gid")->status);
         $this->assertSame(1, (int) $this->database->scalar('SELECT COUNT(*) FROM group_profiles WHERE group_id = ? AND profile_id = ?', [$gid, $biaProfile]));
 
@@ -71,7 +72,7 @@ final class GroupFlowTest extends DatabaseTestCase
         $bia->login('bia@exemplo.test');
         $this->assertContains('Entrar no grupo', $bia->get($invite)->body);
         $res = $bia->post($invite);
-        $this->assertSame("/familia/grupos/$gid", $res->headers['Location']);
+        $this->assertSame("/familia/grupos/$gid?entrou=1", $res->headers['Location']);
         $this->assertSame(200, $bia->get("/familia/grupos/$gid")->status);
     }
 
