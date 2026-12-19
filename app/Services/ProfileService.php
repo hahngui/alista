@@ -96,7 +96,64 @@ final class ProfileService
         );
     }
 
-    public function addSize(int $accountId, int $profileId, string $item, string $size, ?string $brand, ?string $note): void
+    /**
+     * Salva de uma vez o que a tela "Sobre" mostra: nome, aniversário e gostos. Campo ausente no envio
+     * fica como está (o salvamento automático manda só o que já dá para gravar, ex.: aniversário sem o mês
+     * ainda não vai). Nada é gravado se algum campo enviado for inválido.
+     *
+     * @param array<string,mixed> $input
+     * @return array{name:string,birthday:?string} o que ficou gravado, para a tela confirmar
+     */
+    public function saveAbout(int $accountId, int $profileId, array $input): array
+    {
+        $this->requireManage($accountId, $profileId);
+        $row = $this->db->one('SELECT kind, account_id, display_name, birth_day, birth_month FROM profiles WHERE id = ?', [$profileId]);
+        if ($row === null) {
+            throw new HttpException(404, 'Perfil não encontrado.');
+        }
+        $own = $row['kind'] === 'personal' && (int) $row['account_id'] === $accountId;
+        if ($row['kind'] === 'personal' && !$own) {
+            throw new HttpException(403, 'Você não organiza esse perfil.');
+        }
+        $name = array_key_exists('name', $input) ? AccountService::validName((string) $input['name']) : (string) $row['display_name'];
+        [$day, $month] = [$row['birth_day'] === null ? null : (int) $row['birth_day'], $row['birth_month'] === null ? null : (int) $row['birth_month']];
+        if (array_key_exists('birth_day', $input) || array_key_exists('birth_month', $input)) {
+            $int = static fn (mixed $v): ?int => is_numeric(is_string($v) ? trim($v) : $v) ? (int) $v : null;
+            [$day, $month] = AccountService::validBirthday($int($input['birth_day'] ?? null), $int($input['birth_month'] ?? null));
+        }
+        $prefs = null;
+        if (array_intersect_key($input, self::PREF_FIELDS) !== []) {
+            $current = $this->db->one('SELECT likes, avoid, colors, notes FROM profile_preferences WHERE profile_id = ?', [$profileId]) ?? [];
+            $prefs = [];
+            foreach (self::PREF_FIELDS as $f => $max) {
+                if (!array_key_exists($f, $input)) {
+                    $prefs[$f] = $current[$f] ?? null;
+                    continue;
+                }
+                $v = trim((string) $input[$f]);
+                if (mb_strlen($v) > $max) {
+                    throw new HttpException(422, "Use até $max caracteres em cada campo.");
+                }
+                $prefs[$f] = $v === '' ? null : $v;
+            }
+        }
+        $this->db->transaction(function (Database $db) use ($accountId, $profileId, $own, $name, $day, $month, $prefs): void {
+            $db->run('UPDATE profiles SET display_name = ?, birth_day = ?, birth_month = ? WHERE id = ?', [$name, $day, $month, $profileId]);
+            if ($own) {
+                $db->run('UPDATE accounts SET display_name = ? WHERE id = ?', [$name, $accountId]);
+            }
+            if ($prefs !== null) {
+                $db->run(
+                    'INSERT INTO profile_preferences (profile_id, likes, avoid, colors, notes) VALUES (?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE likes = VALUES(likes), avoid = VALUES(avoid), colors = VALUES(colors), notes = VALUES(notes)',
+                    [$profileId, $prefs['likes'], $prefs['avoid'], $prefs['colors'], $prefs['notes']],
+                );
+            }
+        });
+        return ['name' => $name, 'birthday' => \App\Core\Form::birthday($day, $month)];
+    }
+
+    public function addSize(int $accountId, int $profileId, string $item, string $size, ?string $brand, ?string $note): int
     {
         $this->requireManage($accountId, $profileId);
         $item = trim($item);
@@ -109,7 +166,7 @@ final class ProfileService
         if ((int) $this->db->scalar('SELECT COUNT(*) FROM profile_sizes WHERE profile_id = ?', [$profileId]) >= 30) {
             throw new HttpException(422, 'Limite de 30 tamanhos por perfil.');
         }
-        $this->db->run('INSERT INTO profile_sizes (profile_id, item, size, brand, note) VALUES (?, ?, ?, ?, ?)', [$profileId, $item, $size, $brand ?: null, $note ?: null]);
+        return $this->db->insert('INSERT INTO profile_sizes (profile_id, item, size, brand, note) VALUES (?, ?, ?, ?, ?)', [$profileId, $item, $size, $brand ?: null, $note ?: null]);
     }
 
     public function removeSize(int $accountId, int $profileId, int $sizeId): void

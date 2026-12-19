@@ -72,6 +72,7 @@ return static function (Router $r): void {
     $r->get('/meu-perfil', [ProfileController::class, 'index']);
     $r->post('/meu-perfil', [ProfileController::class, 'updateBasics']);
     $r->post('/meu-perfil/preferencias/{id:\d+}', [ProfileController::class, 'savePreferences']);
+    $r->post('/meu-perfil/sobre/{id:\d+}', [ProfileController::class, 'saveAbout']);
     $r->post('/meu-perfil/tamanhos/{id:\d+}', [ProfileController::class, 'addSize']);
     $r->post('/meu-perfil/tamanhos/{id:\d+}/{size:\d+}/remover', [ProfileController::class, 'removeSize']);
     $r->get('/meu-perfil/perfis', [ProfileController::class, 'managed']);

@@ -1,16 +1,11 @@
 <?php use ALista\UI; use App\Core\Form; ?>
 <header class="al-page-head al-page-head--back">
   <?= UI::button(['label' => 'Perfis', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil/perfis'), 'class' => 'al-back']) ?>
-  <h1 class="al-page-title"><?= $e($profile['display_name']) ?></h1>
+  <h1 class="al-page-title" data-al-about-name><?= $e($profile['display_name']) ?></h1>
 </header>
 <p class="al-section__text">Perfil administrado por <?= $e(implode(', ', array_column($managers, 'display_name'))) ?>.</p>
 
-<section class="al-section" aria-labelledby="dados">
-  <h2 id="dados">Dados</h2>
-  <?php $action = '/meu-perfil/perfis/' . $profile['id']; $nameLabel = 'Nome'; require __DIR__ . '/_basics.php'; ?>
-</section>
-
-<?php $pid = $profile['id']; $whose = 'este perfil'; require __DIR__ . '/_prefs.php'; ?>
+<?php $nameLabel = 'Nome'; $whose = $profile['display_name']; require __DIR__ . '/_about.php'; ?>
 
 <section class="al-section" id="responsaveis" aria-labelledby="resp-titulo">
   <h2 id="resp-titulo">Responsáveis</h2>

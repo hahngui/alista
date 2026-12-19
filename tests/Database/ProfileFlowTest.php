@@ -190,4 +190,66 @@ final class ProfileFlowTest extends DatabaseTestCase
         $this->assertSame(['display_name' => 'Ana Souza', 'birth_day' => 29, 'birth_month' => 2], $p);
         $this->assertContains('Ana Souza', $b->get('/meu-perfil')->body);
     }
+
+    /** Tela "Sobre": tudo num envio só; o que não veio fica como está; aniversário pela metade não apaga o anterior. */
+    public function testAboutSavesEverythingAtOnceAndKeepsWhatWasNotSent(): void
+    {
+        $id = $this->makeAccount('Ana');
+        $p = $this->personalProfile($id);
+        $b = new Browser($this->database);
+        $b->login('ana@exemplo.test');
+        $json = ['accept' => 'application/json'];
+
+        $res = $b->request('POST', "/meu-perfil/sobre/$p", ['name' => 'Ana Souza', 'birth_day' => '7', 'birth_month' => '9', 'likes' => 'café', 'avoid' => '', 'colors' => 'verde', 'notes' => ''], $json);
+        $this->assertSame(200, $res->status);
+        $out = json_decode($res->body, true);
+        $this->assertSame(['ok' => true, 'name' => 'Ana Souza', 'birthday' => '7 de setembro'], $out);
+        $this->assertSame('Ana Souza', $this->database->scalar('SELECT display_name FROM accounts WHERE id = ?', [$id]));
+        $this->assertSame(['likes' => 'café', 'colors' => 'verde'], $this->database->one('SELECT likes, colors FROM profile_preferences WHERE profile_id = ?', [$p]));
+
+        // Só os gostos (o salvamento automático tira o aniversário incompleto): nome e aniversário continuam.
+        $b->request('POST', "/meu-perfil/sobre/$p", ['likes' => 'café e plantas'], $json);
+        $row = $this->database->one('SELECT display_name, birth_day, birth_month FROM profiles WHERE id = ?', [$p]);
+        $this->assertSame(['display_name' => 'Ana Souza', 'birth_day' => 7, 'birth_month' => 9], $row);
+        $this->assertSame(['likes' => 'café e plantas', 'colors' => 'verde'], $this->database->one('SELECT likes, colors FROM profile_preferences WHERE profile_id = ?', [$p]));
+
+        // Aniversário inválido enviado: nada é gravado, nem os gostos do mesmo envio.
+        $res = $b->request('POST', "/meu-perfil/sobre/$p", ['birth_day' => '31', 'birth_month' => '2', 'likes' => 'outra coisa'], $json);
+        $this->assertSame(422, $res->status);
+        $this->assertSame('café e plantas', $this->database->scalar('SELECT likes FROM profile_preferences WHERE profile_id = ?', [$p]));
+
+        // Sem JavaScript: o botão Salvar manda tudo e volta para a tela.
+        $res = $b->post("/meu-perfil/sobre/$p", ['name' => 'Ana', 'birth_day' => '', 'birth_month' => '', 'likes' => '', 'avoid' => 'lã', 'colors' => '', 'notes' => '']);
+        $this->assertSame('/meu-perfil#sobre', $res->headers['Location']);
+        $this->assertSame(null, $this->database->scalar('SELECT birth_day FROM profiles WHERE id = ?', [$p]));
+        $this->assertSame(['likes' => null, 'avoid' => 'lã'], $this->database->one('SELECT likes, avoid FROM profile_preferences WHERE profile_id = ?', [$p]));
+
+        // Perfil de outra pessoa: recusado.
+        $bia = $this->makeAccount('Bia');
+        $res = $b->request('POST', '/meu-perfil/sobre/' . $this->personalProfile($bia), ['likes' => 'x'], $json);
+        $this->assertSame(403, $res->status);
+    }
+
+    public function testAboutWorksForManagedProfileAndSizesAnswerJson(): void
+    {
+        $this->makeAccount('Ana');
+        $b = new Browser($this->database);
+        $b->login('ana@exemplo.test');
+        $json = ['accept' => 'application/json'];
+        $pid = (int) substr($b->post('/meu-perfil/perfis', ['name' => 'Léo'])->headers['Location'], strlen('/meu-perfil/perfis/'));
+
+        $b->request('POST', "/meu-perfil/sobre/$pid", ['name' => 'Léo', 'birth_day' => '3', 'birth_month' => '5', 'likes' => 'dinossauros'], $json);
+        $this->assertSame(['birth_day' => 3, 'birth_month' => 5], $this->database->one('SELECT birth_day, birth_month FROM profiles WHERE id = ?', [$pid]));
+        $this->assertContains('dinossauros', $b->get("/meu-perfil/perfis/$pid")->body);
+
+        $res = $b->request('POST', "/meu-perfil/tamanhos/$pid", ['item' => 'Camiseta', 'size' => '6', 'brand' => ''], $json);
+        $size = json_decode($res->body, true)['size'];
+        $this->assertSame('Camiseta', $size['item']);
+        $this->assertSame("/meu-perfil/tamanhos/$pid/{$size['id']}/remover", $size['remove']);
+        $res = $b->request('POST', "/meu-perfil/tamanhos/$pid", ['item' => '', 'size' => '6'], $json);
+        $this->assertSame(422, $res->status);
+        $res = $b->request('POST', $size['remove'], [], $json);
+        $this->assertSame(['ok' => true], json_decode($res->body, true));
+        $this->assertSame(0, (int) $this->database->scalar('SELECT COUNT(*) FROM profile_sizes WHERE profile_id = ?', [$pid]));
+    }
 }
