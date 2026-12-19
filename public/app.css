@@ -410,3 +410,31 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
   .al-wish-card .al-wish-form__actions .al-btn--ghost.al-btn--block { width: 100%; }
 }
 .al-screen__content .al-wish-card { max-width: 920px; }
+
+/* U06/U07/U14: cartões com link no nome e na foto, coração que grava, quem vê, filtros removíveis */
+.al-card { position: relative; }
+.al-card a.al-card__title { color: inherit; text-decoration: none; }
+.al-card a.al-card__title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.al-card a.al-card__title:focus-visible { outline: 3px solid var(--brand-plum); outline-offset: 3px; border-radius: 4px; }
+.al-card a.al-thumb { display: grid; place-items: center; text-decoration: none; }
+.al-card .al-thumb--empty { background: var(--state-neutral); color: var(--text-secondary); }
+.al-card .al-thumb--empty .al-icon { width: 32px; height: 32px; opacity: .7; }
+.al-card .al-thumb img { object-fit: contain; }
+.al-card__audience { display: inline-flex; align-items: center; gap: var(--space-4); font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.al-card__audience .al-icon { width: 16px; height: 16px; }
+.al-fav-form { position: absolute; top: var(--space-8); right: var(--space-8); margin: 0; }
+.al-fav-form .al-fav { width: 48px; height: 48px; }
+.al-card__fav { display: inline-flex; font-size: 14px; line-height: 20px; margin-bottom: 2px; }
+.al-card__fav .al-icon { width: 18px; height: 18px; fill: currentColor; }
+.al-card .al-state { display: block; margin-bottom: var(--space-8); }
+.al-card .al-state:not(.al-state--mine) { background: var(--state-neutral); color: var(--text-secondary); }
+.al-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); margin: 0 0 var(--space-12); padding: 0; list-style: none; }
+.al-chip-remove { display: inline-flex; align-items: center; gap: var(--space-4); min-height: 40px; padding: 0 var(--space-12); border-radius: 999px; border: 1px solid var(--border-control, #8E7C84); background: var(--surface); color: var(--brand-plum); font-size: 15px; font-weight: 600; text-decoration: none; }
+.al-chip-remove .al-icon { width: 16px; height: 16px; }
+.al-chip-remove:focus-visible { outline: 3px solid var(--brand-plum); outline-offset: 3px; }
+[data-al-results]:focus { outline: none; }
+[data-al-results]:focus-visible { outline: 3px solid var(--brand-plum); outline-offset: 3px; }
+/* U09: alcance da prévia antes das frases */
+.al-tease-scope { display: flex; gap: var(--space-8); align-items: flex-start; margin: 0 0 var(--space-8); padding: var(--space-12); border-radius: var(--radius-control); background: var(--state-neutral); }
+.al-tease-scope .al-icon { flex: none; width: 20px; height: 20px; color: var(--brand-plum); margin-top: 2px; }
+.al-tease-scope p { margin: 0; font-size: 15px; line-height: 22px; color: var(--text); }

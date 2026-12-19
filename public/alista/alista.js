@@ -199,12 +199,22 @@
       btn.addEventListener('click', function () {
         var src = document.getElementById(btn.getAttribute('data-al-copy'));
         var text = src ? (src.value || src.textContent) : '';
+        // Só confirma quando a cópia deu certo de verdade; senão deixa o link selecionado para copiar à mão.
         var done = function () { ALista.toast(btn.getAttribute('data-al-copied') || 'Link copiado.', { tone: 'success' }); };
-        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { fallback(src); done(); });
-        else { fallback(src); done(); }
+        var failed = function () {
+          if (src && src.select) { src.focus(); src.select(); }
+          ALista.toast('Não consegui copiar automaticamente. Selecione o link e use Copiar.', { tone: 'error' });
+        };
+        var tryFallback = function () { if (fallback(src)) done(); else failed(); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, tryFallback);
+        else tryFallback();
       });
     });
-    function fallback(src) { if (src && src.select) { src.select(); try { document.execCommand('copy'); } catch (e) { /* sem suporte */ } } }
+    function fallback(src) {
+      if (!src || !src.select) return false;
+      src.select();
+      try { return document.execCommand('copy') === true; } catch (e) { return false; }
+    }
 
     root.querySelectorAll('textarea[maxlength][data-al-count]').forEach(function (t) {
       if (t.__alCount) return;

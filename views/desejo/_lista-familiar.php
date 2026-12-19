@@ -10,13 +10,45 @@ $f = $wishFilters;
 $hasFilter = $f['q'] !== '' || $f['category'] !== '' || $f['type'] !== '' || $f['favorites'] || $f['min'] !== null || $f['max'] !== null || $f['availability'] !== '';
 $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 100, 2, ',', '.');
 $base = '/familia/perfis/' . (int) $profile['id'];
+// U14: estado da lista para voltar do detalhe ao mesmo ponto e tirar um filtro por vez.
+$state = array_filter(['q' => $f['q'], 'categoria' => $f['category'], 'tipo' => $f['type'], 'disponibilidade' => $f['availability'],
+    'favoritos' => $f['favorites'] ? 1 : null, 'de' => $money($f['min']), 'ate' => $money($f['max']), 'sem_preco' => $f['unknown_price'] ? 1 : null,
+    'volta' => $_GET['volta'] ?? null], static fn ($v) => $v !== null && $v !== '' && is_scalar($v));
+$url = static fn (array $st): string => $base . ($st ? '?' . http_build_query($st) : '');
+$here = $url(array_diff_key($state, ['volta' => 1]));
+$chips = array_filter([
+    'q' => $f['q'] !== '' ? '“' . $f['q'] . '”' : null,
+    'categoria' => $f['category'] !== '' ? $f['category'] : null,
+    'disponibilidade' => $f['availability'] === 'available' ? 'Ainda disponíveis' : ($f['availability'] === 'chosen' ? 'Já escolhidos' : null),
+    'favoritos' => $f['favorites'] ? 'Só favoritos' : null,
+    'de' => $f['min'] !== null ? 'A partir de R$ ' . $money($f['min']) : null,
+    'ate' => $f['max'] !== null ? 'Até R$ ' . $money($f['max']) : null,
+    'sem_preco' => $f['unknown_price'] ? 'Inclui sem preço' : null,
+]);
+$wishes = array_map(static function (array $c) use ($here): array {
+    if (isset($c['href'], $c['id'])) {
+        $c['href'] .= '?volta=' . rawurlencode($here . '#desejo-' . (int) $c['id']);
+    }
+    return $c;
+}, $wishes);
 ?>
 <section class="al-section" aria-labelledby="desejos">
-  <h2 id="desejos">O que <?= $e($profile['display_name']) ?> quer ganhar</h2>
+  <h2 id="desejos">Desejos</h2>
+  <?php if ($chips !== []): ?>
+  <ul class="al-chips" aria-label="Filtros em uso">
+    <?php foreach ($chips as $key => $label): ?>
+    <li><a class="al-chip-remove" href="<?= $e($url(array_diff_key($state, [$key => 1]))) ?>" aria-label="Tirar o filtro <?= $e($label) ?>"><?= $e($label) ?><?= UI::icon('x') ?></a></li>
+    <?php endforeach ?>
+    <li><a class="al-link" href="<?= $e($url(array_intersect_key($state, ['volta' => 1]))) ?>">Limpar</a></li>
+  </ul>
+  <?php elseif (count($wishes) > 3): ?>
+  <p><a class="al-chip-remove" href="<?= $e($url($state + ['disponibilidade' => 'available'])) ?>">Só os ainda disponíveis</a></p>
+  <?php endif ?>
   <?php if ($hasFilter || count($wishes) > 6): ?>
-  <details class="al-filters"<?= $hasFilter ? ' open' : '' ?>>
-    <summary><?= UI::icon('filter') ?> Buscar e filtrar<?= $hasFilter ? ' (filtros ativos)' : '' ?></summary>
+  <details class="al-filters">
+    <summary><?= UI::icon('filter') ?> <?= $hasFilter ? 'Mudar busca e filtros' : 'Buscar e filtrar' ?></summary>
     <form method="get" action="<?= $e($base) ?>" class="al-form al-filters__form" role="search">
+      <?php if (!empty($state['volta'])): ?><input type="hidden" name="volta" value="<?= $e($state['volta']) ?>"><?php endif ?>
       <?= UI::textField(['label' => 'Buscar', 'name' => 'q', 'value' => $f['q'], 'type' => 'search', 'maxlength' => 80]) ?>
       <div class="al-form__row">
         <?= UI::select(['label' => 'Categoria', 'name' => 'categoria', 'value' => $f['category'], 'options' => ['' => 'Todas'] + array_combine(WishInput::CATEGORIES, WishInput::CATEGORIES)]) ?>
@@ -37,8 +69,9 @@ $base = '/familia/perfis/' . (int) $profile['id'];
   </details>
   <?php endif ?>
   <?php if ($wishes === []): ?>
-    <?= UI::emptyState(['title' => $hasFilter ? 'Nenhum desejo com esses filtros.' : 'Nenhum desejo compartilhado ainda.', 'text' => $hasFilter ? 'Tente outra busca.' : 'Quando ' . $profile['display_name'] . ' compartilhar desejos com um grupo seu, eles aparecem aqui.']) ?>
+    <?= UI::emptyState(['level' => 3, 'title' => $hasFilter ? 'Nenhum desejo com esses filtros.' : 'Nenhum desejo compartilhado ainda.', 'text' => $hasFilter ? 'Tente outra busca.' : 'Quando ' . $profile['display_name'] . ' compartilhar desejos com um grupo seu, eles aparecem aqui.', 'action' => $hasFilter ? ['label' => 'Limpar filtros', 'href' => $url(array_intersect_key($state, ['volta' => 1])), 'variant' => 'secondary'] : null]) ?>
   <?php else: ?>
+    <?php if ($hasFilter): ?><p class="al-section__text" role="status" id="resultados" tabindex="-1"><?= count($wishes) === 1 ? '1 desejo encontrado' : count($wishes) . ' desejos encontrados' ?></p><?php endif ?>
     <?= UI::wishList(['role' => 'giver', 'items' => $wishes]) ?>
   <?php endif ?>
   <?= UI::privacyNote(['text' => $profile['display_name'] . ' não vê quem escolheu nem quando.']) ?>

@@ -10,6 +10,28 @@ $tabs = ['active' => 'Na lista', 'draft' => 'Rascunhos', 'received' => 'Recebido
 $q = static fn (array $extra): string => '/minha-lista?' . http_build_query(array_filter($extra + ['ver' => $tab !== 'active' ? $tab : null], static fn ($v) => $v !== null && $v !== '' && $v !== false));
 $hasFilter = $filters['q'] !== '' || $filters['category'] !== '' || $filters['type'] !== '' || $filters['favorites'] || $filters['min'] !== null || $filters['max'] !== null;
 $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 100, 2, ',', '.');
+// U14: estado atual da lista (busca, filtros, página) para a volta do detalhe e para tirar um filtro por vez.
+$state = ['q' => $filters['q'], 'categoria' => $filters['category'], 'tipo' => $filters['type'], 'favoritos' => $filters['favorites'] ? 1 : null,
+    'de' => $money($filters['min']), 'ate' => $money($filters['max']), 'sem_preco' => $filters['unknown_price'] ? 1 : null];
+$here = $q($state + ['pagina' => $page > 1 ? $page : null]);
+$here = rtrim($here, '?');
+$chips = array_filter([
+    'q' => $filters['q'] !== '' ? '“' . $filters['q'] . '”' : null,
+    'categoria' => $filters['category'] !== '' ? $filters['category'] : null,
+    'tipo' => $filters['type'] !== '' ? (WishInput::TYPES[$filters['type']] ?? null) : null,
+    'favoritos' => $filters['favorites'] ? 'Só favoritos' : null,
+    'de' => $filters['min'] !== null ? 'A partir de R$ ' . $money($filters['min']) : null,
+    'ate' => $filters['max'] !== null ? 'Até R$ ' . $money($filters['max']) : null,
+    'sem_preco' => $filters['unknown_price'] ? 'Inclui sem preço' : null,
+]);
+$cards = array_map(static function (array $c) use ($csrf, $here): array {
+    $c['csrf'] = $csrf;
+    $c['favoriteReturn'] = $here;
+    if (isset($c['href'], $c['id'])) {
+        $c['href'] .= (str_contains($c['href'], '?') ? '&' : '?') . 'volta=' . rawurlencode($here . '#desejo-' . (int) $c['id']);
+    }
+    return $c;
+}, $cards);
 ?>
 <header class="al-page-head">
   <h1 class="al-page-title"><?= $isManaged ? 'Lista de ' . $e($profileName) : 'Minha lista' ?></h1>
@@ -29,8 +51,16 @@ $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 10
 <?php endif ?>
 
 <?php if ($hasFilter || $total > 6): ?>
-<details class="al-filters"<?= $hasFilter ? ' open' : '' ?>>
-  <summary><?= UI::icon('filter') ?> Buscar e filtrar<?= $hasFilter ? ' (filtros ativos)' : '' ?></summary>
+<?php if ($chips !== []): ?>
+<ul class="al-chips" aria-label="Filtros em uso">
+  <?php foreach ($chips as $key => $label): ?>
+  <li><a class="al-chip-remove" href="<?= $e(rtrim($q(array_diff_key($state, [$key => 1])), '?')) ?>" aria-label="Tirar o filtro <?= $e($label) ?>"><?= $e($label) ?><?= UI::icon('x') ?></a></li>
+  <?php endforeach ?>
+  <li><a class="al-link" href="<?= $e($tab === 'active' ? '/minha-lista' : '/minha-lista?ver=' . $tab) ?>">Limpar</a></li>
+</ul>
+<?php endif ?>
+<details class="al-filters">
+  <summary><?= UI::icon('filter') ?> <?= $hasFilter ? 'Mudar busca e filtros' : 'Buscar e filtrar' ?></summary>
   <form method="get" action="/minha-lista" class="al-form al-filters__form" role="search">
     <?php if ($tab !== 'active'): ?><input type="hidden" name="ver" value="<?= $e($tab) ?>"><?php endif ?>
     <?= UI::textField(['label' => 'Buscar', 'name' => 'q', 'value' => $filters['q'], 'type' => 'search', 'placeholder' => 'Nome, loja ou detalhe', 'maxlength' => 80]) ?>
@@ -55,7 +85,7 @@ $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 10
 
 <?php if ($cards === []): ?>
   <?php if ($hasFilter): ?>
-    <?= UI::emptyState(['title' => 'Nenhum desejo com esses filtros.', 'text' => 'Tente outra busca ou limpe os filtros.']) ?>
+    <?= UI::emptyState(['title' => 'Nenhum desejo com esses filtros.', 'text' => 'Tente outra busca ou limpe os filtros.', 'level' => 2, 'action' => ['label' => 'Limpar filtros', 'href' => $tab === 'active' ? '/minha-lista' : '/minha-lista?ver=' . $tab, 'variant' => 'secondary']]) ?>
   <?php elseif ($tab === 'active'): ?>
     <?= UI::emptyState(['title' => $isManaged ? 'A lista de ' . $profileName . ' começa aqui.' : 'Sua lista começa aqui.', 'text' => 'Cole o link de um produto, envie uma foto ou descreva uma ideia. Você revisa tudo antes de a família ver.', 'action' => ['label' => 'Adicionar primeiro desejo', 'href' => '/minha-lista/novo', 'icon' => 'plus']]) ?>
   <?php elseif ($tab === 'draft'): ?>
@@ -66,7 +96,7 @@ $money = static fn (?int $c): string => $c === null ? '' : number_format($c / 10
     <?= UI::emptyState(['title' => 'Nada arquivado.', 'text' => 'Desejos arquivados saem da lista da família e ficam guardados aqui.']) ?>
   <?php endif ?>
 <?php else: ?>
-  <p class="al-section__text" role="status"><?= $total === 1 ? '1 desejo' : $e($total) . ' desejos' ?><?= $hasFilter ? ' encontrados' : '' ?></p>
+  <p class="al-section__text" role="status" id="resultados" tabindex="-1" data-al-results><?= $total === 1 ? '1 desejo' . ($hasFilter ? ' encontrado' : '') : $e($total) . ' desejos' . ($hasFilter ? ' encontrados' : '') ?></p>
   <?php if ($tab === 'draft'): ?>
     <?= UI::privacyNote(['text' => 'Rascunhos são só seus. A família só vê o que você salvar e compartilhar com um grupo.']) ?>
   <?php endif ?>

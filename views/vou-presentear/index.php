@@ -2,7 +2,7 @@
 /**
  * Vou presentear (PRD 4.1, 8): os compromissos de quem presenteia, só dele.
  * Quem perdeu acesso ao grupo vê só o registro mínimo e pode liberar ou atualizar (PRD 8.5).
- * Variáveis: $byPerson [nome => linhas], $done, $people, $pools, $occasionChoices, $csrf.
+ * Variáveis: $byPerson [perfil => [name, label, rows]], $done, $people, $pools, $occasionChoices, $otherTabCount, $csrf.
  */
 use ALista\UI;
 
@@ -16,18 +16,46 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
   <a class="al-segment" href="/vou-presentear?ver=entregues"<?= $done ? ' aria-current="page"' : '' ?>>Entregues</a>
 </nav>
 
+<?php
+// U08: convites de coletivo que pedem resposta vêm antes de qualquer mensagem de vazio.
+$invites = array_values(array_filter($pools ?? [], static fn ($pl) => $pl['my_status'] === 'invited'));
+$pools = array_values(array_filter($pools ?? [], static fn ($pl) => $pl['my_status'] !== 'invited'));
+$poolCard = static function (array $pl): string {
+    $role = match ($pl['my_status']) { 'coordinator' => 'coordinator', 'invited' => 'member', default => 'participant' };
+    return UI::collectiveCard([
+        'role' => $role,
+        'status' => ['purchasing' => 'buying', 'purchased' => 'bought', 'closed_changed' => 'closed'][$pl['status']] ?? $pl['status'], 'title' => $pl['title'], 'recipient' => $pl['recipient_name'],
+        'deadline' => $pl['deadline'] ? date('d/m', strtotime($pl['deadline'])) : null,
+        'coordinator' => $pl['coordinator_name'], 'goal' => (int) $pl['goal_cents'] / 100, 'committed' => (int) $pl['pledged_total'] / 100,
+        'participants' => (int) $pl['participants'], 'mine' => $role === 'participant' ? (int) $pl['my_pledged'] / 100 : null,
+        'pending' => $pl['needs_resolution'] ? 'Há valores a resolver.' : null,
+        'href' => '/vou-presentear/coletivos/' . (int) $pl['id'], 'joinHref' => '/vou-presentear/coletivos/' . (int) $pl['id'],
+    ]);
+};
+?>
+<?php if ($invites !== []): ?>
+<section class="al-section">
+  <h2>Convites para responder</h2>
+  <?php foreach ($invites as $pl) { echo $poolCard($pl); } ?>
+</section>
+<?php endif ?>
+
 <?php if ($byPerson === []): ?>
   <?php if ($done): ?>
-    <?= UI::emptyState(['title' => 'Nenhum presente entregue ainda.', 'text' => 'Quando você marcar um presente como entregue, ele aparece aqui.']) ?>
+    <?= UI::emptyState(['title' => 'Ainda não há entregas.', 'text' => 'Quando você marcar um presente como entregue, ele aparece aqui.']) ?>
+  <?php elseif (($otherTabCount ?? 0) > 0): ?>
+    <?= UI::emptyState(['title' => 'Todos os presentes foram entregues.', 'text' => 'Eles estão guardados em Entregues.', 'action' => ['label' => 'Ver entregues', 'href' => '/vou-presentear?ver=entregues', 'variant' => 'secondary']]) ?>
+  <?php elseif ($people === []): ?>
+    <?= UI::emptyState(['title' => 'Nenhum presente individual em andamento.', 'text' => 'Para escolher um presente, entre em um grupo da família ou crie o seu.', 'action' => ['label' => 'Ir para Família', 'href' => '/familia']]) ?>
   <?php else: ?>
-    <?= UI::emptyState(['title' => 'Você ainda não escolheu nenhum presente.', 'text' => 'Abra a lista de alguém da família e toque em "Vou dar esse!".', 'action' => $people ? ['label' => 'Ver a família', 'href' => '/familia'] : null]) ?>
+    <?= UI::emptyState(['title' => 'Nenhum presente individual em andamento.', 'text' => 'Abra a lista de alguém da família e toque em "Ver e reservar".', 'action' => ['label' => 'Ver a família', 'href' => '/familia']]) ?>
   <?php endif ?>
 <?php else: ?>
-  <?php foreach ($byPerson as $name => $rows): ?>
+  <?php foreach ($byPerson as $pid => $grp): $name = $grp['name']; $rows = $grp['rows']; ?>
   <section class="al-section">
     <div class="al-section-head">
-      <h2>Para <?= $e($name) ?></h2>
-      <?php if (!empty($teases[$name])) { $tease = ['id' => 'p' . substr(md5((string) $name), 0, 8), 'title' => 'Provocar ' . $name, 'text' => 'Escolha a frase. O WhatsApp abre com a mensagem pronta; é só escolher para quem mandar.', 'note' => 'A mensagem não diz qual é o presente. O link leva a uma página de surpresa, sem nada da lista.', 'options' => $teases[$name]]; require __DIR__ . '/../provocar/_botao.php'; } ?>
+      <h2>Para <?= $e($grp['label']) ?></h2>
+      <?php if (!empty($teases[$pid])) { $tease = ['id' => 'p' . (int) $pid, 'title' => 'Provocar ' . $name, 'text' => 'Escolha a frase. O WhatsApp abre com a mensagem pronta; é só escolher para quem mandar.', 'note' => 'A mensagem não diz qual é o presente. O link leva a uma página de surpresa, sem nada da lista.', 'options' => $teases[$pid]]; require __DIR__ . '/../provocar/_botao.php'; } ?>
     </div>
     <ul class="al-rows">
       <?php foreach ($rows as $r): $rid = (int) $r['id']; ?>
@@ -35,7 +63,7 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
         <div class="al-row__main">
           <div class="al-row__text">
             <?php if ($r['has_access']): ?>
-              <a href="/desejos/<?= (int) $r['wish_id'] ?>?volta=/vou-presentear"><strong><?= $e($r['title']) ?></strong></a>
+              <a href="/desejos/<?= (int) $r['wish_id'] ?>?volta=<?= $e(rawurlencode(($done ? '/vou-presentear?ver=entregues' : '/vou-presentear') . '#reserva-' . $rid)) ?>"><strong><?= $e($r['title']) ?></strong></a>
             <?php else: ?>
               <strong><?= $e($r['title']) ?></strong>
             <?php endif ?>
@@ -62,7 +90,7 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
           <?php elseif ($r['status'] === 'purchased'): ?>
             <form method="post" action="/reservas/<?= $rid ?>/entreguei" class="al-inline-form"><?= $csrfField ?><input type="hidden" name="volta" value="/vou-presentear#reserva-<?= $rid ?>"><?= UI::button(['label' => 'Já entreguei', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?></form>
           <?php else: ?>
-            <form method="post" action="/reservas/<?= $rid ?>/comprei" class="al-inline-form"><?= $csrfField ?><input type="hidden" name="volta" value="/vou-presentear?ver=entregues"><?= UI::button(['label' => 'Ainda não entreguei', 'type' => 'submit', 'variant' => 'ghost', 'size' => 'compact']) ?></form>
+            <form method="post" action="/reservas/<?= $rid ?>/comprei" class="al-inline-form"><?= $csrfField ?><input type="hidden" name="volta" value="/vou-presentear?ver=entregues#reserva-<?= $rid ?>"><?= UI::button(['label' => 'Ainda não entreguei', 'type' => 'submit', 'variant' => 'ghost', 'size' => 'compact']) ?></form>
           <?php endif ?>
           <?php if ($r['status'] !== 'delivered'): ?>
             <?= UI::button(['label' => 'Desistir', 'variant' => 'ghost', 'size' => 'compact', 'attrs' => ['data-al-dialog-open' => 'liberar-' . $rid]]) ?>
@@ -88,18 +116,7 @@ $stage = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'del
 <?php if (!empty($pools)): ?>
 <section class="al-section">
   <h2>Presentes coletivos</h2>
-  <?php foreach ($pools as $pl):
-      $role = match ($pl['my_status']) { 'coordinator' => 'coordinator', 'invited' => 'member', default => 'participant' };
-      echo UI::collectiveCard([
-          'role' => $role,
-          'status' => ['purchasing' => 'buying', 'purchased' => 'bought', 'closed_changed' => 'closed'][$pl['status']] ?? $pl['status'], 'title' => $pl['title'], 'recipient' => $pl['recipient_name'],
-          'deadline' => $pl['deadline'] ? date('d/m', strtotime($pl['deadline'])) : null,
-          'coordinator' => $pl['coordinator_name'], 'goal' => (int) $pl['goal_cents'] / 100, 'committed' => (int) $pl['pledged_total'] / 100,
-          'participants' => (int) $pl['participants'], 'mine' => $role === 'participant' ? (int) $pl['my_pledged'] / 100 : null,
-          'pending' => $pl['needs_resolution'] ? 'Há valores a resolver.' : null,
-          'href' => '/vou-presentear/coletivos/' . (int) $pl['id'], 'joinHref' => '/vou-presentear/coletivos/' . (int) $pl['id'],
-      ]);
-  endforeach ?>
+  <?php foreach ($pools as $pl) { echo $poolCard($pl); } ?>
 </section>
 <?php endif ?>
 

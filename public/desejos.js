@@ -490,11 +490,44 @@
     window.addEventListener('hashchange', openHash);
   }
 
-  ready(function () {
-    // Botão "Vou dar esse!" do cartão leva ao detalhe, onde a reserva é confirmada.
-    document.querySelectorAll('[data-al-href]').forEach(function (el) {
-      el.addEventListener('click', function () { location.href = el.getAttribute('data-al-href'); });
+  /* --------------------------------------------- coração do dono: grava antes de mostrar (U06) */
+  function initFavorites() {
+    document.querySelectorAll('form[data-al-fav]').forEach(function (form) {
+      var btn = form.querySelector('button');
+      var on = form.querySelector('input[name="on"]');
+      var busy = false;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (busy) return; // duplo toque: uma gravação por vez
+        busy = true;
+        btn.setAttribute('aria-busy', 'true');
+        var want = on.value === '1';
+        post(form.action, { on: want ? '1' : '' }).then(function (j) {
+          if (j.httpStatus !== 200 || !j.ok) throw new Error('fail');
+          var saved = !!j.favorite;
+          btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+          on.value = saved ? '' : '1';
+          toast(saved ? 'Marcado como “quero muito”.' : 'Tirado dos “quero muito”.', 'success');
+          // Filtro "Só favoritos": o cartão sai e o foco vai para o resumo.
+          if (!saved && /[?&]favoritos=1/.test(location.search)) {
+            var li = form.closest('li');
+            if (li) li.remove();
+            var res = document.querySelector('[data-al-results]');
+            if (res) {
+              var left = document.querySelectorAll('.al-list > li').length;
+              res.textContent = left === 0 ? 'Nenhum favorito agora. Limpe o filtro para ver toda a lista.' : (left === 1 ? '1 desejo encontrado' : left + ' desejos encontrados');
+              res.focus();
+            }
+          } else { btn.focus(); }
+        }).catch(function () {
+          toast('Não conseguimos salvar. Tente de novo.', 'error');
+        }).then(function () { busy = false; btn.removeAttribute('aria-busy'); });
+      });
     });
+  }
+
+  ready(function () {
+    initFavorites();
     initNew();
     initAutosave();
     initInline();

@@ -202,8 +202,8 @@
 /* Estado vazio */
 .al-empty { display: grid; justify-items: center; text-align: center; padding: 30px 10px; }
 .al-empty .al-logo { width: 76px; min-width: 0; }
-.al-empty h3 { margin: var(--space-16) 0 var(--space-8); font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--brand-plum); }
-.al-empty p { max-width: 32ch; margin: 0 0 var(--space-20); font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.al-empty h3, .al-empty .al-empty__title { margin: var(--space-16) 0 var(--space-8); font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--brand-plum); }
+.al-empty p { max-width: 36ch; margin: 0 0 var(--space-20); font-size: 16px; line-height: 24px; color: var(--text-secondary); }
 
 /* Cabeçalho do app */
 .al-appbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-12) var(--space-20);

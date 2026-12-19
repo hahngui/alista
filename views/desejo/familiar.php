@@ -70,6 +70,7 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
           </li>
           <?php endforeach ?>
         </ul>
+        <p><?= UI::link(['label' => 'Ver todos os meus presentes', 'href' => '/vou-presentear']) ?></p>
         <?php foreach ($mine as $r): if ($r['status'] === 'delivered') { continue; } ?>
           <?= UI::dialog([
               'id' => 'liberar-' . (int) $r['id'],
@@ -92,11 +93,13 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
           <?php else: ?>
             <input type="hidden" name="quantidade" value="1">
           <?php endif ?>
-          <?= UI::button(['label' => $mine ? 'Dar mais uma unidade' : 'Vou dar esse!', 'type' => 'submit', 'block' => true, 'icon' => 'gift', 'attrs' => ['data-al-busy' => 'Reservando…']]) ?>
+          <?= UI::button(['label' => $mine ? 'Reservar mais uma' : 'Reservar para mim', 'type' => 'submit', 'block' => true, 'icon' => 'gift', 'attrs' => ['data-al-busy' => 'Reservando…']]) ?>
+          <p class="al-help">A reserva só vale depois de confirmada aqui. <?= $e($name) ?> não fica sabendo.</p>
         </form>
       <?php elseif ($mine === []): ?>
         <?= UI::reservationState(['state' => 'chosen']) ?>
         <p class="al-section__text">Alguém da família já escolheu. Que tal ver outros desejos de <?= $e($name) ?>?</p>
+        <p><?= UI::button(['label' => 'Ver outros disponíveis', 'variant' => 'secondary', 'href' => '/familia/perfis/' . (int) $recipient['id'] . '?disponibilidade=available']) ?></p>
       <?php endif ?>
       <?php foreach ($pools as $pl): ?>
         <p><?= UI::link(['label' => ($pl['my_status'] === 'coordinator' ? 'Organizar o coletivo "' : ($pl['my_status'] === 'joined' ? 'Ver o coletivo "' : 'Participar do coletivo "')) . $pl['title'] . '"', 'href' => '/vou-presentear/coletivos/' . (int) $pl['id']]) ?></p>

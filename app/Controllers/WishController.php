@@ -59,8 +59,10 @@ final class WishController extends Controller
                 'giverView' => $giverView, 'idem' => bin2hex(random_bytes(16)),
                 'tease' => $row['status'] === 'active' ? [
                     'id' => 'desejo-' . $id, 'title' => 'Provocar pelo WhatsApp',
-                    'text' => 'Escolha a frase. O WhatsApp abre com a mensagem e o link pronto; é só escolher para quem mandar.',
-                    'note' => 'Quem receber vê a foto e o nome deste desejo, mesmo sem conta. Você continua sem saber se alguém escolheu.',
+                    'scope' => 'Quem receber o link poderá ver seu primeiro nome, o nome e a foto só deste desejo, mesmo sem entrar no app. Preço, loja e quem escolheu nunca aparecem.',
+                    'text' => 'Escolha uma frase. O WhatsApp abre com a mensagem e o link; a mensagem só vai quando você enviar por lá.',
+                    'note' => 'Você continua sem saber se alguém escolheu.',
+                    'preview' => '/p/' . $this->c->get(\App\Services\TeaseService::class)->token('d', $id),
                     'options' => $this->c->get(\App\Services\TeaseService::class)->wishOptions($id),
                 ] : null,
             ]);
@@ -194,8 +196,14 @@ final class WishController extends Controller
     {
         $account = $this->account($request);
         $on = !empty($request->input('on'));
-        $this->c->get(WishService::class)->toggleFavorite($account, (int) $request->param('id'), $on);
-        return $request->wantsJson() ? $this->json(['ok' => true, 'favorite' => $on]) : Response::redirect('/desejos/' . (int) $request->param('id'));
+        $id = (int) $request->param('id');
+        $this->c->get(WishService::class)->toggleFavorite($account, $id, $on);
+        if ($request->wantsJson()) {
+            $saved = (bool) $this->c->get(Database::class)->scalar('SELECT is_favorite FROM wishes WHERE id = ?', [$id]);
+            return $this->json(['ok' => true, 'favorite' => $saved]);
+        }
+        $this->flash($on ? 'Marcado como “quero muito”.' : 'Tirado dos “quero muito”.');
+        return Response::redirect(self::safeReturn($request->input('volta'), '/desejos/' . $id));
     }
 
     public function receive(Request $request): Response

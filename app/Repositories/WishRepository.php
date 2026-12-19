@@ -44,7 +44,13 @@ final class WishRepository
                       WHERE u.wish_id = w.id AND u.status = \'active\' AND r.id IS NULL) AS units_open,
                     (SELECT COUNT(*) FROM wish_units u
                        JOIN reservations r ON r.active_unit_id = u.id
-                      WHERE u.wish_id = w.id AND r.author_account_id = :v1) AS units_mine
+                      WHERE u.wish_id = w.id AND r.author_account_id = :v1) AS units_mine,
+                    (SELECT MIN(FIELD(r.status, \'reserved\', \'purchased\', \'delivered\')) FROM wish_units u
+                       JOIN reservations r ON r.active_unit_id = u.id
+                      WHERE u.wish_id = w.id AND r.author_account_id = :v4) AS stage_mine_min,
+                    (SELECT MAX(FIELD(r.status, \'reserved\', \'purchased\', \'delivered\')) FROM wish_units u
+                       JOIN reservations r ON r.active_unit_id = u.id
+                      WHERE u.wish_id = w.id AND r.author_account_id = :v5) AS stage_mine_max
                FROM wishes w
               WHERE w.profile_id = :p AND w.status = \'active\'
                 AND (
@@ -55,7 +61,7 @@ final class WishRepository
                     OR EXISTS (SELECT 1 FROM profile_managers pm WHERE pm.profile_id = w.profile_id AND pm.account_id = :v3)
                 )
               ORDER BY w.is_favorite DESC, w.sort_position IS NULL, w.sort_position, w.created_at DESC, w.id DESC',
-            ['p' => $profileId, 'v1' => $viewerAccountId, 'v2' => $viewerAccountId, 'v3' => $viewerAccountId],
+            ['p' => $profileId, 'v1' => $viewerAccountId, 'v2' => $viewerAccountId, 'v3' => $viewerAccountId, 'v4' => $viewerAccountId, 'v5' => $viewerAccountId],
         );
     }
 
@@ -101,6 +107,7 @@ final class WishRepository
         $total = (int) $this->db->scalar('SELECT COUNT(*) ' . $base, $params);
         $items = $this->db->all(
             'SELECT ' . self::CONTENT_COLS . ', w.main_media_id, w.manual_price_cents, w.manual_currency,
+                    (SELECT COUNT(*) FROM wish_shares s JOIN family_groups g ON g.id = s.group_id AND g.status = \'active\' WHERE s.wish_id = w.id) AS share_count,
                     o.price_cents AS offer_price_cents, o.currency AS offer_currency, o.price_kind AS offer_price_kind ' . $base . '
               ORDER BY w.is_favorite DESC, w.sort_position IS NULL, w.sort_position, w.created_at DESC, w.id DESC
               LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset),

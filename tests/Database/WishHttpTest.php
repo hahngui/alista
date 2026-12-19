@@ -140,8 +140,8 @@ final class WishHttpTest extends DatabaseTestCase
 
         $profile = $b->get('/familia/perfis/' . $this->personalProfile($ana));
         $this->assertContains('Livro de receitas veganas', $profile->body);
-        $this->assertContains('Vou dar esse!', $profile->body);
-        $this->assertContains('Vou dar esse!', $b->get("/desejos/$wish")->body);
+        $this->assertContains('Ver e reservar', $profile->body);
+        $this->assertContains('Reservar para mim', $b->get("/desejos/$wish")->body);
 
         // Mesma chave duas vezes (rede caiu): um único registro (CA-62).
         $b->post("/desejos/$wish/reservar", ['_idem' => 'chave-reserva-1', 'quantidade' => '1']);

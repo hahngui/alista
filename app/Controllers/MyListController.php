@@ -37,9 +37,11 @@ final class MyListController extends Controller
             'tab' => $tab, 'filters' => $filters, 'counts' => array_column($counts, 'n', 'status'),
             'isManaged' => $ctx['profileRow']['kind'] === 'managed', 'profileName' => $ctx['profileRow']['display_name'],
             'tease' => $tab === 'active' ? [
-                'id' => 'lista', 'title' => 'Mandar a lista pelo WhatsApp',
-                'text' => 'Escolha a frase. O WhatsApp abre com a mensagem e o link da lista; é só escolher para quem mandar.',
-                'note' => 'Quem receber vê as fotos e os nomes dos desejos que estão nos seus grupos, mesmo sem conta. Rascunhos e desejos só seus não aparecem.',
+                'id' => 'lista', 'title' => 'Mandar uma dica pelo WhatsApp', 'button' => 'Mandar uma dica', 'variant' => 'ghost',
+                // U09: o alcance vem antes das frases, com a mesma regra da prévia pública.
+                'scope' => 'Quem receber o link poderá ver seu primeiro nome, os nomes e as fotos dos desejos compartilhados, mesmo sem entrar no app. A prévia pode juntar desejos de grupos diferentes e muda junto com a lista. Rascunhos e desejos só seus não aparecem.',
+                'text' => 'Escolha uma frase. O WhatsApp abre com a mensagem e o link; a mensagem só vai quando você enviar por lá.',
+                'preview' => '/p/' . $this->c->get(\App\Services\TeaseService::class)->token('l', $ctx['profile']),
                 'options' => $this->c->get(\App\Services\TeaseService::class)->listOptions($ctx['profile']),
             ] : null,
         ]);

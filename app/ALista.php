@@ -543,11 +543,20 @@ final class UI
     {
         $role = $p['role'] ?? 'owner';
         $title = $p['title'] ?? '';
-        $thumb = isset($p['image'])
-            ? '<div class="al-thumb"><img src="' . self::e($p['image']) . '" alt="" loading="lazy"></div>'
-            : '<div class="al-thumb">' . self::icon($p['thumb'] ?? 'produto-presente') . '</div>';
+        $href = $p['href'] ?? null;
+        $img = isset($p['image'])
+            ? '<img src="' . self::e($p['image']) . '" alt="" loading="lazy">'
+            : self::icon($p['thumb'] ?? 'produto-presente');
+        // U07: foto e nome abrem o detalhe (link nativo). A foto fica fora da ordem do Tab para não repetir o link.
+        $thumb = $href !== null
+            ? '<a class="al-thumb' . (isset($p['image']) ? '' : ' al-thumb--empty') . '" href="' . self::e($href) . '" tabindex="-1" aria-hidden="true">' . $img . '</a>'
+            : '<div class="al-thumb' . (isset($p['image']) ? '' : ' al-thumb--empty') . '">' . $img . '</div>';
+        $titleHtml = $href !== null
+            ? '<a class="al-card__title" href="' . self::e($href) . '">' . self::e($title) . '</a>'
+            : '<span class="al-card__title">' . self::e($title) . '</span>';
 
         $qty = '';
+        $fav = '';
         if ($role === 'owner') {
             // Dono vê só o que ele mesmo registrou: pedido e recebido. Nunca disponibilidade.
             $req = (int) ($p['requested'] ?? 1);
@@ -555,25 +564,43 @@ final class UI
             if ($req > 1 || $rec > 0) {
                 $qty = '<span class="al-card__qty">' . self::e($req . ($req === 1 ? ' pedida' : ' pedidas') . ($rec > 0 ? ' · ' . $rec . ($rec === 1 ? ' recebida' : ' recebidas') : '')) . '</span>';
             }
-            $footer = self::link(['label' => 'Ver detalhes', 'href' => $p['href'] ?? '#']);
+            if (!empty($p['audience'])) {
+                $qty .= '<span class="al-card__audience">' . self::icon($p['audience'] === 'Só você' || $p['audience'] === 'Rascunho' ? 'lock' : 'users') . self::e($p['audience']) . '</span>';
+            }
+            $footer = self::link(['label' => 'Ver detalhes', 'href' => $href ?? '#', 'attrs' => ['aria-label' => 'Ver detalhes de ' . $title]]);
+            // U06: o coração do dono é um formulário de verdade (grava no servidor, funciona sem JS).
+            if (isset($p['favorite']) && !empty($p['favoriteAction']) && isset($p['csrf'])) {
+                $on = (bool) $p['favorite'];
+                $fav = '<form method="post" action="' . self::e($p['favoriteAction']) . '" class="al-fav-form" data-al-fav>'
+                    . '<input type="hidden" name="_csrf" value="' . self::e($p['csrf']) . '">'
+                    . '<input type="hidden" name="on" value="' . ($on ? '' : '1') . '">'
+                    . '<input type="hidden" name="volta" value="' . self::e($p['favoriteReturn'] ?? '/minha-lista') . '">'
+                    . '<button type="submit" class="al-fav" aria-pressed="' . ($on ? 'true' : 'false') . '" aria-label="Quero muito: ' . self::e($title) . '">' . self::icon('heart') . '</button></form>';
+            }
         } else {
-            // Familiar vê quanto ainda está disponível; só aparece quando o desejo tem mais de uma unidade.
-            if (isset($p['available']) && ($p['state'] ?? 'free') === 'free' && (int) ($p['requested'] ?? 1) > 1) {
-                $av = (int) $p['available'];
+            $state = $p['state'] ?? 'free';
+            $units = (int) ($p['units'] ?? 0);
+            $av = isset($p['available']) ? (int) $p['available'] : null;
+            if ($state === 'free' && $av !== null && (int) ($p['requested'] ?? 1) > 1) {
                 $qty = '<span class="al-card__qty">' . self::e($av === 1 ? 'Resta 1 unidade' : 'Restam ' . $av . ' unidades') . '</span>';
             }
-            $footer = match ($p['state'] ?? 'free') {
-                'chosen' => self::reservationState(['state' => 'chosen']),
-                'mine'   => self::reservationState(['state' => 'mine', 'stage' => $p['stage'] ?? null, 'units' => $p['units'] ?? 1]),
-                default  => self::button(['label' => 'Vou dar esse!', 'size' => 'compact', 'block' => true,
-                    'type' => isset($p['reserveName']) ? 'submit' : 'button', 'name' => $p['reserveName'] ?? null, 'value' => $p['id'] ?? null,
-                    'attrs' => $p['reserveAttrs'] ?? []]),
+            $link = static fn (string $label) => self::button(['label' => $label, 'variant' => $label === 'Ver e reservar' ? 'primary' : 'secondary', 'size' => 'compact', 'block' => true, 'href' => $href ?? '#', 'attrs' => ['aria-label' => $label . ': ' . $title]]);
+            $footer = match ($state) {
+                'chosen' => self::reservationState(['state' => 'chosen']) . $link('Ver detalhes'),
+                'mine'   => '<span class="al-state al-state--mine">' . self::e(
+                        !empty($p['stageMixed']) ? $units . ' unidades com você, em etapas diferentes'
+                        : (self::STAGES[$p['stage'] ?? 'reserved'][0] ?? 'Reservado por você') . ($units > 1 ? ' · ' . $units . ' unidades' : '')
+                    ) . ($av ? ' · ' . self::e($av === 1 ? 'Resta 1' : 'Restam ' . $av) : '') . '</span>' . $link('Ver meu presente'),
+                default  => $link('Ver e reservar'),
             };
+            // U06: para quem presenteia o coração é informação, não botão.
+            if (!empty($p['favorite'])) {
+                $titleHtml = '<span class="al-fav-tag al-card__fav">' . self::icon('heart') . 'Quer muito</span>' . $titleHtml;
+            }
         }
-        $fav = isset($p['favorite']) ? self::favoriteButton(['itemName' => $title, 'pressed' => (bool) $p['favorite']]) : '';
-        return '<article' . self::attrs(['class' => self::cls('al-card', $fav ? 'al-card--fav' : null, $p['class'] ?? null)] + self::extra($p)) . '>'
-            . $thumb . '<div class="al-card__body"><span class="al-card__title">' . self::e($title) . '</span>'
-            . (isset($p['description']) ? '<span class="al-card__desc">' . self::e($p['description']) . '</span>' : '')
+        return '<article' . self::attrs(['class' => self::cls('al-card', $fav ? 'al-card--fav' : null, $p['class'] ?? null), 'id' => isset($p['id']) ? 'desejo-' . (int) $p['id'] : null] + self::extra($p)) . '>'
+            . $thumb . '<div class="al-card__body">' . $titleHtml
+            . (isset($p['description']) && $p['description'] !== '' ? '<span class="al-card__desc">' . self::e($p['description']) . '</span>' : '')
             . $qty . $footer . '</div>' . $fav . '</article>';
     }
 
@@ -589,8 +616,10 @@ final class UI
 
     public static function emptyState(array $p): string
     {
+        // U13: nível do título configurável (padrão h2, logo abaixo do título da tela); o estilo não depende da tag.
+        $h = 'h' . max(2, min(4, (int) ($p['level'] ?? 2)));
         return '<div class="' . self::cls('al-empty', $p['class'] ?? null) . '">' . self::logo(['layout' => 'simbolo', 'label' => null])
-            . '<h3>' . self::e($p['title'] ?? 'Sua lista começa aqui.') . '</h3>'
+            . '<' . $h . ' class="al-empty__title">' . self::e($p['title'] ?? 'Sua lista começa aqui.') . '</' . $h . '>'
             . '<p>' . self::e($p['text'] ?? 'Adicione ideias do que você gostaria de ganhar.') . '</p>'
             . (isset($p['action']) ? self::button($p['action'] + ['variant' => 'primary']) : '') . '</div>';
     }
@@ -916,7 +945,7 @@ final class UI
         $state = $p['state'] ?? 'waiting';
         $meta = implode(' · ', array_filter([$p['date'] ?? null, isset($p['budget']) ? 'Até ' . $p['budget'] : null]));
         $body = '<div class="al-collective__head"><span class="al-eyebrow">Amigo-secreto</span>' . self::icon('shuffle') . '</div>'
-            . '<h3 class="al-collective__title">' . self::e($p['title'] ?? '') . '</h3>'
+            . '<h' . ($hl = max(2, min(4, (int) ($p['level'] ?? 2)))) . ' class="al-collective__title">' . self::e($p['title'] ?? '') . '</h' . $hl . '>'
             . ($meta ? '<p class="al-collective__meta">' . self::e($meta) . '</p>' : '');
 
         switch ($state) {

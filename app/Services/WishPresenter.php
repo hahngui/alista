@@ -25,6 +25,16 @@ final class WishPresenter
             'requested' => $p['quantity_requested'],
             'received' => $p['quantity_received'] ?: null,
             'favorite' => $p['is_favorite'],
+            'id' => $p['id'],
+            'favoriteAction' => $p['status'] === 'draft' ? null : '/desejos/' . $p['id'] . '/favorito',
+            // U02: quem vê cada item (dado do próprio titular; nada de reserva).
+            'audience' => match (true) {
+                $p['status'] === 'draft' => 'Rascunho',
+                !isset($row['share_count']) => null,
+                (int) $row['share_count'] === 0 => 'Só você',
+                (int) $row['share_count'] === 1 => 'Compartilhado com 1 grupo',
+                default => 'Compartilhado com ' . (int) $row['share_count'] . ' grupos',
+            },
         ];
         return $card + self::image($row);
     }
@@ -37,15 +47,17 @@ final class WishPresenter
             'title' => $p['title'],
             'description' => self::subtitle($row),
             'href' => '/desejos/' . $p['id'],
+            'id' => $p['id'],
             'role' => 'giver',
             'state' => match ($p['state']) { 'mine' => 'mine', 'chosen' => 'chosen', default => 'free' },
             'requested' => (int) $row['quantity_requested'] > 1 ? (int) $row['quantity_requested'] - (int) $row['quantity_received'] : null,
             'available' => $p['quantity_available'],
             'favorite' => $p['is_favorite'] ?: null,
+            'units' => $p['quantity_mine'],
+            // U07: etapa dos próprios compromissos (1 reservado, 2 comprado, 3 entregue); mista quando diferem.
+            'stage' => [1 => 'reserved', 2 => 'bought', 3 => 'delivered'][(int) ($row['stage_mine_max'] ?? 1)] ?? 'reserved',
+            'stageMixed' => isset($row['stage_mine_min'], $row['stage_mine_max']) && (int) $row['stage_mine_min'] !== (int) $row['stage_mine_max'],
         ];
-        if ($card['state'] === 'free') {
-            $card['reserveAttrs'] = ['data-al-href' => '/desejos/' . $p['id'] . '#reservar'];
-        }
         return $card + self::image($row);
     }
 

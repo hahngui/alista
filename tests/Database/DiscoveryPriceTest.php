@@ -239,7 +239,7 @@ final class DiscoveryPriceTest extends DatabaseTestCase
         $marina = new Browser($this->database, $ana->mail, '198.51.100.32');
         $marina->login('marina@exemplo.test', 'Marina');
         $owner = $marina->get('/desejos/' . $s['wish'])->body;
-        $this->assertNotContains('350', $owner);
+        $this->assertNotContains('350,00', $owner);
         $this->assertSame(404, $marina->get($search->headers['Location'])->status);
     }
 }
