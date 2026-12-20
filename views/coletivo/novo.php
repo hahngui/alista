@@ -34,7 +34,9 @@ $err = static fn (string $k): ?string => $errors[$k] ?? null;
     <?= UI::textField(['label' => 'Prazo', 'name' => 'deadline', 'mask' => 'data', 'value' => $v('deadline'), 'optional' => true, 'error' => $err('deadline')]) ?>
   </div>
   <?= UI::select(['label' => 'Como contribuir', 'name' => 'mode', 'value' => $v('mode', 'free'), 'options' => ['free' => 'Cada um escolhe o valor', 'shares' => 'Cotas de valor fixo']]) ?>
-  <?= UI::textField(['label' => 'Valor de cada cota', 'name' => 'share', 'mask' => 'moeda', 'value' => $v('share'), 'optional' => true, 'error' => $err('share'), 'help' => 'Só para o modo de cotas.']) ?>
+  <div data-al-show-when="mode" data-al-show-value="shares">
+    <?= UI::textField(['label' => 'Valor de cada cota', 'name' => 'share', 'mask' => 'moeda', 'value' => $v('share'), 'error' => $err('share'), 'help' => 'Só para "Cotas de valor fixo". Cada pessoa escolhe quantas cotas quer.']) ?>
+  </div>
   <?= UI::textArea(['label' => 'Instruções para quem participar', 'name' => 'instructions', 'value' => $v('instructions'), 'maxlength' => 1000, 'rows' => 3, 'optional' => true, 'help' => 'Ex.: chave Pix e até quando pagar. Só quem participa vê.']) ?>
   <?= UI::checkbox(['label' => 'Qualquer familiar que pode presentear pode entrar', 'name' => 'open_join', 'checked' => (bool) $v('open_join', false), 'help' => 'Sem marcar, só quem você convidar vê o coletivo.']) ?>
   <?= UI::privacyNote(['text' => $recipient['display_name'] . ' não vê o coletivo, quem participa nem quanto já foi juntado.']) ?>

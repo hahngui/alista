@@ -15,7 +15,7 @@ $range = $min && $max ? $min . ' a ' . $max : ($max ? 'até ' . $max : ($min ? '
 <p class="al-section__text"><?= $e($occasion['group_name']) ?></p>
 <h1 class="al-page-title"><?= $e($occasion['name']) ?></h1>
 <dl class="al-facts">
-  <dt>Data</dt><dd><?= $e(date('d/m/Y', strtotime($next))) ?> · <?= $e(OccasionService::whenText($days, $next)) ?><?= (int) $occasion['yearly'] === 1 ? ' · todo ano' : '' ?></dd>
+  <dt>Data</dt><dd><?= $e(date('d/m/Y', strtotime($next))) ?> · <?= $e(OccasionService::whenText($days, $next, false)) ?><?= (int) $occasion['yearly'] === 1 ? ' · todo ano' : '' ?></dd>
   <?php if ($range): ?><dt>Presente</dt><dd><?= $e($range) ?></dd><?php endif ?>
 </dl>
 <?php if ($occasion['notes']): ?><p class="al-detail__desc"><?= nl2br($e($occasion['notes'])) ?></p><?php endif ?>

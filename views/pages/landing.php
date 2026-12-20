@@ -42,4 +42,5 @@ use ALista\UI;
   <?= UI::stepCard(['number' => '3', 'title' => 'A surpresa fica guardada', 'text' => 'Quem presenteia combina a escolha. Você não vê o que já foi escolhido.']) ?>
   </div>
 </section>
+<footer class="al-landing-foot"><a href="/ajuda">Ajuda: como A Lista funciona</a></footer>
 </div>

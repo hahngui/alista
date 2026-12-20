@@ -1,11 +1,20 @@
+<?php
+// U28: o que precisa de atenção vem primeiro.
+$checks = $report['diagnostics']['checks'];
+uasort($checks, fn ($a, $b) => (int) $a['ok'] <=> (int) $b['ok']);
+$workers = $report['worker'];
+usort($workers, fn ($a, $b) => (int) $a['ok'] <=> (int) $b['ok']);
+$pending = count(array_filter($checks, fn ($c) => !$c['ok'])) + count(array_filter($workers, fn ($w) => !$w['ok']));
+?>
 <h1 class="al-page-title">Operação</h1>
 <p class="al-section__text">Só números e estados técnicos. Presentes, reservas, pares e conversas não aparecem aqui.</p>
+<p class="al-section__text"><strong><?= $pending === 0 ? 'Nada precisa de atenção agora.' : ($pending === 1 ? '1 item precisa de atenção.' : $pending . ' itens precisam de atenção.') ?></strong></p>
 
 <section class="al-section" aria-labelledby="saude">
   <h2 id="saude">Saúde</h2>
   <dl class="al-ops">
-    <?php foreach ($report['diagnostics']['checks'] as $name => $c): ?>
-      <div class="al-ops__row"><dt><?= $e($name) ?></dt><dd><span class=\"al-ops__state al-ops__state--<?= $c['ok'] ? 'ok' : 'warn' ?>\"><?= $c['ok'] ? 'ok' : 'atenção' ?></span> <?= $e($c['detail']) ?></dd></div>
+    <?php foreach ($checks as $name => $c): ?>
+      <div class="al-ops__row"><dt><?= $e($name) ?></dt><dd><span class="al-ops__state al-ops__state--<?= $c['ok'] ? 'ok' : 'warn' ?>"><?= $c['ok'] ? 'Tudo certo' : 'Precisa de atenção' ?></span> <?= $e($c['detail']) ?></dd></div>
     <?php endforeach ?>
   </dl>
 </section>
@@ -14,8 +23,8 @@
   <h2 id="worker">Tarefas periódicas</h2>
   <p class="al-section__text"><?= $report['worker_age'] === null ? 'O worker ainda não rodou. Agende bin/worker.php a cada 5 minutos.' : 'Última execução há ' . (int) $report['worker_age'] . ' min.' ?></p>
   <dl class="al-ops">
-    <?php foreach ($report['worker'] as $w): ?>
-      <div class="al-ops__row"><dt><?= $e($w['task']) ?></dt><dd><span class=\"al-ops__state al-ops__state--<?= $w['ok'] ? 'ok' : 'warn' ?>\"><?= $w['ok'] ? 'ok' : 'atenção' ?></span> <?= $e((string) $w['result']) ?></dd></div>
+    <?php foreach ($workers as $w): ?>
+      <div class="al-ops__row"><dt><?= $e($w['task']) ?></dt><dd><span class="al-ops__state al-ops__state--<?= $w['ok'] ? 'ok' : 'warn' ?>"><?= $w['ok'] ? 'Tudo certo' : 'Precisa de atenção' ?></span> <?= $e((string) $w['result']) ?></dd></div>
     <?php endforeach ?>
   </dl>
 </section>

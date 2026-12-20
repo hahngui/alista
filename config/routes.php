@@ -29,6 +29,7 @@ use App\Core\Router;
 /** Todas as rotas da aplicação. Agrupe por área do PRD (4.1). */
 return static function (Router $r): void {
     $r->get('/', [HomeController::class, 'index']);
+    $r->get('/ajuda', [HomeController::class, 'help']);
 
     // Entrada (E1, PRD 4.2 e 18.2)
     $r->get('/entrar', [AuthController::class, 'form']);

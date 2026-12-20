@@ -477,3 +477,24 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
 /* U19: logo da entrada volta à página inicial */
 .al-auth__home{display:inline-flex;border-radius:12px;text-decoration:none}
 .al-auth__home:focus-visible{outline:3px solid var(--al-focus, #b8362c);outline-offset:4px}
+
+/* U20: "Mais opções" no detalhe do desejo e fotos ampliáveis */
+.al-more-details > .al-actions{margin-block:var(--space-12, 12px)}
+.al-more-details__title{font-size:1.0625rem;margin:var(--space-16, 16px) 0 var(--space-8, 8px)}
+.al-thumbs a{display:block;border-radius:12px}
+.al-thumbs a:focus-visible{outline:3px solid var(--al-focus, #b8362c);outline-offset:2px}
+
+/* U22: restrições do amigo-secreto por pessoa */
+.al-exclusion{border-top:1px solid var(--border, #e8dcd2);padding-block:var(--space-8, 8px)}
+.al-exclusion summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+
+/* U28: ajuda pública */
+.al-help-page{padding-bottom:var(--space-48, 48px)}
+.al-help-index{list-style:none;padding:0;margin:0 0 var(--space-24, 24px);display:grid;gap:var(--space-8, 8px)}
+.al-help-index a{display:inline-flex;min-height:44px;align-items:center}
+.al-help-page section{scroll-margin-top:16px}
+.al-landing-foot{padding-block:var(--space-32, 32px);text-align:center}
+.al-landing-foot a{display:inline-flex;min-height:44px;align-items:center}
+
+/* Respiro entre o texto de abertura da página e a primeira seção */
+.al-section__text + .al-section, .al-section__text + nav + .al-section { margin-top: var(--space-24, 24px); }

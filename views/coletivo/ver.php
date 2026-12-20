@@ -26,13 +26,18 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
 <?php endif ?>
 
 <?php if (in_array($role, ['coordinator', 'member'], true)): ?>
-  <?= UI::progress(['label' => 'Meta', 'value' => $totals['pledged'], 'max' => max(1, (int) $pool['goal_cents']), 'text' => $brl($totals['pledged']) . ' de ' . $brl((int) $pool['goal_cents'])]) ?>
+  <?= UI::progress(['label' => 'Combinado até agora', 'value' => $totals['pledged'], 'max' => max(1, (int) $pool['goal_cents']), 'text' => $brl($totals['pledged']) . ' de ' . $brl((int) $pool['goal_cents'])]) ?>
+  <?php if ($role === 'coordinator'): $missing = max(0, (int) $pool['goal_cents'] - $totals['pledged']); ?>
+    <?php // U23: combinado (promessa) e recebido (dinheiro na mão) separados. ?>
+    <p class="al-section__text">Meta <?= $e($brl((int) $pool['goal_cents'])) ?> · Combinado <?= $e($brl($totals['pledged'])) ?> · Recebido <?= $e($brl($totals['confirmed'])) ?><?= $missing > 0 ? ' · Faltam ' . $e($brl($missing)) . ' em compromissos para cobrir a meta.' : ' · A meta já está coberta em compromissos.' ?></p>
+  <?php endif ?>
 <?php endif ?>
 
 <?php if ($role === 'invited' || $role === 'viewer' || ($role === 'member' && $me['status'] === 'withdrawn')): ?>
 <section class="al-section">
   <h2><?= $role === 'invited' ? 'Você foi convidado' : 'Participar' ?></h2>
   <p class="al-section__text">Organizado por <?= $e($pool['coordinator_name']) ?>. Meta de <?= $e($brl((int) $pool['goal_cents'])) ?>.</p>
+  <p class="al-help">A Lista registra o combinado. O pagamento é feito diretamente com quem organiza.</p>
   <?php if ($active): ?>
   <form method="post" action="<?= $e($act('participar')) ?>" class="al-form">
     <?= $csrfField ?>
@@ -56,8 +61,8 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
 <section class="al-section">
   <h2>Sua parte</h2>
   <dl class="al-facts">
-    <dt>Você vai colocar</dt><dd><?= $e($brl((int) $me['pledged_cents'])) ?><?= $me['shares'] ? ' (' . (int) $me['shares'] . ' cotas)' : '' ?></dd>
-    <dt>Confirmado por quem organiza</dt><dd><?= $me['confirmed_at'] ? $e($brl((int) $me['confirmed_cents'])) : 'Ainda não' ?></dd>
+    <dt>Você vai colocar</dt><dd><?= $e($brl((int) $me['pledged_cents'])) ?><?= $me['shares'] ? ' (' . ((int) $me['shares'] === 1 ? '1 cota' : (int) $me['shares'] . ' cotas') . ')' : '' ?></dd>
+    <dt>Pagamento</dt><dd><?= $me['confirmed_at'] ? 'Recebido por quem organiza: ' . $e($brl((int) $me['confirmed_cents'])) : 'Aguardando confirmação de quem organiza' ?></dd>
     <dt>Organização</dt><dd><?= $e($pool['coordinator_name']) ?></dd>
   </dl>
   <?php if ($pool['instructions']): ?><p class="al-detail__desc"><strong>Como pagar:</strong> <?= $e($pool['instructions']) ?></p><?php endif ?>
@@ -104,17 +109,18 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
         <strong><?= $e($m['display_name']) ?><?= $m['status'] === 'coordinator' ? ' (você)' : '' ?></strong>
         <small><?= $e(['coordinator' => 'Organiza', 'invited' => 'Convidado', 'joined' => 'Participa', 'withdrawn' => 'Saiu'][$m['status']] ?? '') ?>
           · combinado <?= $e($brl((int) $m['pledged_cents'])) ?>
-          · confirmado <?= $m['confirmed_at'] ? $e($brl((int) $m['confirmed_cents'])) : 'não' ?></small>
+          · recebido <?= $m['confirmed_at'] ? $e($brl((int) $m['confirmed_cents'])) : 'ainda não' ?></small>
         <?php if ($m['disputed_at']): ?><small>Contestou: <?= $e($m['dispute_note'] ?: 'sem detalhes') ?></small><?php endif ?>
         <?php if ($m['refund_status'] === 'pending'): ?><small>Devolução pendente</small><?php elseif (in_array($m['refund_status'], ['refunded', 'agreed'], true)): ?><small><?= $m['refund_status'] === 'refunded' ? 'Devolvido' : 'Resolvido por acordo' ?></small><?php endif ?>
       </div>
       <div class="al-row__actions">
-        <?php if (in_array($m['status'], ['joined', 'coordinator', 'withdrawn'], true)): ?>
+        <?php // U23: registrar recebimento só quando há algo combinado ou já recebido. ?>
+        <?php if (in_array($m['status'], ['joined', 'coordinator', 'withdrawn'], true) && ((int) $m['pledged_cents'] > 0 || $m['confirmed_at'])): $own = $m['status'] === 'coordinator'; ?>
         <form method="post" action="/vou-presentear/coletivos/<?= $id ?>/membros/<?= (int) $m['id'] ?>/confirmar" class="al-inline-form al-confirm-form">
           <?= $csrfField ?>
-          <label class="al-sr" for="conf-<?= (int) $m['id'] ?>">Valor recebido de <?= $e($m['display_name']) ?></label>
+          <label class="al-sr" for="conf-<?= (int) $m['id'] ?>"><?= $own ? 'Valor do seu próprio aporte' : 'Valor recebido de ' . $e($m['display_name']) ?></label>
           <input class="al-input al-input--compact" id="conf-<?= (int) $m['id'] ?>" name="valor" data-mask="moeda" inputmode="numeric" value="<?= $e(number_format((int) ($m['confirmed_at'] ? $m['confirmed_cents'] : $m['pledged_cents']) / 100, 2, ',', '.')) ?>">
-          <?= UI::button(['label' => 'Confirmar recebido', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
+          <?= UI::button(['label' => $own ? 'Registrar meu aporte' : 'Registrar recebimento', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
         </form>
         <?php endif ?>
         <?php if ($m['refund_status'] === 'pending'): ?>
@@ -125,7 +131,7 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
     </li>
     <?php endforeach ?>
   </ul>
-  <p class="al-help">Confirmado: <?= $e($brl($totals['confirmed'])) ?>. Só você vê os valores de cada pessoa.</p>
+  <p class="al-help">Recebido até agora: <?= $e($brl($totals['confirmed'])) ?>. Só você vê os valores de cada pessoa.</p>
 </section>
 
 <?php if ($active): ?>

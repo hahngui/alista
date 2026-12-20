@@ -14,7 +14,14 @@
     <li class="al-row">
       <span class="al-row__main"><?= UI::avatar(['name' => $m['display_name'], 'decorative' => true]) ?><span class="al-row__text"><strong><?= $e($m['display_name']) ?><?= $self ? ' (você)' : '' ?></strong></span></span>
       <?php if (count($managers) > 1): ?>
-        <?= Form::post("/meu-perfil/perfis/{$profile['id']}/responsaveis/{$m['account_id']}/remover", $csrf, ['label' => $self ? 'Deixar de ser responsável' : 'Retirar']) ?>
+        <?= UI::button(['label' => $self ? 'Deixar de ser responsável' : 'Retirar', 'variant' => 'secondary', 'size' => 'compact', 'attrs' => ['data-al-dialog-open' => 'resp-' . (int) $m['account_id']]]) ?>
+        <?= UI::dialog([
+            'id' => 'resp-' . (int) $m['account_id'],
+            'title' => $self ? 'Deixar de organizar a lista de ' . $profile['display_name'] . '?' : 'Retirar ' . $m['display_name'] . ' como responsável?',
+            'text' => ($self ? 'Você' : $m['display_name']) . ' deixa de administrar os desejos de ' . $profile['display_name'] . ' e de ver o que está disponível nesse perfil, na hora, em todos os aparelhos. Para voltar, precisa de um convite novo.',
+            'action' => "/meu-perfil/perfis/{$profile['id']}/responsaveis/{$m['account_id']}/remover", 'hidden' => Form::csrf($csrf),
+            'confirm' => ['label' => $self ? 'Deixar de ser responsável' : 'Retirar'],
+        ]) ?>
       <?php endif ?>
     </li>
     <?php endforeach ?>

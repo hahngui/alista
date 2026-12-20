@@ -142,11 +142,11 @@
     }
     function refresh() {
       navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
-        if (!sub) { on.hidden = false; off.hidden = true; return; }
+        if (!sub) { on.hidden = false; off.hidden = true; say('Desligadas neste aparelho. Toque em Ativar para receber avisos mesmo com o app fechado.'); return; }
         // O aparelho pode ter sido ativado por outra conta: vale o que o servidor sabe sobre esta conta.
         return post('/avisos/push/estado', { endpoint: sub.endpoint }).then(function (r) {
           on.hidden = !!r.active; off.hidden = !r.active;
-          if (r.active) say('Notificações ativadas neste aparelho.');
+          say(r.active ? 'Ativadas neste aparelho. Marque abaixo o que deve chegar aqui.' : 'Desligadas neste aparelho para esta conta.');
         });
       });
     }
@@ -378,6 +378,37 @@
           form.querySelector('[name="item"]').focus();
         }, function () { say('Sem conexão. Tente de novo quando a internet voltar.', 'error'); });
       });
+    });
+  });
+
+  // U23, U26, U27: [data-al-show-when="campo"] aparece só quando o campo está marcado
+  // (ou, com data-al-show-value="a b", quando o valor escolhido é um deles). Escondido, seus campos
+  // ficam desabilitados e não vão no envio. Sem JS tudo aparece e o servidor ignora o que não vale.
+  ready(function () {
+    var blocks = document.querySelectorAll('[data-al-show-when]');
+    if (!blocks.length) return;
+    function current(form, name) {
+      var els = form.querySelectorAll('[name="' + name + '"]');
+      var val = null;
+      els.forEach(function (el) {
+        if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) val = el.value; }
+        else val = el.value;
+      });
+      return val;
+    }
+    function apply(block) {
+      var form = block.closest('form') || document;
+      var name = block.getAttribute('data-al-show-when');
+      var want = block.getAttribute('data-al-show-value');
+      var v = current(form, name);
+      var show = want ? want.split(' ').indexOf(v === null ? '' : v) !== -1 : v !== null;
+      block.hidden = !show;
+      block.querySelectorAll('input, select, textarea').forEach(function (el) { el.disabled = !show; });
+    }
+    blocks.forEach(function (block) {
+      apply(block);
+      var form = block.closest('form') || document;
+      form.addEventListener('change', function () { apply(block); });
     });
   });
 })();

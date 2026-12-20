@@ -84,7 +84,7 @@ final class CommunicationService
             $this->db->run(
                 'INSERT INTO comm_settings (account_id, email_digest, digest_hour, emails_off) VALUES (?, ?, ?, ?)
                  ON DUPLICATE KEY UPDATE email_digest = VALUES(email_digest), digest_hour = VALUES(digest_hour), emails_off = VALUES(emails_off)',
-                [$accountId, !empty($in['digest']) ? 1 : 0, max(0, min(23, (int) ($in['digest_hour'] ?? 19))), !empty($in['emails_off']) ? 1 : 0],
+                [$accountId, !empty($in['digest']) ? 1 : 0, max(0, min(23, (int) ($in['digest_hour'] ?? $this->settings($accountId)['digest_hour']))), !empty($in['emails_off']) ? 1 : 0],
             );
         });
     }

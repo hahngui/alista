@@ -9,13 +9,19 @@
 
 <?php $nameLabel = 'Como a família te chama'; $whose = 'você'; require __DIR__ . '/_about.php'; ?>
 
-<section class="al-section" aria-labelledby="atalhos">
-  <h2 id="atalhos" class="al-sr">Mais</h2>
+<?php // U21: atalhos separados por assunto. ?>
+<section class="al-section" aria-labelledby="listas-datas">
+  <h2 id="listas-datas">Listas e datas</h2>
+  <?= UI::groupRow(['name' => 'Perfis que você organiza', 'icon' => 'users-round', 'meta' => 'Listas de quem não usa o app, como crianças', 'href' => '/meu-perfil/perfis']) ?>
   <?= UI::groupRow(['name' => 'Datas e lembretes', 'icon' => 'calendar', 'meta' => 'Aniversários, ocasiões e quando avisar', 'href' => '/ocasioes']) ?>
   <?= UI::groupRow(['name' => 'Perguntas', 'icon' => 'message-circle-question', 'meta' => 'Perguntas da família, sem saber quem perguntou', 'href' => '/perguntas']) ?>
-  <?= UI::groupRow(['name' => 'Perfis que você organiza', 'icon' => 'users-round', 'meta' => 'Listas de quem não usa o app, como crianças', 'href' => '/meu-perfil/perfis']) ?>
   <?= UI::groupRow(['name' => 'Preços acompanhados', 'icon' => 'trending-down', 'meta' => 'Aviso quando um preço cair', 'href' => '/precos']) ?>
-  <?= UI::groupRow(['name' => 'Avisos', 'icon' => 'bell', 'meta' => 'Escolha o que chega por e-mail e no celular', 'href' => '/avisos/preferencias?volta=/meu-perfil']) ?>
+</section>
+
+<section class="al-section" aria-labelledby="avisos-conexoes">
+  <h2 id="avisos-conexoes">Avisos e conexões</h2>
+  <?= UI::groupRow(['name' => 'Preferências de avisos', 'icon' => 'bell', 'meta' => 'Escolha o que chega por e-mail e no celular', 'href' => '/avisos/preferencias?volta=/meu-perfil']) ?>
+  <?= UI::groupRow(['name' => 'Ajuda', 'icon' => 'message-circle-question', 'meta' => 'Respostas curtas sobre como A Lista funciona', 'href' => '/ajuda']) ?>
   <?= UI::groupRow(['name' => 'ChatGPT e Claude', 'icon' => 'message-circle', 'meta' => 'Use sua lista conversando com um assistente', 'href' => '/meu-perfil/assistentes']) ?>
 </section>
 

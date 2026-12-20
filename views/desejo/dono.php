@@ -33,7 +33,7 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
       <img src="/midia/<?= (int) $main['id'] ?>" alt="" width="<?= (int) $main['width'] ?>" height="<?= (int) $main['height'] ?>">
       <?php if (count($media) > 1): ?>
       <ul class="al-thumbs" aria-label="Outras imagens">
-        <?php foreach (array_slice($media, 1) as $m): ?><li><img src="/midia/<?= (int) $m['id'] ?>" alt="Imagem adicional" loading="lazy"></li><?php endforeach ?>
+        <?php foreach (array_slice($media, 1) as $i => $m): ?><li><a href="/midia/<?= (int) $m['id'] ?>" target="_blank" rel="noopener"><img src="/midia/<?= (int) $m['id'] ?>" alt="Foto <?= $i + 2 ?> de <?= count($media) ?>: <?= $e($wish['title']) ?> (abre em tamanho grande)" loading="lazy"></a></li><?php endforeach ?>
       </ul>
       <?php endif ?>
     <?php else: ?>
@@ -56,7 +56,7 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
       <?php if ($variant !== ''): ?><dt>Variação</dt><dd><?= $e($variant) ?></dd><?php endif ?>
       <?php if ($wish['variant_sku']): ?><dt>Código</dt><dd><?= $e($wish['variant_sku']) ?></dd><?php endif ?>
       <?php if (($wish['alternatives'] ?? 'unanswered') !== 'unanswered'): ?><dt>Alternativas</dt><dd><?= $e(WishInput::ALTERNATIVES[$wish['alternatives']] ?? '') ?></dd><?php endif ?>
-      <?php if ($price): ?><dt>Preço de referência</dt><dd><?= $e($price) ?></dd><?php endif ?>
+      <?php if ($price): ?><dt>Preço informado por você</dt><dd><?= $e($price) ?></dd><?php endif ?>
       <dt>Quem pode ver</dt>
       <dd><?= $groups === [] ? 'Só você. Ainda não está em nenhum grupo.' : $e(implode(', ', $groups)) ?></dd>
     </dl>
@@ -75,6 +75,35 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
       <?= UI::privacyNote(['text' => 'Você nunca vai saber se alguém escolheu este desejo. A surpresa fica guardada.']) ?>
     <?php endif ?>
 
+    <?php // U20: primeiro o que o dono mais faz; o resto em "Mais opções". ?>
+    <div class="al-actions">
+      <?php if ($status === 'active'): ?>
+        <?= UI::button(['label' => 'Editar desejo', 'icon' => 'pencil', 'href' => '/desejos/' . $id . '/editar']) ?>
+        <?= UI::button(['label' => 'Registrar recebimento', 'variant' => 'secondary', 'icon' => 'package-check', 'attrs' => ['data-al-dialog-open' => 'receber']]) ?>
+      <?php else: ?>
+        <form method="post" action="/desejos/<?= $id ?>/copiar" class="al-inline-form">
+          <?= $csrfField ?>
+          <?= UI::button(['label' => 'Quero de novo', 'type' => 'submit', 'icon' => 'refresh-cw']) ?>
+        </form>
+        <p class="al-help">Cria um rascunho novo com as mesmas informações. Nada do que a família fez neste desejo passa para o novo.</p>
+      <?php endif ?>
+    </div>
+    <?php if ($status === 'active'): ?>
+    <details class="al-more-details">
+      <summary>Mais opções</summary>
+      <div class="al-actions">
+        <form method="post" action="/desejos/<?= $id ?>/favorito" class="al-inline-form">
+          <?= $csrfField ?><input type="hidden" name="on" value="<?= $wish['is_favorite'] ? '' : '1' ?>">
+          <?= UI::button(['label' => $wish['is_favorite'] ? 'Tirar o "Quer muito"' : 'Marcar como "Quer muito"', 'type' => 'submit', 'variant' => 'secondary', 'icon' => 'heart']) ?>
+        </form>
+        <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
+        <?= UI::button(['label' => 'Tirar da lista', 'variant' => 'ghost', 'attrs' => ['data-al-dialog-open' => 'arquivar']]) ?>
+      </div>
+      <h2 class="al-more-details__title">Procurar na internet</h2>
+      <?php $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; ?>
+    </details>
+    <?php endif ?>
+
     <?php if ($offers !== []): ?>
     <section class="al-section">
       <h2>Onde comprar</h2>
@@ -84,10 +113,11 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
           <div class="al-row__text">
             <strong><?= $e($o['merchant_name'] ?: ($o['merchant_domain'] ?: parse_url((string) $o['url'], PHP_URL_HOST))) ?></strong>
             <small><?= $e(WishPresenter::offerLabel($o)) ?></small>
-            <?php $obs = WishPresenter::observedLabel($o['observed_at']); if ($obs && $o['source'] !== 'manual'): ?><small><?= $e($obs) ?></small><?php endif ?>
+            <?php $obs = WishPresenter::observedLabel($o['observed_at']); ?>
+            <small><?= $o['source'] === 'manual' ? 'Preço informado por você' : 'Preço observado na loja' . ($obs ? ' · ' . $e($obs) : '') ?></small>
           </div>
           <div class="al-row__actions">
-            <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow']]) ?>
+            <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow', 'aria-label' => 'Abrir loja ' . ($o['merchant_name'] ?: ($o['merchant_domain'] ?: 'externa')) . ' em nova aba']]) ?>
             <?= UI::button(['label' => 'Acompanhar preço', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'trending-down', 'href' => '/precos/novo?oferta=' . (int) $o['id']]) ?>
           </div>
         </li>
@@ -97,29 +127,6 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
     <?php endif ?>
 
 
-    <div class="al-actions">
-      <?php if ($status === 'active'): ?>
-        <?= UI::button(['label' => 'Editar', 'variant' => 'secondary', 'icon' => 'pencil', 'href' => '/desejos/' . $id . '/editar']) ?>
-        <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
-        <form method="post" action="/desejos/<?= $id ?>/favorito" class="al-inline-form">
-          <?= $csrfField ?><input type="hidden" name="on" value="<?= $wish['is_favorite'] ? '' : '1' ?>">
-          <?= UI::button(['label' => $wish['is_favorite'] ? 'Tirar dos favoritos' : 'Favoritar', 'type' => 'submit', 'variant' => 'secondary', 'icon' => 'heart']) ?>
-        </form>
-        <?= UI::button(['label' => 'Recebi', 'variant' => 'secondary', 'icon' => 'package-check', 'attrs' => ['data-al-dialog-open' => 'receber']]) ?>
-        <?= UI::button(['label' => 'Tirar da lista', 'variant' => 'ghost', 'attrs' => ['data-al-dialog-open' => 'arquivar']]) ?>
-      <?php else: ?>
-        <form method="post" action="/desejos/<?= $id ?>/copiar" class="al-inline-form">
-          <?= $csrfField ?>
-          <?= UI::button(['label' => 'Quero de novo', 'type' => 'submit', 'icon' => 'refresh-cw']) ?>
-        </form>
-      <?php endif ?>
-    </div>
-    <?php if ($status === 'active'): ?>
-    <details class="al-more-details">
-      <summary>Procurar na internet</summary>
-      <?php $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; ?>
-    </details>
-    <?php endif ?>
   </div>
 </article>
 

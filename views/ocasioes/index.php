@@ -26,7 +26,7 @@ $leadLabels = [30 => '30 dias antes', 14 => '14 dias antes', 7 => '7 dias antes'
         <?= UI::icon($i['kind'] === 'birthday' ? 'gift' : 'calendar', ['size' => 20]) ?>
         <div class="al-row__text">
           <a href="<?= $e($i['href']) ?>"><strong><?= $e($i['title']) ?></strong></a>
-          <small><?= $e(date('d/m/Y', strtotime($i['date']))) ?> · <?= $e(ucfirst(OccasionService::whenText($i['days'], $i['date']))) ?><?= isset($i['group']) ? ' · ' . $e($i['group']) : '' ?></small>
+          <small><?= $e(date('d/m/Y', strtotime($i['date']))) ?> · <?= $e(ucfirst(OccasionService::whenText($i['days'], $i['date'], false))) ?><?= isset($i['group']) ? ' · ' . $e($i['group']) : '' ?></small>
         </div>
       </div>
     </li>

@@ -156,7 +156,7 @@ final class CommunicationTest extends DatabaseTestCase
         $ana = new Browser($this->database);
         $ana->login('ana@exemplo.test');
         $inicio = $ana->get('/inicio')->body;
-        $this->assertContains('1 não lidos', $inicio);
+        $this->assertContains('1 aviso não lido', $inicio);
         $this->assertContains('Lembrete do presente', $ana->get('/avisos')->body);
         $this->assertSame('/vou-presentear/' . $s['reservation'], $ana->get('/avisos/' . $id)->headers['Location']);
         $this->assertNotContains('não lidos', $ana->get('/inicio')->body);

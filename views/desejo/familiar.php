@@ -26,7 +26,7 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
       <img src="/midia/<?= (int) $main['id'] ?>" alt="" width="<?= (int) $main['width'] ?>" height="<?= (int) $main['height'] ?>">
       <?php if (count($media) > 1): ?>
       <ul class="al-thumbs" aria-label="Outras imagens">
-        <?php foreach (array_slice($media, 1) as $m): ?><li><img src="/midia/<?= (int) $m['id'] ?>" alt="Imagem adicional" loading="lazy"></li><?php endforeach ?>
+        <?php foreach (array_slice($media, 1) as $i => $m): ?><li><a href="/midia/<?= (int) $m['id'] ?>" target="_blank" rel="noopener"><img src="/midia/<?= (int) $m['id'] ?>" alt="Foto <?= $i + 2 ?> de <?= count($media) ?>: <?= $e($wish['title']) ?> (abre em tamanho grande)" loading="lazy"></a></li><?php endforeach ?>
       </ul>
       <?php endif ?>
     <?php else: ?>
@@ -46,7 +46,7 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
       <?php if ($variant !== ''): ?><dt>Variação</dt><dd><?= $e($variant) ?></dd><?php endif ?>
       <?php if ($wish['variant_sku']): ?><dt>Código</dt><dd><?= $e($wish['variant_sku']) ?></dd><?php endif ?>
       <?php if (($wish['alternatives'] ?? 'unanswered') !== 'unanswered'): ?><dt>Se não achar</dt><dd><?= $e(WishInput::ALTERNATIVES[$wish['alternatives']] ?? '') ?></dd><?php endif ?>
-      <?php if ($manualPrice): ?><dt>Preço de referência</dt><dd><?= $e($manualPrice) ?></dd><?php endif ?>
+      <?php if ($manualPrice): ?><dt>Preço informado por quem pediu</dt><dd><?= $e($manualPrice) ?></dd><?php endif ?>
       <?php if ($wish['quantity_requested'] > 1): ?><dt>Disponível</dt><dd><?= $available === 1 ? '1 de ' . $e($wish['quantity_requested']) . ' unidades' : $e($available) . ' de ' . $e($wish['quantity_requested']) . ' unidades' ?></dd><?php endif ?>
     </dl>
 
@@ -113,16 +113,18 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
     <?php if ($offers !== []): ?>
     <section class="al-section">
       <h2>Onde comprar</h2>
+      <p class="al-help">Abrir a loja não reserva nada. Reserve aqui para a família saber que já foi escolhido.</p>
       <ul class="al-rows">
         <?php foreach ($offers as $o): ?>
         <li class="al-row">
           <div class="al-row__text">
             <strong><?= $e($o['merchant_name'] ?: ($o['merchant_domain'] ?: parse_url((string) $o['url'], PHP_URL_HOST))) ?></strong>
             <small><?= $e(WishPresenter::offerLabel($o)) ?></small>
-            <?php $obs = WishPresenter::observedLabel($o['observed_at']); if ($obs && $o['source'] !== 'manual'): ?><small><?= $e($obs) ?>. Pode ter mudado.</small><?php endif ?>
+            <?php $obs = WishPresenter::observedLabel($o['observed_at']); ?>
+            <small><?= $o['source'] === 'manual' ? 'Preço informado por quem pediu' : 'Preço observado na loja' . ($obs ? ' · ' . $e($obs) . '. Pode ter mudado.' : '. Confira na loja.') ?></small>
           </div>
           <div class="al-row__actions">
-            <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow']]) ?>
+            <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow', 'aria-label' => 'Abrir loja ' . ($o['merchant_name'] ?: ($o['merchant_domain'] ?: 'externa')) . ' em nova aba']]) ?>
             <?= UI::button(['label' => 'Acompanhar preço', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'trending-down', 'href' => '/precos/novo?oferta=' . (int) $o['id']]) ?>
           </div>
         </li>

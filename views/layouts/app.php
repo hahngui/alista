@@ -25,7 +25,7 @@ use App\Core\Nav;
 <a class="al-sr al-skip" href="#conteudo">Pular para o conteúdo</a>
 <div class="al-screen">
 <?php
-$bell = '<a class="al-iconbtn al-bell" href="/avisos" aria-label="' . $e(!empty($unread) ? 'Avisos, ' . $unread . ' não lidos' : 'Avisos') . '">' . UI::icon('bell')
+$bell = '<a class="al-iconbtn al-bell" href="/avisos" aria-label="' . $e(!empty($unread) ? 'Avisos, ' . $unread . ((int) $unread === 1 ? ' aviso não lido' : ' avisos não lidos') : 'Avisos') . '">' . UI::icon('bell')
     . (!empty($unread) ? '<span class="al-bell__count" aria-hidden="true">' . ($unread > 9 ? '9+' : (int) $unread) . '</span>' : '') . '</a>';
 ?>
 <?= UI::appHeader(['user' => $user ?? null, 'end' => isset($user) ? '<div class="al-header-end">' . $bell . '<a href="/meu-perfil" aria-label="Meu perfil">' . UI::avatar(['name' => $user, 'decorative' => true]) . '</a></div>' : '']) ?>

@@ -13,7 +13,7 @@ use ALista\UI;
     <?php if ($askWishId): ?><input type="hidden" name="wish_id" value="<?= (int) $askWishId ?>"><?php endif ?>
     <input type="hidden" name="volta" value="<?= $e($askBack) ?>">
     <?= UI::textArea(['label' => 'Sua pergunta para ' . $askName, 'name' => 'pergunta', 'maxlength' => 500, 'rows' => 3, 'required' => true, 'placeholder' => $askWishId ? 'Ex.: Qual tamanho você usa?' : 'Ex.: Você prefere livro físico ou digital?']) ?>
-    <?= UI::privacyNote(['text' => $askName . ' recebe só o texto, sem o seu nome e sem nada sobre presentes escolhidos.']) ?>
+    <?= UI::privacyNote(['text' => $askName . ' não verá seu nome. Evite se identificar no texto. A resposta aparece para você em Perguntas, em Enviadas.']) ?>
     <?= UI::button(['label' => 'Enviar pergunta', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
   </form>
 </details>

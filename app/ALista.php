@@ -919,7 +919,7 @@ final class UI
             $body .= self::progress(['label' => 'Combinado até agora', 'value' => $committed, 'max' => $goal ?: 1,
                 'text' => self::money($committed) . ' de ' . self::money($goal)]);
             if ($role === 'coordinator') {
-                $body .= '<p class="al-collective__meta">' . self::e((int) ($p['participants'] ?? 0) . ' participantes · você coordena') . '</p>';
+                $body .= '<p class="al-collective__meta">' . self::e(((int) ($p['participants'] ?? 0) === 1 ? '1 participante' : (int) ($p['participants'] ?? 0) . ' participantes') . ' · você coordena') . '</p>';
             } else {
                 $body .= '<p class="al-collective__meta">' . (isset($p['mine']) ? 'Sua parte: ' . self::e(self::money($p['mine'])) . ' · ' : '')
                     . 'Coordenação: ' . self::e($p['coordinator'] ?? '') . '</p>';
@@ -952,7 +952,7 @@ final class UI
 
         switch ($state) {
             case 'invited':
-                $body .= '<p>' . self::e(($p['inviter'] ?? 'O grupo') . ' convidou você.' . (isset($p['acceptBy']) ? ' Responda até ' . $p['acceptBy'] . '.' : '')) . '</p>'
+                $body .= '<p>' . self::e(($p['inviteText'] ?? (($p['inviter'] ?? 'O grupo') . ' convidou você.')) . (isset($p['acceptBy']) ? ' Responda até ' . $p['acceptBy'] . '.' : '')) . '</p>'
                     . '<div class="al-row">' . self::button(['label' => 'Participar', 'name' => 'resposta', 'value' => 'sim', 'type' => 'submit'])
                     . self::button(['label' => 'Agora não', 'variant' => 'secondary', 'name' => 'resposta', 'value' => 'nao', 'type' => 'submit']) . '</div>';
                 break;

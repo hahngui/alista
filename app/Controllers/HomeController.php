@@ -19,6 +19,12 @@ final class HomeController extends Controller
         return $this->view('pages/landing', ['title' => 'A Lista · Seu app de desejos e presentes'], layout: 'public');
     }
 
+    /** U28: ajuda pública, funciona com ou sem login. */
+    public function help(Request $request): Response
+    {
+        return $this->view('pages/ajuda', ['title' => 'Ajuda · A Lista', 'loggedIn' => $this->auth()->accountId() !== null], layout: 'public');
+    }
+
     /**
      * Início (PRD 4.1 e 4.3). Primeiro uso sem grupo: criar grupo ou organizar desejos privados.
      * Pedido pendente: mostra a espera. Após aprovação: "Adicionar meus desejos" e "Ver a família".

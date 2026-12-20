@@ -280,12 +280,13 @@ final class OccasionService
         return $sent;
     }
 
-    public static function whenText(int $days, string $date): string
+    /** U22: onde a data completa já aparece ao lado, use $withDate = false para não repeti-la. */
+    public static function whenText(int $days, string $date, bool $withDate = true): string
     {
         return match (true) {
             $days === 0 => 'é hoje',
             $days === 1 => 'é amanhã',
-            default => 'em ' . $days . ' dias (' . date('d/m', strtotime($date)) . ')',
+            default => 'em ' . $days . ' dias' . ($withDate ? ' (' . date('d/m', strtotime($date)) . ')' : ''),
         };
     }
 

@@ -131,7 +131,7 @@ final class QuestionIdeaTest extends DatabaseTestCase
         $idea = $res->headers['Location'];
         $page = $ana->get($idea);
         $this->assertSame(200, $page->status);
-        $this->assertContains('não impede que outra pessoa compre', $page->body);
+        $this->assertContains('Esta ideia ainda não reserva um presente', $page->body);
         $this->assertContains('Kit de jardinagem', $ana->get('/vou-presentear/ideias')->body);
         $this->assertSame(200, $ana->get('/vou-presentear/ideias/nova?perfil=' . $mp)->status);
         $this->assertContains('Ideias para surpreender', $ana->get('/vou-presentear')->body);

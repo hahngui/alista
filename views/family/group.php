@@ -87,7 +87,7 @@ $isOwner = $role === 'owner';
   <h2 id="membros">Quem participa</h2>
   <p class="al-section__text">Toque no nome para ver a lista da pessoa.</p>
   <ul class="al-rows">
-  <?php foreach ($members as $m): $self = (int) $m['account_id'] === $accountId; ?>
+  <?php $memberDialogs = []; foreach ($members as $m): $self = (int) $m['account_id'] === $accountId; ?>
     <li class="al-row">
       <span class="al-row__main"><?= UI::avatar(['name' => $m['display_name'], 'decorative' => true]) ?>
         <span class="al-row__text"><strong><?php if (!$self && $m['profile_id']): ?><a href="/familia/perfis/<?= (int) $m['profile_id'] ?>?volta=/familia/grupos/<?= (int) $group['id'] ?>"><?= $e($m['display_name']) ?></a><?php else: ?><?= $e($m['display_name']) ?><?= $self ? ' (você)' : '' ?><?php endif ?></strong>
@@ -97,17 +97,31 @@ $isOwner = $role === 'owner';
         <summary aria-label="Opções para <?= $e($m['display_name']) ?>"><?= UI::icon('ellipsis') ?></summary>
         <div class="al-member-menu__panel">
         <?php if ($isOwner): ?>
-          <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/papel", $csrf, ['label' => $m['role'] === 'admin' ? 'Tirar administração' : 'Tornar administrador'], ['role' => $m['role'] === 'admin' ? 'member' : 'admin']) ?>
-          <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/transferir", $csrf, ['label' => 'Passar responsabilidade']) ?>
+          <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/papel", $csrf, ['label' => $m['role'] === 'admin' ? 'Voltar a só participar' : 'Tornar administrador (convida e organiza)'], ['role' => $m['role'] === 'admin' ? 'member' : 'admin']) ?>
+          <?= UI::button(['label' => 'Passar responsabilidade', 'variant' => 'secondary', 'attrs' => ['data-al-dialog-open' => 'transferir-' . (int) $m['membership_id']]]) ?>
         <?php endif ?>
-        <?= Form::post("/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/remover", $csrf, ['label' => 'Tirar do grupo']) ?>
+        <?= UI::button(['label' => 'Tirar do grupo', 'variant' => 'secondary', 'attrs' => ['data-al-dialog-open' => 'remover-' . (int) $m['membership_id']]]) ?>
         </div>
       </details>
+      <?php // U21: ações que não dá para desfazer sozinho pedem confirmação com nome, grupo e consequência.
+        $memberDialogs[] = UI::dialog([
+          'id' => 'remover-' . (int) $m['membership_id'], 'title' => 'Tirar ' . $m['display_name'] . ' de ' . $group['name'] . '?',
+          'text' => $m['display_name'] . ' deixa de ver as listas deste grupo, e o grupo deixa de ver a lista de ' . $m['display_name'] . '. Para voltar, precisa de um convite novo.',
+          'action' => "/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/remover", 'hidden' => Form::csrf($csrf), 'confirm' => ['label' => 'Tirar do grupo'],
+        ]);
+        if ($isOwner) {
+          $memberDialogs[] = UI::dialog([
+            'id' => 'transferir-' . (int) $m['membership_id'], 'title' => 'Passar ' . $group['name'] . ' para ' . $m['display_name'] . '?',
+            'text' => $m['display_name'] . ' vira responsável pelo grupo e pode encerrá-lo. Você continua participando como administrador. Só ' . $m['display_name'] . ' pode devolver a responsabilidade.',
+            'action' => "/familia/grupos/{$group['id']}/membros/{$m['membership_id']}/transferir", 'hidden' => Form::csrf($csrf), 'confirm' => ['label' => 'Passar responsabilidade'],
+          ]);
+        } ?>
       <?php endif ?>
     </li>
   <?php endforeach ?>
   </ul>
 </section>
+<?= implode('', $memberDialogs) ?>
 
 
 <section class="al-section" aria-labelledby="ocasioes">

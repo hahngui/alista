@@ -26,7 +26,9 @@ $labels = ['invited' => 'Ainda não respondeu', 'accepted' => 'Confirmou', 'decl
   <?php if ($exchange['status'] === 'drawn' && $m['receiver_profile_id'] !== null): ?>
     <?= UI::secretSantaCard(['title' => $who ? 'Por ' . $who : 'Seu sorteado', 'state' => (int) $exchange['draw_version'] > 1 ? 'redrawn' : 'drawn', 'drawnName' => $m['receiver_name'], 'drawnHref' => '/familia/perfis/' . (int) $m['receiver_profile_id'], 'date' => $date, 'budget' => $budget]) ?>
   <?php elseif ($m['status'] === 'invited' && $exchange['status'] !== 'cancelled'): ?>
-    <?= UI::secretSantaCard(['title' => $who ? 'Responder por ' . $who : 'Você vai participar?', 'state' => 'invited', 'inviter' => $exchange['organizer_name'],
+    <?php // U22: quem organiza não "convidou a si mesmo"; a decisão de participar continua individual. ?>
+    <?= UI::secretSantaCard(['title' => $who ? 'Responder por ' . $who : ($organizer ? 'Você também vai participar?' : 'Você vai participar?'), 'state' => 'invited', 'inviter' => $exchange['organizer_name'],
+        'inviteText' => (!$who && $organizer) ? 'Você organiza este amigo-secreto. Participar do sorteio é opcional.' : null,
         'acceptBy' => $exchange['accept_by'] ? date('d/m', strtotime($exchange['accept_by'])) : null, 'action' => '/amigo-secreto/' . $id . '/responder',
         'hidden' => $csrfField . '<input type="hidden" name="perfil" value="' . $pid . '">']) ?>
   <?php elseif ($exchange['status'] !== 'cancelled'): ?>
@@ -51,11 +53,17 @@ $labels = ['invited' => 'Ainda não respondeu', 'accepted' => 'Confirmou', 'decl
   <?php if ($exchange['status'] === 'drawn'): ?>
     <p class="al-section__text">Sorteio feito<?= (int) $exchange['draw_version'] > 1 ? ' (refeito)' : '' ?>. Você não vê quem tirou quem. Mudar participantes ou restrições exige um novo sorteio, e um novo sorteio não apaga o que alguém já viu.</p>
   <?php endif ?>
+  <?php if ($exchange['status'] === 'drawn'): ?>
+    <?= UI::button(['label' => 'Refazer sorteio', 'variant' => 'secondary', 'icon' => 'shuffle', 'disabled' => $confirmed < 3, 'attrs' => ['data-al-dialog-open' => 'refazer-as']]) ?>
+    <?= UI::dialog(['id' => 'refazer-as', 'title' => 'Refazer o sorteio?', 'text' => 'O resultado anterior perde a validade. Quem já viu o nome pode se lembrar dele. Se o novo sorteio não der certo, o atual continua valendo.',
+        'action' => '/amigo-secreto/' . $id . '/sortear', 'hidden' => $csrfField, 'confirm' => ['label' => 'Refazer sorteio'], 'cancelLabel' => 'Manter o atual']) ?>
+  <?php else: ?>
   <form method="post" action="/amigo-secreto/<?= $id ?>/sortear" class="al-inline-form">
     <?= $csrfField ?>
-    <?= UI::button(['label' => $exchange['status'] === 'drawn' ? 'Refazer sorteio' : 'Sortear agora', 'type' => 'submit', 'icon' => 'shuffle', 'disabled' => $confirmed < 3, 'attrs' => ['data-al-busy' => 'Sorteando…']]) ?>
+    <?= UI::button(['label' => 'Sortear agora', 'type' => 'submit', 'icon' => 'shuffle', 'disabled' => $confirmed < 3, 'attrs' => ['data-al-busy' => 'Sorteando…']]) ?>
   </form>
-  <?php if ($confirmed < 3): ?><p class="al-help">São precisos pelo menos três confirmados.</p><?php endif ?>
+  <?php endif ?>
+  <?php if ($confirmed < 3): ?><p class="al-help"><?= $e($confirmed === 1 ? 'Só 1 pessoa confirmou.' : $confirmed . ' pessoas confirmaram.') ?> São precisas pelo menos três para sortear<?= $confirmed < 3 ? ': falta' . (3 - $confirmed === 1 ? ' 1' : 'm ' . (3 - $confirmed)) : '' ?>.</p><?php endif ?>
   <details>
     <summary>Participantes e restrições</summary>
     <form method="post" action="/amigo-secreto/<?= $id ?>/regras" class="al-form">
@@ -65,10 +73,18 @@ $labels = ['invited' => 'Ainda não respondeu', 'accepted' => 'Confirmou', 'decl
           <?= UI::checkbox(['label' => $name, 'name' => 'perfis[]', 'value' => (string) $pid, 'checked' => in_array((int) $pid, $in, true)]) ?>
         <?php endforeach ?>
       </fieldset>
+      <?php // U22: restrições por pessoa ("Quem X não pode tirar?"), com a lista das que já valem. Direção preservada. ?>
       <fieldset class="al-fieldset"><legend class="al-label">Quem não pode tirar quem</legend>
-        <?php foreach ($participants as $g): foreach ($participants as $r): if ($g['profile_id'] === $r['profile_id']) { continue; } $key = $g['profile_id'] . '-' . $r['profile_id']; ?>
-          <?= UI::checkbox(['label' => $g['display_name'] . ' não tira ' . $r['display_name'], 'name' => 'exclusoes[]', 'value' => $key, 'checked' => isset($excluded[$key])]) ?>
-        <?php endforeach; endforeach ?>
+        <?php $defined = []; foreach ($participants as $g) { foreach ($participants as $r) { if (isset($excluded[$g['profile_id'] . '-' . $r['profile_id']])) { $defined[] = $g['display_name'] . ' não tira ' . $r['display_name']; } } } ?>
+        <p class="al-help"><?= $defined === [] ? 'Nenhuma restrição ainda.' : 'Valendo agora: ' . $e(implode('; ', $defined)) . '.' ?></p>
+        <?php foreach ($participants as $g): $count = 0; foreach ($participants as $r) { if (isset($excluded[$g['profile_id'] . '-' . $r['profile_id']])) { $count++; } } ?>
+          <details class="al-exclusion">
+            <summary>Quem <?= $e($g['display_name']) ?> não pode tirar?<?= $count > 0 ? ' (' . $count . ')' : '' ?></summary>
+            <?php foreach ($participants as $r): if ($g['profile_id'] === $r['profile_id']) { continue; } $key = $g['profile_id'] . '-' . $r['profile_id']; ?>
+              <?= UI::checkbox(['label' => $r['display_name'], 'name' => 'exclusoes[]', 'value' => $key, 'checked' => isset($excluded[$key]), 'attrs' => ['aria-label' => $g['display_name'] . ' não tira ' . $r['display_name']]]) ?>
+            <?php endforeach ?>
+          </details>
+        <?php endforeach ?>
       </fieldset>
       <?= UI::checkbox(['label' => 'Sem pares recíprocos', 'name' => 'no_reciprocal', 'checked' => (bool) $exchange['no_reciprocal']]) ?>
       <?= UI::button(['label' => 'Salvar regras', 'type' => 'submit', 'variant' => 'secondary']) ?>

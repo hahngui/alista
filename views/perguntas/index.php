@@ -47,7 +47,7 @@ $when = static fn (?string $d): string => $d ? date('d/m/Y', strtotime($d . ' UT
     <li class="al-row al-row--stack" id="pergunta-<?= $qid ?>">
       <div class="al-row__text">
         <small>Para <?= $e($q['profile_name']) ?><?= $q['wish_title'] ? ' · sobre ' . $e($q['wish_title']) : '' ?> · <?= $e($when($q['created_at'])) ?></small>
-        <p class="al-question"><?= nl2br($e($q['body'])) ?></p>
+        <p class="al-question"><strong>Alguém da família perguntou:</strong> <?= nl2br($e($q['body'])) ?></p>
         <?php if ($q['status'] === 'answered'): ?>
           <p class="al-answer"><strong>Você respondeu:</strong> <?= nl2br($e($q['answer'])) ?></p>
         <?php endif ?>
