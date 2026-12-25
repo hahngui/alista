@@ -31,7 +31,7 @@ for ($h = 6; $h <= 22; $h++) { $hours[(string) $h] = sprintf('%02d:00', $h); }
     <ul class="al-rows">
       <?php foreach ($devices as $d): ?>
         <li class="al-row al-row--stack">
-          <span><?= $e($d['label'] ?: 'Aparelho') ?> <span class="al-help">desde <?= $e(date('d/m/Y', strtotime((string) $d['created_at']))) ?></span></span>
+          <span><?= $e($d['label'] ?: 'Aparelho') ?> <span class="al-help">desde <?= $e(Form::when($d['created_at'])) ?></span></span>
           <?= Form::post('/avisos/aparelhos/' . (int) $d['id'] . '/remover', $csrf, ['label' => 'Remover', 'variant' => 'secondary', 'size' => 'compact']) ?>
         </li>
       <?php endforeach ?>
@@ -53,10 +53,14 @@ for ($h = 6; $h <= 22; $h++) { $hours[(string) $h] = sprintf('%02d:00', $h); }
     <?php else: ?>
       <?= UI::switch(['label' => 'E-mail', 'name' => 'email[' . $cat . ']', 'checked' => $prefs[$cat]['email'], 'attrs' => ['aria-label' => 'E-mail: ' . $label]]) ?>
     <?php endif ?>
-    <?= UI::switch(['label' => 'Notificação no aparelho', 'name' => 'push[' . $cat . ']', 'checked' => $prefs[$cat]['push'], 'attrs' => ['aria-label' => 'Notificação no aparelho: ' . $label]]) ?>
+    <?php if ($pushKey !== ''): ?>
+      <?= UI::switch(['label' => 'Notificação no aparelho', 'name' => 'push[' . $cat . ']', 'checked' => $prefs[$cat]['push'], 'attrs' => ['aria-label' => 'Notificação no aparelho: ' . $label]]) ?>
+    <?php elseif ($prefs[$cat]['push']): ?>
+      <input type="hidden" name="push[<?= $e($cat) ?>]" value="1">
+    <?php endif ?>
   </fieldset>
   <?php endforeach ?>
-  <fieldset class="al-fieldset">
+  <fieldset class="al-fieldset al-pref">
     <legend>Resumo</legend>
     <?= UI::switch(['label' => 'Juntar os e-mails num resumo diário', 'name' => 'digest', 'checked' => $settings['email_digest'], 'help' => 'Convites de amigo-secreto continuam chegando na hora.']) ?>
     <div data-al-show-when="digest"><?= UI::select(['label' => 'Horário do resumo', 'name' => 'digest_hour', 'value' => (string) $settings['digest_hour'], 'options' => $hours]) ?></div>

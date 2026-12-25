@@ -23,7 +23,7 @@ final class EmailService
     }
 
     /**
-     * @param array{to:string,subject:string,text:string,html?:string} $message
+     * @param array{to:string,subject:string,text:string,html?:string,headers?:array<string,string>} $message
      * @return bool aceito pelo provedor (ou já enviado antes com a mesma chave)
      */
     public function send(string $category, string $idempotencyKey, array $message, ?int $accountId = null): bool
@@ -42,6 +42,7 @@ final class EmailService
             'text' => $message['text'],
             'html' => $message['html'] ?? $this->htmlFromText($message['subject'], $message['text']),
             'idempotency_key' => $idempotencyKey,
+            'headers' => $message['headers'] ?? [],
         ]);
         if ($result['ok']) {
             $this->db->run("UPDATE email_messages SET status = 'accepted', provider_id = ?, attempts = attempts + 1, sent_at = UTC_TIMESTAMP(6), last_error = NULL WHERE id = ?", [$result['provider_id'], $id]);

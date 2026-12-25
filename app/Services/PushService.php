@@ -27,7 +27,7 @@ final class PushService
         'question' => 'Há uma novidade nas perguntas.',
         'occasion' => 'Tem data especial chegando.',
         'price' => 'Um preço que você acompanha mudou.',
-        'group' => 'Há um pedido no seu grupo.',
+        'group' => 'Há uma novidade no seu grupo.',
     ];
 
     public function __construct(private Database $db, private CommunicationService $comm, private WebPush $push, private Logger $logger)
@@ -121,7 +121,7 @@ final class PushService
         if (!$this->comm->prefs((int) $n['account_id'])[$cat]['push']) {
             return false;
         }
-        if ($cat === 'group' && !str_starts_with((string) $n['dedupe_key'], 'join-request:')) {
+        if (($n['read_at'] ?? null) !== null) {
             return false;
         }
         return $this->comm->stillAllowed($n);

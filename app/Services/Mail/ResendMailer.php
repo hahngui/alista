@@ -21,7 +21,7 @@ final class ResendMailer implements Mailer
         $payload = json_encode([
             'from' => $this->from, 'to' => [$message['to']], 'subject' => $message['subject'],
             'html' => $message['html'], 'text' => $message['text'],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        ] + (!empty($message['headers']) ? ['headers' => $message['headers']] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $ch = curl_init('https://api.resend.com/emails');
         curl_setopt_array($ch, [
             CURLOPT_POST => true,

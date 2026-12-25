@@ -121,6 +121,84 @@ final class CommunicationTest extends DatabaseTestCase
         $this->assertSame(404, $anon->get('/avisos/desligar/abc.def')->status);
     }
 
+    /** O que chega depois do resumo do dia espera o do dia seguinte, sem se perder; o já lido não entra. */
+    public function testNoticeAfterTodaysDigestWaitsForTomorrow(): void
+    {
+        $s = $this->scene();
+        $this->comm()->save($s['ana'], ['email' => ['reservation' => '1'], 'digest' => '1', 'digest_hour' => '19']);
+        $utc = static fn (string $t) => new \DateTimeImmutable($t, new \DateTimeZone('UTC'));
+        $this->notify($s['ana'], 'reservation', 'reservation', $s['reservation'], 'Um');
+        $this->comm()->processEmails();
+        $this->assertSame(1, $this->comm()->sendDigests($utc('2027-01-10 22:30')));
+        $late = $this->notify($s['ana'], 'reservation', 'reservation', $s['reservation'], 'Dois');
+        $this->comm()->processEmails();
+        $this->assertSame(0, $this->comm()->sendDigests($utc('2027-01-10 23:30')));
+        $this->assertSame('digest', $this->database->scalar('SELECT email_state FROM notifications WHERE id = ?', [$late]));
+        $this->assertSame(1, $this->comm()->sendDigests($utc('2027-01-11 22:30')));
+        $this->assertSame(2, count($this->mail->sent));
+
+        $read = $this->notify($s['ana'], 'reservation', 'reservation', $s['reservation'], 'Três');
+        $this->comm()->processEmails();
+        (new NotificationService($this->database))->markRead($s['ana'], $read);
+        $this->assertSame(0, $this->comm()->sendDigests($utc('2027-01-12 22:30')));
+        $this->assertSame('skipped', $this->database->scalar('SELECT email_state FROM notifications WHERE id = ?', [$read]));
+    }
+
+    public function testFailedEmailIsRetriedThenGivenUp(): void
+    {
+        $s = $this->scene();
+        $this->app->c->instance(Mailer::class, new class implements Mailer {
+            public function send(array $message): array
+            {
+                return ['ok' => false, 'provider_id' => null, 'error' => 'HTTP 503', 'retryable' => true];
+            }
+        });
+        $id = $this->notify($s['ana'], 'reservation', 'reservation', $s['reservation']);
+        for ($i = 1; $i <= 5; $i++) {
+            $this->assertSame('pending', $this->database->scalar('SELECT email_state FROM notifications WHERE id = ?', [$id]));
+            $this->comm()->processEmails();
+        }
+        $this->assertSame('failed', $this->database->scalar('SELECT email_state FROM notifications WHERE id = ?', [$id]));
+    }
+
+    /** Quem administra é avisado de quem entrou; a resposta a um pedido (sem chave) já saiu por e-mail na hora. */
+    public function testGroupNoticesGoOutByEmail(): void
+    {
+        $s = $this->scene();
+        $group = (int) $this->database->scalar('SELECT group_id FROM memberships WHERE account_id = ?', [$s['marina']]);
+        $svc = new NotificationService($this->database);
+        $svc->notify($s['marina'], 'group', 'Você entrou em Família', null, '/familia', null, 'group', $group);
+        $this->assertSame(0, $this->comm()->processEmails());
+        $svc->notify($s['marina'], 'group', 'Ana entrou em Família', 'Entrou pelo link de convite.', '/familia/grupos/' . $group, 'joined:x', 'group', $group);
+        $this->assertSame(1, $this->comm()->processEmails());
+        $this->assertSame('Ana entrou em Família', $this->mail->last()['subject']);
+    }
+
+    /** O botão "cancelar inscrição" do programa de e-mail manda um POST sem sessão nem CSRF. */
+    public function testOneClickUnsubscribeFromTheMailProgram(): void
+    {
+        $s = $this->scene();
+        $this->notify($s['ana'], 'reservation', 'reservation', $s['reservation']);
+        $this->comm()->processEmails();
+        $h = $this->mail->last()['headers'];
+        $this->assertSame('List-Unsubscribe=One-Click', $h['List-Unsubscribe-Post']);
+        $path = (string) parse_url(trim($h['List-Unsubscribe'], '<>'), PHP_URL_PATH);
+        $r = $this->app->handle(new Request('POST', $path, [], ['List-Unsubscribe' => 'One-Click'], [], [], '203.0.113.9', ''));
+        $this->assertSame(200, $r->status);
+        $this->assertFalse($this->comm()->prefs($s['ana'])['reservation']['email']);
+    }
+
+    /** Sem push configurado a tela não mostra a opção, mas salvar não pode desligar a escolha guardada. */
+    public function testSavingPreferencesKeepsPushWhenUnavailable(): void
+    {
+        $s = $this->scene();
+        $ana = new Browser($this->database);
+        $ana->login('ana@exemplo.test');
+        $html = $ana->get('/avisos/preferencias')->body;
+        $this->assertContains('<input type="hidden" name="push[group]" value="1">', $html);
+        $this->assertNotContains('Notificação no aparelho:', $html);
+    }
+
     public function testWebhookSignatureAndSuppression(): void
     {
         $s = $this->scene();

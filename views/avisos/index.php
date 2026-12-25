@@ -6,7 +6,14 @@ $cat = ['group' => 'invite', 'reservation' => 'reminder', 'collective' => 'colle
 $when = static function (string $d): string {
     $t = strtotime($d . ' UTC');
     $diff = time() - $t;
-    return match (true) { $diff < 3600 => 'agora há pouco', $diff < 86400 => 'há ' . max(1, intdiv($diff, 3600)) . ' h', default => date('d/m', $t) };
+    $hours = intdiv($diff, 3600);
+    return match (true) {
+        $diff < 3600 => 'agora há pouco',
+        date('Y-m-d', $t) === date('Y-m-d') => 'há ' . $hours . ($hours === 1 ? ' hora' : ' horas'),
+        date('Y-m-d', $t) === date('Y-m-d', strtotime('-1 day')) => 'ontem',
+        date('Y', $t) !== date('Y') => date('d/m/Y', $t),
+        default => date('d/m', $t),
+    };
 };
 $items = array_map(static fn ($n) => [
     'category' => $cat[$n['category']] ?? 'system', 'title' => $n['title'], 'text' => $n['body'], 'time' => $when((string) $n['created_at']),
@@ -16,13 +23,13 @@ $hasUnread = array_filter($notices, static fn ($n) => $n['read_at'] === null) !=
 ?>
 <header class="al-page-head">
   <h1 class="al-page-title">Avisos</h1>
-</header>
-<div class="al-actions">
-  <?php if ($hasUnread): ?>
-  <form method="post" action="/avisos/lidos" class="al-inline-form"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><?= UI::button(['label' => 'Marcar tudo como lido', 'type' => 'submit', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'check']) ?></form>
-  <?php endif ?>
   <?= UI::button(['label' => 'Preferências', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'settings', 'href' => '/avisos/preferencias']) ?>
+</header>
+<?php if ($hasUnread): ?>
+<div class="al-actions">
+  <form method="post" action="/avisos/lidos" class="al-inline-form"><input type="hidden" name="_csrf" value="<?= $e($csrf) ?>"><?= UI::button(['label' => 'Marcar tudo como lido', 'type' => 'submit', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'check']) ?></form>
 </div>
+<?php endif ?>
 <?= UI::noticeList(['items' => $items]) ?>
 <?php if ($more || $pageNo > 1): ?>
 <nav class="al-actions" aria-label="Páginas">

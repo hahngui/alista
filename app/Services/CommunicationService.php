@@ -29,13 +29,19 @@ final class CommunicationService
         'question' => ['Perguntas', 'Perguntas recebidas e respostas às suas.'],
         'occasion' => ['Datas e lembretes', 'Aniversários e ocasiões que você ativou.'],
         'price' => ['Preços', 'Alertas dos preços que você acompanha por e-mail.'],
-        'group' => ['Grupos', 'Pedidos de entrada para você aprovar.'],
+        'group' => ['Grupos', 'Quando alguém entra no seu grupo ou aceita cuidar de uma lista com você.'],
     ];
 
     /** Temas em que o assunto do e-mail nunca descreve o conteúdo. */
     private const array GENERIC = ['reservation', 'collective', 'exchange', 'question', 'price'];
 
     public const int MAX_AGE_HOURS = 48;
+
+    /** Tentativas de um mesmo e-mail antes de desistir (uma por passada do worker). */
+    private const int MAX_ATTEMPTS = 5;
+
+    /** Falhas seguidas que encerram a passada: o provedor deve estar fora do ar. */
+    private const int STOP_AFTER_FAILURES = 3;
 
     public function __construct(
         private Database $db,
@@ -139,6 +145,7 @@ final class CommunicationService
               WHERE n.email_state = 'pending' ORDER BY n.id LIMIT " . max(1, $limit),
         );
         $sent = 0;
+        $failures = 0;
         foreach ($rows as $n) {
             $decision = $this->decide($n);
             if ($decision !== 'send') {
@@ -146,8 +153,20 @@ final class CommunicationService
                 continue;
             }
             $ok = $this->email->send('notice_' . $n['category'], 'notice:' . $n['id'], $this->message($n), (int) $n['account_id']);
-            $this->db->run('UPDATE notifications SET email_state = ? WHERE id = ?', [$ok ? 'sent' : 'failed', $n['id']]);
-            $sent += $ok ? 1 : 0;
+            if ($ok) {
+                $this->db->run("UPDATE notifications SET email_state = 'sent' WHERE id = ?", [$n['id']]);
+                $sent++;
+                $failures = 0;
+                continue;
+            }
+            // Falha passageira continua na fila para a próxima passada, sem insistir para sempre.
+            $tries = (int) $this->db->scalar('SELECT attempts FROM email_messages WHERE idempotency_key = ?', ['notice:' . $n['id']]);
+            if ($tries >= self::MAX_ATTEMPTS) {
+                $this->db->run("UPDATE notifications SET email_state = 'failed' WHERE id = ?", [$n['id']]);
+            }
+            if (++$failures >= self::STOP_AFTER_FAILURES) {
+                break;
+            }
         }
         return $sent;
     }
@@ -160,8 +179,11 @@ final class CommunicationService
         if (($n['account_status'] ?? 'active') !== 'active' || !isset(self::CATEGORIES[$cat]) || $this->suppressed((string) ($n['email'] ?? ''))) {
             return 'skipped';
         }
-        // E-mails de grupo que a E1 já envia diretamente (aprovação) não são repetidos aqui.
-        if ($cat === 'group' && !str_starts_with((string) $n['dedupe_key'], 'join-request:')) {
+        // Já leu na central: o e-mail só repetiria.
+        if (($n['read_at'] ?? null) !== null) {
+            return 'skipped';
+        }
+        if (self::sentDirectly($n)) {
             return 'skipped';
         }
         $settings = $this->settings($accountId);
@@ -178,6 +200,12 @@ final class CommunicationService
             return 'skipped';
         }
         return $settings['email_digest'] && $cat !== 'exchange' ? 'digest' : 'send';
+    }
+
+    /** Resposta a um pedido de entrada: GroupService já manda o e-mail na hora e grava o aviso sem chave. */
+    public static function sentDirectly(array $n): bool
+    {
+        return (string) $n['category'] === 'group' && ($n['dedupe_key'] ?? null) === null;
     }
 
     /** Revalida a autorização no momento do envio (PRD 15.1, CA-57). */
@@ -236,7 +264,7 @@ final class CommunicationService
         return $email === '' || (bool) $this->db->scalar('SELECT 1 FROM email_suppressions WHERE email_hash = ?', [hash('sha256', mb_strtolower(trim($email)), true)]);
     }
 
-    /** @return array{to:string,subject:string,text:string} */
+    /** @return array{to:string,subject:string,text:string,headers:array<string,string>} */
     public function message(array $n): array
     {
         $cat = (string) $n['category'];
@@ -253,17 +281,27 @@ final class CommunicationService
                 $content->paragraph((string) $n['body']);
             }
         }
+        $stop = $this->email->appUrl('/avisos/desligar/' . $this->unsubscribeToken((int) $n['account_id'], $cat));
         $content->button('Abrir o aviso', $open)
             ->footerNote('Você recebe este e-mail pelas suas preferências de avisos em A Lista.')
-            ->footerLink('Não receber mais este tipo de e-mail', $this->email->appUrl('/avisos/desligar/' . $this->unsubscribeToken((int) $n['account_id'], $cat)))
+            ->footerLink('Não receber mais este tipo de e-mail', $stop)
             ->footerLink('Preferências', $this->email->appUrl('/avisos/preferencias'));
-        return $this->email->compose((string) $n['email'], $subject, $content);
+        return $this->email->compose((string) $n['email'], $subject, $content) + ['headers' => self::unsubscribeHeaders($stop)];
+    }
+
+    /** Botão "Cancelar inscrição" do próprio Gmail e afins (RFC 8058): um toque desliga, sem denúncia de spam. */
+    private static function unsubscribeHeaders(string $url): array
+    {
+        return ['List-Unsubscribe' => '<' . $url . '>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'];
     }
 
     /** Resumo diário dos avisos marcados para resumo, no horário da conta. */
     public function sendDigests(?\DateTimeImmutable $nowUtc = null): int
     {
         $sent = 0;
+        // O que a pessoa já leu, ou de quem pausou os e-mails, não entra no resumo.
+        $this->db->run("UPDATE notifications n LEFT JOIN comm_settings s ON s.account_id = n.account_id SET n.email_state = 'skipped'
+            WHERE n.email_state = 'digest' AND (n.read_at IS NOT NULL OR s.emails_off = 1)");
         $rows = $this->db->all(
             "SELECT n.account_id, COUNT(*) AS total, MAX(n.id) AS last_id, a.email, a.timezone, a.status FROM notifications n JOIN accounts a ON a.id = n.account_id
               WHERE n.email_state = 'digest' GROUP BY n.account_id, a.email, a.timezone, a.status",
@@ -274,6 +312,12 @@ final class CommunicationService
             if ($r['status'] !== 'active' || (int) $local->format('G') < $this->settings($accountId)['digest_hour']) {
                 continue;
             }
+            // Um resumo por dia: o que chegou depois do resumo de hoje espera o de amanhã.
+            $key = 'digest:' . $accountId . ':' . $local->format('Y-m-d');
+            if ($this->db->scalar("SELECT 1 FROM email_messages WHERE idempotency_key = ? AND status NOT IN ('pending','failed')", [$key])) {
+                continue;
+            }
+            $stop = $this->email->appUrl('/avisos/desligar/' . $this->unsubscribeToken($accountId, 'all'));
             $cats = array_column($this->db->all("SELECT DISTINCT category FROM notifications WHERE account_id = ? AND email_state = 'digest' AND id <= ?", [$accountId, (int) $r['last_id']]), 'category');
             $labels = array_map(static fn ($c) => self::CATEGORIES[$c][0] ?? $c, $cats);
             $count = (int) $r['total'] . ((int) $r['total'] === 1 ? ' aviso novo' : ' avisos novos');
@@ -281,8 +325,9 @@ final class CommunicationService
                 ->paragraph("Olá! Você tem $count em A Lista: " . implode(', ', $labels) . '.')
                 ->button('Abrir avisos', $this->email->appUrl('/avisos'))
                 ->footerNote('Você recebe este resumo pelas suas preferências de avisos em A Lista.')
+                ->footerLink('Não receber mais e-mails de avisos', $stop)
                 ->footerLink('Preferências', $this->email->appUrl('/avisos/preferencias'));
-            $ok = $this->email->send('digest', 'digest:' . $accountId . ':' . $local->format('Y-m-d'), $this->email->compose((string) $r['email'], 'Seu resumo de A Lista', $content), $accountId);
+            $ok = $this->email->send('digest', $key, $this->email->compose((string) $r['email'], 'Seu resumo de A Lista', $content) + ['headers' => self::unsubscribeHeaders($stop)], $accountId);
             if ($ok) {
                 $this->db->run("UPDATE notifications SET email_state = 'sent' WHERE account_id = ? AND email_state = 'digest' AND id <= ?", [$accountId, (int) $r['last_id']]);
                 $sent++;
