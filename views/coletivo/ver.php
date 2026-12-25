@@ -13,32 +13,54 @@ $brl = static fn (int $c): string => UI::money($c / 100);
 $active = in_array($pool['status'], ['open', 'committed', 'purchasing', 'purchased'], true);
 $act = static fn (string $acao): string => '/vou-presentear/coletivos/' . $id . '/' . $acao;
 $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : null;
+// Formulário da própria contribuição, igual para quem participa e para quem organiza.
+$pledgeForm = static function (string $summary) use ($pool, $me, $totals, $csrfField, $act, $brl, $e): void {
+    $mine = (int) $me['pledged_cents'];
+    $share = max(1, (int) $pool['share_cents']); ?>
+  <details class="al-more-details">
+    <summary><?= $e($summary) ?></summary>
+    <form method="post" action="<?= $e($act('participar')) ?>" class="al-form">
+      <?= $csrfField ?>
+      <?php if ($pool['mode'] === 'shares'): $min = $me['status'] === 'coordinator' ? 0 : 1; ?>
+        <?= UI::quantityStepper(['label' => 'Quantas cotas de ' . $brl($share) . '?', 'name' => 'cotas', 'value' => max($min, (int) $me['shares']), 'min' => $min, 'max' => max(1, intdiv($totals['remaining'] + $mine, $share))]) ?>
+      <?php else: ?>
+        <?= UI::textField(['label' => 'Valor', 'name' => 'valor', 'mask' => 'moeda', 'value' => $mine > 0 ? number_format($mine / 100, 2, ',', '.') : '', 'required' => true]) ?>
+      <?php endif ?>
+      <?= UI::button(['label' => 'Salvar', 'type' => 'submit', 'variant' => 'secondary']) ?>
+    </form>
+  </details>
+<?php };
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Vou presentear', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/vou-presentear'), 'class' => 'al-back']) ?>
+  <?= UI::button(['label' => $backLabel('Vou presentear'), 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/vou-presentear'), 'class' => 'al-back']) ?>
 </header>
+<div class="al-flow">
 <h1 class="al-page-title"><?= $e($pool['title']) ?></h1>
 <p class="al-section__text">Para <?= $e($pool['recipient_name']) ?><?= $deadline ? ' · até ' . $e($deadline) : '' ?> · <?= $e(CollectiveService::STATUS_LABEL[$pool['status']] ?? '') ?></p>
 <?php if ($pool['description']): ?><p class="al-detail__desc"><?= $e($pool['description']) ?></p><?php endif ?>
 
-<?php if ($pool['needs_resolution'] && in_array($role, ['coordinator', 'member'], true)): ?>
-  <?= UI::alert(['tone' => 'warning', 'title' => 'Há valores a resolver', 'message' => 'Algumas contribuições confirmadas precisam de devolução ou acordo. Nada é devolvido automaticamente.']) ?>
+<?php if ($pool['needs_resolution'] && $role === 'coordinator'): ?>
+  <?= UI::alert(['tone' => 'warning', 'title' => 'Há valores a devolver', 'message' => 'Veja em Participantes quem já pagou. Devolva por fora e registre aqui.']) ?>
 <?php endif ?>
 
 <?php if (in_array($role, ['coordinator', 'member'], true)): ?>
   <?= UI::progress(['label' => 'Combinado até agora', 'value' => $totals['pledged'], 'max' => max(1, (int) $pool['goal_cents']), 'text' => $brl($totals['pledged']) . ' de ' . $brl((int) $pool['goal_cents'])]) ?>
   <?php if ($role === 'coordinator'): $missing = max(0, (int) $pool['goal_cents'] - $totals['pledged']); ?>
     <?php // U23: combinado (promessa) e recebido (dinheiro na mão) separados. ?>
-    <p class="al-section__text">Meta <?= $e($brl((int) $pool['goal_cents'])) ?> · Combinado <?= $e($brl($totals['pledged'])) ?> · Recebido <?= $e($brl($totals['confirmed'])) ?><?= $missing > 0 ? ' · Faltam ' . $e($brl($missing)) . ' em compromissos para cobrir a meta.' : ' · A meta já está coberta em compromissos.' ?></p>
+    <p class="al-section__text">Já recebido: <?= $e($brl($totals['confirmed'])) ?>. <?= $missing > 0 ? 'Falta combinar ' . $e($brl($missing)) . '.' : 'A meta está coberta.' ?></p>
   <?php endif ?>
 <?php endif ?>
 
 <?php if ($role === 'invited' || $role === 'viewer' || ($role === 'member' && $me['status'] === 'withdrawn')): ?>
 <section class="al-section">
-  <h2><?= $role === 'invited' ? 'Você foi convidado' : 'Participar' ?></h2>
-  <p class="al-section__text">Organizado por <?= $e($pool['coordinator_name']) ?>. Meta de <?= $e($brl((int) $pool['goal_cents'])) ?>.</p>
-  <p class="al-help">A Lista registra o combinado. O pagamento é feito diretamente com quem organiza.</p>
-  <?php if ($active): ?>
+  <h2><?= $role === 'invited' ? 'Vamos dar juntos?' : 'Participar' ?></h2>
+  <p class="al-section__text"><?= $role === 'invited' ? $e($pool['coordinator_name']) . ' convidou você.' : 'Organizado por ' . $e($pool['coordinator_name']) . '.' ?> Meta de <?= $e($brl((int) $pool['goal_cents'])) ?><?= $active && $totals['remaining'] > 0 && $totals['pledged'] > 0 ? ', faltam ' . $e($brl($totals['remaining'])) : '' ?>.</p>
+  <?php if (!$active): ?>
+    <p class="al-section__text">Este coletivo já foi encerrado.</p>
+  <?php elseif ($totals['remaining'] <= 0): ?>
+    <p class="al-section__text">A meta já foi alcançada, então não falta nada. Se quiser entrar mesmo assim, fale com <?= $e($pool['coordinator_name']) ?>.</p>
+  <?php else: ?>
+  <p class="al-help">Aqui fica só o combinado. O pagamento é direto com <?= $e($pool['coordinator_name']) ?>, e as instruções aparecem depois que você entrar.</p>
   <form method="post" action="<?= $e($act('participar')) ?>" class="al-form">
     <?= $csrfField ?>
     <?php if ($pool['mode'] === 'shares'): ?>
@@ -50,9 +72,9 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
       <?= UI::button(['label' => 'Quero participar', 'type' => 'submit']) ?>
     </div>
   </form>
-  <?php if ($role === 'invited'): ?>
-    <form method="post" action="<?= $e($act('recusar')) ?>" class="al-inline-form"><?= $csrfField ?><?= UI::button(['label' => 'Agora não', 'type' => 'submit', 'variant' => 'ghost']) ?></form>
   <?php endif ?>
+  <?php if ($role === 'invited' && $active): ?>
+    <form method="post" action="<?= $e($act('recusar')) ?>" class="al-inline-form"><?= $csrfField ?><?= UI::button(['label' => 'Agora não', 'type' => 'submit', 'variant' => 'ghost']) ?></form>
   <?php endif ?>
 </section>
 <?php endif ?>
@@ -66,27 +88,14 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
     <dt>Organização</dt><dd><?= $e($pool['coordinator_name']) ?></dd>
   </dl>
   <?php if ($pool['instructions']): ?><p class="al-detail__desc"><strong>Como pagar:</strong> <?= $e($pool['instructions']) ?></p><?php endif ?>
-  <?php if ($active): ?>
-  <details>
-    <summary>Mudar valor</summary>
-    <form method="post" action="<?= $e($act('participar')) ?>" class="al-form">
-      <?= $csrfField ?>
-      <?php if ($pool['mode'] === 'shares'): ?>
-        <?= UI::quantityStepper(['label' => 'Cotas', 'name' => 'cotas', 'value' => max(1, (int) $me['shares'])]) ?>
-      <?php else: ?>
-        <?= UI::textField(['label' => 'Novo valor', 'name' => 'valor', 'mask' => 'moeda', 'value' => number_format((int) $me['pledged_cents'] / 100, 2, ',', '.')]) ?>
-      <?php endif ?>
-      <?= UI::button(['label' => 'Salvar', 'type' => 'submit', 'variant' => 'secondary']) ?>
-    </form>
-  </details>
-  <?php endif ?>
+  <?php if ($active): ?><?php $pledgeForm('Mudar valor'); ?><?php endif ?>
   <?php if ($me['confirmed_at']): ?>
-  <details>
-    <summary>O valor confirmado está errado</summary>
+  <details class="al-more-details">
+    <summary>O valor recebido está errado</summary>
     <form method="post" action="<?= $e($act('contestar')) ?>" class="al-form">
       <?= $csrfField ?>
       <?= UI::textArea(['label' => 'O que aconteceu?', 'name' => 'nota', 'maxlength' => 500, 'rows' => 2]) ?>
-      <?= UI::button(['label' => 'Contestar', 'type' => 'submit', 'variant' => 'secondary']) ?>
+      <?= UI::button(['label' => 'Avisar quem organiza', 'type' => 'submit', 'variant' => 'secondary']) ?>
     </form>
   </details>
   <?php endif ?>
@@ -96,10 +105,21 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
   <?php endif ?>
 </section>
 <?php elseif ($role === 'member' && $me['refund_status'] === 'pending'): ?>
-  <?= UI::alert(['tone' => 'info', 'message' => 'Sua devolução está pendente com quem organiza.']) ?>
+  <?= UI::alert(['tone' => 'info', 'message' => 'Você já tinha pago. Combine a devolução com ' . $pool['coordinator_name'] . '.']) ?>
 <?php endif ?>
 
-<?php if ($role === 'coordinator'): ?>
+<?php if ($role === 'coordinator'):
+$memberName = array_column($members, 'display_name', 'account_id');
+$correct = static function (string $summary) use ($pool, $csrfField, $act, $e): void { ?>
+  <details class="al-more-details">
+    <summary><?= $e($summary) ?></summary>
+    <form method="post" action="<?= $e($act('avancar')) ?>" class="al-form">
+      <?= $csrfField ?>
+      <?= UI::select(['label' => 'Situação', 'name' => 'para', 'value' => $pool['status'] === 'committed' ? 'open' : $pool['status'], 'options' => ['open' => 'Ainda juntando', 'purchasing' => 'Comprando', 'purchased' => 'Comprado', 'delivered' => 'Entregue']]) ?>
+      <?= UI::button(['label' => 'Salvar', 'type' => 'submit', 'variant' => 'secondary']) ?>
+    </form>
+  </details>
+<?php }; ?>
 <section class="al-section" id="participantes">
   <h2>Participantes</h2>
   <ul class="al-rows">
@@ -107,10 +127,12 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
     <li class="al-row">
       <div class="al-row__text">
         <strong><?= $e($m['display_name']) ?><?= $m['status'] === 'coordinator' ? ' (você)' : '' ?></strong>
-        <small><?= $e(['coordinator' => 'Organiza', 'invited' => 'Convidado', 'joined' => 'Participa', 'withdrawn' => 'Saiu'][$m['status']] ?? '') ?>
-          · combinado <?= $e($brl((int) $m['pledged_cents'])) ?>
-          · recebido <?= $m['confirmed_at'] ? $e($brl((int) $m['confirmed_cents'])) : 'ainda não' ?></small>
-        <?php if ($m['disputed_at']): ?><small>Contestou: <?= $e($m['dispute_note'] ?: 'sem detalhes') ?></small><?php endif ?>
+        <small><?= $e(implode(' · ', array_filter([
+            ['coordinator' => 'Organiza', 'invited' => 'Ainda não respondeu', 'joined' => 'Participa', 'withdrawn' => 'Saiu'][$m['status']] ?? '',
+            (int) $m['pledged_cents'] > 0 ? 'combinou ' . $brl((int) $m['pledged_cents']) : null,
+            $m['confirmed_at'] ? 'recebido ' . $brl((int) $m['confirmed_cents']) : ((int) $m['pledged_cents'] > 0 ? 'falta receber' : null),
+        ]))) ?></small>
+        <?php if ($m['disputed_at']): ?><small>Avisou que o valor está errado<?= $m['dispute_note'] ? ': ' . $e($m['dispute_note']) : '' ?></small><?php endif ?>
         <?php if ($m['refund_status'] === 'pending'): ?><small>Devolução pendente</small><?php elseif (in_array($m['refund_status'], ['refunded', 'agreed'], true)): ?><small><?= $m['refund_status'] === 'refunded' ? 'Devolvido' : 'Resolvido por acordo' ?></small><?php endif ?>
       </div>
       <div class="al-row__actions">
@@ -118,9 +140,9 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
         <?php if (in_array($m['status'], ['joined', 'coordinator', 'withdrawn'], true) && ((int) $m['pledged_cents'] > 0 || $m['confirmed_at'])): $own = $m['status'] === 'coordinator'; ?>
         <form method="post" action="/vou-presentear/coletivos/<?= $id ?>/membros/<?= (int) $m['id'] ?>/confirmar" class="al-inline-form al-confirm-form">
           <?= $csrfField ?>
-          <label class="al-sr" for="conf-<?= (int) $m['id'] ?>"><?= $own ? 'Valor do seu próprio aporte' : 'Valor recebido de ' . $e($m['display_name']) ?></label>
+          <label class="al-sr" for="conf-<?= (int) $m['id'] ?>"><?= $own ? 'Valor da sua parte' : 'Valor recebido de ' . $e($m['display_name']) ?></label>
           <input class="al-input al-input--compact" id="conf-<?= (int) $m['id'] ?>" name="valor" data-mask="moeda" inputmode="numeric" value="<?= $e(number_format((int) ($m['confirmed_at'] ? $m['confirmed_cents'] : $m['pledged_cents']) / 100, 2, ',', '.')) ?>">
-          <?= UI::button(['label' => $own ? 'Registrar meu aporte' : 'Registrar recebimento', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
+          <?= UI::button(['label' => $own ? 'Já separei' : ($m['confirmed_at'] ? 'Corrigir' : 'Recebi'), 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
         </form>
         <?php endif ?>
         <?php if ($m['refund_status'] === 'pending'): ?>
@@ -131,12 +153,14 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
     </li>
     <?php endforeach ?>
   </ul>
-  <p class="al-help">Recebido até agora: <?= $e($brl($totals['confirmed'])) ?>. Só você vê os valores de cada pessoa.</p>
+  <p class="al-help">Só você vê os valores de cada pessoa. Para desfazer um "Recebi", registre R$ 0,00.</p>
+  <?php if ($active): ?><?php $pledgeForm((int) $me['pledged_cents'] > 0 ? 'Mudar a minha parte' : 'Colocar a minha parte'); ?><?php endif ?>
 </section>
 
 <?php if ($active): ?>
 <section class="al-section">
   <h2>Convidar</h2>
+  <?php if (!empty($shareUrl)): ?><?= UI::shareLink(['url' => $shareUrl, 'label' => 'Link para a família', 'help' => 'Só abre para quem é da família. Não mande para ' . $pool['recipient_name'] . '.']) ?><?php endif ?>
   <?php if ($eligible === []): ?>
     <p class="al-section__text">Todos os familiares que podem presentear <?= $e($pool['recipient_name']) ?> já foram convidados.</p>
   <?php else: ?>
@@ -150,27 +174,41 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
 
 <section class="al-section">
   <h2>Organizar</h2>
-  <form method="post" action="<?= $e($act('meta')) ?>" class="al-form">
-    <?= $csrfField ?>
-    <?= UI::textField(['label' => 'Meta em reais', 'name' => 'meta', 'mask' => 'moeda', 'value' => number_format((int) $pool['goal_cents'] / 100, 2, ',', '.'), 'help' => 'Mudar a meta permite que as contribuições passem do valor anterior.']) ?>
-    <?= UI::button(['label' => 'Mudar meta', 'type' => 'submit', 'variant' => 'secondary']) ?>
-  </form>
-  <form method="post" action="<?= $e($act('avancar')) ?>" class="al-form">
-    <?= $csrfField ?>
-    <?= UI::select(['label' => 'Situação', 'name' => 'para', 'value' => $pool['status'], 'options' => ['committed' => 'Meta comprometida', 'purchasing' => 'Em compra', 'purchased' => 'Comprado', 'delivered' => 'Entregue']]) ?>
-    <?= UI::button(['label' => 'Atualizar situação', 'type' => 'submit', 'variant' => 'secondary']) ?>
-  </form>
+  <?php $next = ['open' => ['purchased', 'Já compramos'], 'committed' => ['purchased', 'Já compramos'], 'purchasing' => ['purchased', 'Já compramos'], 'purchased' => ['delivered', 'Já entregamos']][$pool['status']]; ?>
+  <form method="post" action="<?= $e($act('avancar')) ?>" class="al-inline-form"><?= $csrfField ?><input type="hidden" name="para" value="<?= $next[0] ?>"><?= UI::button(['label' => $next[1], 'type' => 'submit', 'variant' => 'secondary', 'icon' => $next[0] === 'delivered' ? 'package-check' : 'shopping-bag']) ?></form>
+  <p class="al-help">Quem participa recebe um aviso.</p>
+  <details class="al-more-details">
+    <summary>Mudar a meta</summary>
+    <form method="post" action="<?= $e($act('meta')) ?>" class="al-form">
+      <?= $csrfField ?>
+      <?= UI::textField(['label' => 'Meta em reais', 'name' => 'meta', 'mask' => 'moeda', 'required' => true, 'value' => number_format((int) $pool['goal_cents'] / 100, 2, ',', '.')]) ?>
+      <?= UI::button(['label' => 'Mudar meta', 'type' => 'submit', 'variant' => 'secondary']) ?>
+    </form>
+  </details>
+  <details class="al-more-details">
+    <summary>Editar nome, prazo e como pagar</summary>
+    <form method="post" action="<?= $e($act('detalhes')) ?>" class="al-form">
+      <?= $csrfField ?>
+      <?= UI::textField(['label' => 'Nome do coletivo', 'name' => 'title', 'value' => $pool['title'], 'maxlength' => 160, 'required' => true]) ?>
+      <?= UI::textField(['label' => 'Prazo', 'name' => 'deadline', 'mask' => 'data', 'value' => $deadline ?? '', 'optional' => true]) ?>
+      <?= UI::textArea(['label' => 'Detalhes', 'name' => 'description', 'value' => $pool['description'], 'maxlength' => 1500, 'rows' => 3, 'optional' => true]) ?>
+      <?= UI::textArea(['label' => 'Como pagar', 'name' => 'instructions', 'value' => $pool['instructions'], 'maxlength' => 1000, 'rows' => 3, 'optional' => true, 'help' => 'Ex.: chave Pix e até quando. Só quem participa vê.']) ?>
+      <?= UI::button(['label' => 'Salvar', 'type' => 'submit', 'variant' => 'secondary']) ?>
+    </form>
+  </details>
+  <?php $correct('Mudar a situação'); ?>
   <?= UI::button(['label' => 'Cancelar coletivo', 'variant' => 'ghost', 'icon' => 'x', 'attrs' => ['data-al-dialog-open' => 'cancelar']]) ?>
-  <?= UI::dialog(['id' => 'cancelar', 'title' => 'Cancelar este coletivo?', 'text' => 'As unidades voltam a ficar disponíveis. Valores já confirmados ficam pendentes até você registrar a devolução ou um acordo.', 'action' => $act('cancelar'), 'hidden' => $csrfField, 'confirm' => ['label' => 'Cancelar coletivo', 'variant' => 'danger'], 'cancelLabel' => 'Voltar']) ?>
+  <?= UI::dialog(['id' => 'cancelar', 'title' => 'Cancelar este coletivo?', 'text' => 'O presente volta a ficar disponível e quem participa recebe um aviso. O que já foi pago continua anotado até você registrar a devolução.', 'action' => $act('cancelar'), 'hidden' => $csrfField, 'confirm' => ['label' => 'Cancelar coletivo', 'variant' => 'danger'], 'cancelLabel' => 'Voltar']) ?>
 </section>
 <?php endif ?>
 
+<?php if ($pool['status'] === 'delivered'): ?><?php $correct('Marcou como entregue por engano?'); ?><?php endif ?>
 <?php if ($events): ?>
-<details class="al-section">
+<details class="al-more-details">
   <summary>Histórico</summary>
   <ul class="al-rows">
     <?php foreach ($events as $ev): ?>
-      <li class="al-row"><small><?= $e(date('d/m H:i', strtotime($ev['created_at'] . ' UTC'))) ?> · <?= $e($ev['actor']) ?> · <?= $e(str_replace('_', ' ', $ev['kind'])) ?><?= $ev['amount_cents'] !== null ? ' · ' . $e($brl((int) $ev['amount_cents'])) : '' ?></small></li>
+      <li class="al-row"><small><?= $e(date('d/m H:i', strtotime($ev['created_at'] . ' UTC'))) ?> · <?= $e($ev['actor']) ?> · <?= $e(CollectiveService::EVENT_LABEL[$ev['kind']] ?? 'fez uma mudança') ?><?= $ev['kind'] === 'invited' && isset($memberName[(int) $ev['note']]) ? ' ' . $e($memberName[(int) $ev['note']]) : '' ?><?= $ev['amount_cents'] !== null ? ' ' . $e($brl((int) $ev['amount_cents'])) : '' ?></small></li>
     <?php endforeach ?>
   </ul>
 </details>
@@ -178,3 +216,4 @@ $deadline = $pool['deadline'] ? date('d/m/Y', strtotime($pool['deadline'])) : nu
 <?php endif ?>
 
 <?= UI::privacyNote(['text' => $pool['recipient_name'] . ' não vê este coletivo, quem participa nem os valores.']) ?>
+</div>

@@ -33,6 +33,9 @@ final class CollectiveController extends Controller
                 [$wishId],
             );
         }
+        if ($wish !== null && $available < 1) {
+            return $this->back('/desejos/' . $wishId . '#reservar', 'Esse presente já foi escolhido, então não dá para criar um coletivo com ele.', 'error');
+        }
         $policy = $this->c->get(ProfilePolicy::class);
         if ($profileId === null || $policy->isOwnPersonal($account, $profileId) || !$policy->canViewAsGiver($account, $profileId)) {
             throw new HttpException(404, 'Perfil não encontrado.');
@@ -89,6 +92,7 @@ final class CollectiveController extends Controller
         return $this->page('coletivo/ver', 'vou-presentear', [
             'title' => $v['pool']['title'],
             'eligible' => $v['role'] === 'coordinator' ? $svc->eligible($account, $id) : [],
+            'shareUrl' => $v['role'] === 'coordinator' && $v['pool']['open_join'] ? rtrim((string) $this->c->get(\App\Core\Config::class)->get('app.url'), '/') . '/vou-presentear/coletivos/' . $id : null,
             'events' => $v['role'] === 'coordinator' ? $svc->events($account, $id) : [],
         ] + $v);
     }
@@ -103,11 +107,11 @@ final class CollectiveController extends Controller
             $msg = match ($request->param('acao')) {
                 'participar' => (function () use ($svc, $account, $id, $request) {
                     $svc->pledge($account, $id, CollectiveService::cents($request->input('valor')), self::intOrNull($request->input('cotas')));
-                    return 'Contribuição registrada. Combine o pagamento com quem organiza.';
+                    return $svc->view($account, $id)['role'] === 'coordinator' ? 'Sua parte foi registrada.' : 'Contribuição registrada. Combine o pagamento com quem organiza.';
                 })(),
-                'recusar' => (function () use ($svc, $account, $id) { $svc->decline($account, $id); return 'Convite recusado.'; })(),
+                'recusar' => (function () use ($svc, $account, $id, &$back) { $svc->decline($account, $id); $back = '/vou-presentear'; return 'Convite recusado. Quem organiza pode chamar você de novo.'; })(),
                 'desistir' => (function () use ($svc, $account, $id) { $svc->withdraw($account, $id); return 'Você saiu do coletivo. Se já pagou, combine a devolução com quem organiza.'; })(),
-                'contestar' => (function () use ($svc, $account, $id, $request) { $svc->dispute($account, $id, (string) $request->input('nota', '')); return 'Contestação enviada para quem organiza.'; })(),
+                'contestar' => (function () use ($svc, $account, $id, $request) { $svc->dispute($account, $id, (string) $request->input('nota', '')); return 'Quem organiza foi avisado para conferir o valor.'; })(),
                 'convidar' => (function () use ($svc, $account, $id, $request) {
                     $n = $svc->invite($account, $id, array_map('intval', (array) $request->input('contas', [])));
                     return $n === 1 ? '1 convite enviado.' : $n . ' convites enviados.';
@@ -116,8 +120,9 @@ final class CollectiveController extends Controller
                     $svc->changeGoal($account, $id, (int) CollectiveService::cents($request->input('meta')));
                     return 'Meta atualizada.';
                 })(),
+                'detalhes' => (function () use ($svc, $account, $id, $request) { $svc->changeDetails($account, $id, $request->body); return 'Detalhes atualizados.'; })(),
                 'avancar' => (function () use ($svc, $account, $id, $request) { $svc->advance($account, $id, (string) $request->input('para')); return 'Situação atualizada.'; })(),
-                'cancelar' => (function () use ($svc, $account, $id) { $svc->cancel($account, $id); return 'Coletivo cancelado. As unidades voltaram a ficar disponíveis.'; })(),
+                'cancelar' => (function () use ($svc, $account, $id) { $svc->cancel($account, $id); return 'Coletivo cancelado. O presente voltou a ficar disponível.'; })(),
                 default => throw new HttpException(404, 'Ação desconhecida.'),
             };
         } catch (HttpException $e) {
@@ -136,8 +141,12 @@ final class CollectiveController extends Controller
         $member = (int) $request->param('m');
         $svc = $this->c->get(CollectiveService::class);
         try {
+            $cents = $request->param('acao') === 'confirmar' ? CollectiveService::cents($request->input('valor')) : 0;
+            if ($cents === null) {
+                throw new HttpException(422, 'Digite o valor recebido. Para desfazer um registro, use R$ 0,00.');
+            }
             match ($request->param('acao')) {
-                'confirmar' => $svc->confirm($account, $id, $member, (int) CollectiveService::cents($request->input('valor'))),
+                'confirmar' => $svc->confirm($account, $id, $member, $cents),
                 'devolvido' => $svc->resolve($account, $id, $member, 'refunded'),
                 'acordo' => $svc->resolve($account, $id, $member, 'agreed'),
                 default => throw new HttpException(404, 'Ação desconhecida.'),
@@ -148,6 +157,6 @@ final class CollectiveController extends Controller
             }
             return $this->back('/vou-presentear/coletivos/' . $id, $e->getMessage(), 'error');
         }
-        return $this->back('/vou-presentear/coletivos/' . $id . '#participantes', 'Registrado.');
+        return $this->back('/vou-presentear/coletivos/' . $id . '#participantes', $request->param('acao') === 'confirmar' && $cents === 0 ? 'Registro de recebimento desfeito.' : 'Registrado.');
     }
 }

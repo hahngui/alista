@@ -36,7 +36,7 @@ final class ExchangeService
             throw new HttpException(404, 'Grupo não encontrado.');
         }
         $errors = [];
-        $name = WishInput::text($in['name'] ?? '');
+        $name = mb_substr(WishInput::text($in['name'] ?? ''), 0, 120);
         $date = CollectiveService::date($in['event_date'] ?? null);
         $acceptBy = CollectiveService::date($in['accept_by'] ?? null);
         $min = CollectiveService::cents($in['budget_min'] ?? null);
@@ -49,6 +49,15 @@ final class ExchangeService
         }
         if (($in['accept_by'] ?? '') !== '' && $acceptBy === null) {
             $errors['accept_by'] = 'Use uma data como 15/12/2026.';
+        }
+        $today = OccasionService::localToday('America/Sao_Paulo')->format('Y-m-d');
+        if ($date !== null && $date < $today) {
+            $errors['event_date'] = 'Essa data já passou.';
+        }
+        if ($acceptBy !== null && $acceptBy < $today) {
+            $errors['accept_by'] = 'Essa data já passou.';
+        } elseif ($acceptBy !== null && $date !== null && $acceptBy > $date) {
+            $errors['accept_by'] = 'O prazo para responder precisa ser antes da troca.';
         }
         if ($min !== null && $max !== null && $min > $max) {
             $errors['budget_max'] = 'O valor máximo precisa ser maior que o mínimo.';
@@ -71,12 +80,18 @@ final class ExchangeService
             }
             return $id;
         });
-        foreach ($chosen as $p) {
+        $this->sendInvites($id, $name, $chosen);
+        return ['ok' => true, 'id' => $id];
+    }
+
+    /** @param list<int> $profileIds */
+    private function sendInvites(int $exchangeId, string $name, array $profileIds): void
+    {
+        foreach ($profileIds as $p) {
             foreach ($this->controllers($p) as $acc) {
-                $this->notifications->notify($acc, 'exchange', 'Convite para amigo-secreto', 'Responda se vai participar de "' . $name . '".', '/amigo-secreto/' . $id, 'exchange-invite:' . $id . ':' . $p, 'exchange', $id);
+                $this->notifications->notify($acc, 'exchange', 'Convite para amigo-secreto', 'Responda se vai participar de "' . $name . '".', '/amigo-secreto/' . $exchangeId, 'exchange-invite:' . $exchangeId . ':' . $p, 'exchange', $exchangeId);
             }
         }
-        return ['ok' => true, 'id' => $id];
     }
 
     /** Aceitar ou recusar por um perfil que a conta controla (pessoal ou administrado). */
@@ -89,43 +104,76 @@ final class ExchangeService
         if ($ex['status'] === 'cancelled') {
             throw new HttpException(409, 'Este amigo-secreto foi cancelado.');
         }
-        $n = $this->db->run(
+        $before = $this->db->scalar('SELECT status FROM exchange_participants WHERE exchange_id = ? AND profile_id = ?', [$exchangeId, $profileId]);
+        if ($before === null) {
+            throw new HttpException(404, 'Participação não encontrada.');
+        }
+        $after = $accept ? 'accepted' : 'declined';
+        if ($before === $after) {
+            return;
+        }
+        $this->db->run(
             'UPDATE exchange_participants SET status = ?, responded_by = ?, responded_at = UTC_TIMESTAMP(6) WHERE exchange_id = ? AND profile_id = ?',
-            [$accept ? 'accepted' : 'declined', $accountId, $exchangeId, $profileId],
+            [$after, $accountId, $exchangeId, $profileId],
         );
-        if ($ex['status'] === 'drawn') {
+        // Quem não estava no sorteio e recusa não muda nada: o resultado dos outros continua valendo.
+        if ($ex['status'] === 'drawn' && ($accept || $before === 'accepted')) {
             $this->invalidate($exchangeId, (int) $ex['organizer_account_id'], 'Uma participação mudou depois do sorteio.');
         }
     }
 
-    /** @param list<array{0:int,1:int}> $exclusions pares [quem dá, quem recebe] que não podem sair */
-    public function setRules(int $organizerId, int $exchangeId, array $exclusions, bool $noReciprocal, ?array $participants = null): void
+    /**
+     * Salvar sem mudar nada não desfaz o sorteio. Quem entra na lista recebe convite.
+     * @param list<array{0:int,1:int}> $exclusions pares [quem dá, quem recebe] que não podem sair
+     * @return bool se algo mudou
+     */
+    public function setRules(int $organizerId, int $exchangeId, array $exclusions, bool $noReciprocal, ?array $participants = null): bool
     {
         $ex = $this->organized($organizerId, $exchangeId);
-        $this->db->transaction(function (Database $db) use ($ex, $exchangeId, $exclusions, $noReciprocal, $participants): void {
+        if ($ex['status'] === 'cancelled') {
+            throw new HttpException(409, 'Este amigo-secreto foi cancelado.');
+        }
+        $have = array_map('intval', array_column($this->db->all('SELECT profile_id FROM exchange_participants WHERE exchange_id = ?', [$exchangeId]), 'profile_id'));
+        $final = $have;
+        if ($participants !== null) {
+            $final = array_values(array_intersect(array_unique(array_map('intval', $participants)), array_keys($this->groupProfiles((int) $ex['group_id']))));
+            if (count($final) < 3) {
+                throw new HttpException(422, 'Escolha pelo menos três pessoas.');
+            }
+        }
+        $added = array_values(array_diff($final, $have));
+        $removed = array_values(array_diff($have, $final));
+        $wanted = [];
+        foreach ($exclusions as [$g, $r]) {
+            if ((int) $g !== (int) $r && in_array((int) $g, $final, true) && in_array((int) $r, $final, true)) {
+                $wanted[(int) $g . '-' . (int) $r] = [(int) $g, (int) $r];
+            }
+        }
+        $current = array_map(static fn ($x) => $x['giver_profile_id'] . '-' . $x['receiver_profile_id'], $this->db->all('SELECT giver_profile_id, receiver_profile_id FROM exchange_exclusions WHERE exchange_id = ?', [$exchangeId]));
+        $keys = array_map('strval', array_keys($wanted));
+        sort($current);
+        sort($keys);
+        if ($added === [] && $removed === [] && $current === $keys && (bool) $ex['no_reciprocal'] === $noReciprocal) {
+            return false;
+        }
+        $this->db->transaction(function (Database $db) use ($exchangeId, $wanted, $noReciprocal, $added, $removed): void {
             $db->run('UPDATE exchanges SET no_reciprocal = ? WHERE id = ?', [$noReciprocal ? 1 : 0, $exchangeId]);
-            if ($participants !== null) {
-                $valid = array_keys($this->groupProfiles((int) $ex['group_id']));
-                $want = array_values(array_intersect(array_map('intval', $participants), $valid));
-                $have = array_map('intval', array_column($db->all('SELECT profile_id FROM exchange_participants WHERE exchange_id = ?', [$exchangeId]), 'profile_id'));
-                foreach (array_diff($want, $have) as $p) {
-                    $db->run('INSERT INTO exchange_participants (exchange_id, profile_id) VALUES (?, ?)', [$exchangeId, $p]);
-                }
-                foreach (array_diff($have, $want) as $p) {
-                    $db->run('DELETE FROM exchange_participants WHERE exchange_id = ? AND profile_id = ?', [$exchangeId, $p]);
-                    $db->run('DELETE FROM exchange_exclusions WHERE exchange_id = ? AND (giver_profile_id = ? OR receiver_profile_id = ?)', [$exchangeId, $p, $p]);
-                }
+            foreach ($added as $p) {
+                $db->run('INSERT INTO exchange_participants (exchange_id, profile_id) VALUES (?, ?)', [$exchangeId, $p]);
+            }
+            foreach ($removed as $p) {
+                $db->run('DELETE FROM exchange_participants WHERE exchange_id = ? AND profile_id = ?', [$exchangeId, $p]);
             }
             $db->run('DELETE FROM exchange_exclusions WHERE exchange_id = ?', [$exchangeId]);
-            foreach ($exclusions as [$g, $r]) {
-                if ((int) $g !== (int) $r) {
-                    $db->run('INSERT IGNORE INTO exchange_exclusions (exchange_id, giver_profile_id, receiver_profile_id) VALUES (?, ?, ?)', [$exchangeId, (int) $g, (int) $r]);
-                }
+            foreach ($wanted as [$g, $r]) {
+                $db->run('INSERT INTO exchange_exclusions (exchange_id, giver_profile_id, receiver_profile_id) VALUES (?, ?, ?)', [$exchangeId, $g, $r]);
             }
         });
         if ($ex['status'] === 'drawn') {
-            $this->invalidate($exchangeId, $organizerId, 'O organizador mudou participantes ou restrições.');
+            $this->invalidate($exchangeId, $organizerId, 'Participantes ou restrições mudaram.');
         }
+        $this->sendInvites($exchangeId, (string) $ex['name'], $added);
+        return true;
     }
 
     /** Sorteia (ou refaz) com os aceitos. @return int número de participantes sorteados */
@@ -136,6 +184,8 @@ final class ExchangeService
             throw new HttpException(409, 'Este amigo-secreto foi cancelado.');
         }
         $people = array_map('intval', array_column($this->db->all("SELECT profile_id FROM exchange_participants WHERE exchange_id = ? AND status = 'accepted' ORDER BY profile_id", [$exchangeId]), 'profile_id'));
+        // Quem confirmou e depois saiu do grupo não entra: ninguém poderia ver a lista dessa pessoa.
+        $people = array_values(array_intersect($people, array_keys($this->groupProfiles((int) $ex['group_id']))));
         if (count($people) < 3) {
             throw new HttpException(422, 'São precisos pelo menos três participantes confirmados para sortear.');
         }
@@ -145,7 +195,7 @@ final class ExchangeService
         }
         $pairs = self::solve($people, $excluded, (bool) $ex['no_reciprocal']);
         if ($pairs === null) {
-            throw new HttpException(422, 'Não existe sorteio possível com essas restrições. Remova alguma exclusão ou desmarque "sem pares recíprocos".');
+            throw new HttpException(422, 'Não existe sorteio possível com essas restrições. Em "Participantes e restrições", tire alguma restrição e tente de novo.');
         }
         $redraw = (int) $ex['draw_version'] > 0;
         $this->db->transaction(function (Database $db) use ($exchangeId, $pairs): void {
@@ -171,9 +221,19 @@ final class ExchangeService
 
     public function cancel(int $organizerId, int $exchangeId): void
     {
-        $this->organized($organizerId, $exchangeId);
+        $ex = $this->organized($organizerId, $exchangeId);
+        if ($ex['status'] === 'cancelled') {
+            return;
+        }
         $this->db->run("UPDATE exchanges SET status = 'cancelled' WHERE id = ?", [$exchangeId]);
         $this->db->run('UPDATE exchange_assignments SET invalidated_at = UTC_TIMESTAMP(6) WHERE exchange_id = ? AND invalidated_at IS NULL', [$exchangeId]);
+        foreach ($this->db->all("SELECT profile_id FROM exchange_participants WHERE exchange_id = ? AND status <> 'declined'", [$exchangeId]) as $p) {
+            foreach ($this->controllers((int) $p['profile_id']) as $acc) {
+                if ($acc !== $organizerId) {
+                    $this->notifications->notify($acc, 'exchange', 'Um amigo-secreto foi cancelado', '"' . $ex['name'] . '" não vai mais acontecer. Presentes já reservados continuam com você.', '/amigo-secreto/' . $exchangeId, 'exchange-cancel:' . $exchangeId, 'exchange', $exchangeId);
+                }
+            }
+        }
     }
 
     /**
@@ -204,14 +264,18 @@ final class ExchangeService
             }
         }
         $ex['organizer_name'] = (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [(int) $ex['organizer_account_id']]);
+        $inGroup = $this->groupProfiles((int) $ex['group_id']);
         return [
             'exchange' => $ex,
             'organizer' => $organizer,
             'mine' => $mine,
             // Situação de participação é pública no evento; a relação de quem tirou quem nunca sai daqui.
-            'participants' => $this->db->all('SELECT ep.profile_id, ep.status, p.display_name FROM exchange_participants ep JOIN profiles p ON p.id = ep.profile_id WHERE ep.exchange_id = ? ORDER BY p.display_name', [$exchangeId]),
+            'participants' => array_map(
+                static fn (array $p): array => $p + ['in_group' => isset($inGroup[(int) $p['profile_id']])],
+                $this->db->all('SELECT ep.profile_id, ep.status, p.display_name FROM exchange_participants ep JOIN profiles p ON p.id = ep.profile_id WHERE ep.exchange_id = ? ORDER BY p.display_name', [$exchangeId]),
+            ),
             'exclusions' => $organizer ? $this->db->all('SELECT giver_profile_id, receiver_profile_id FROM exchange_exclusions WHERE exchange_id = ?', [$exchangeId]) : [],
-            'groupProfiles' => $organizer ? $this->groupProfiles((int) $ex['group_id']) : [],
+            'groupProfiles' => $organizer ? $inGroup : [],
         ];
     }
 
@@ -273,28 +337,58 @@ final class ExchangeService
                 return $pairs;
             }
         }
-        $givers = self::shuffle($people);
-        $result = [];
-        $used = [];
-        $search = function (int $i) use (&$search, &$result, &$used, $givers, $people, $ok): bool {
-            if ($i === count($givers)) {
-                return true;
+        // Busca com retrocesso: decide primeiro quem tem menos opções e abandona cedo os ramos em que
+        // já não há como todos tirarem alguém (emparelhamento), para grupos grandes não travarem a página.
+        $deadline = microtime(true) + 5;
+        $search = static function (array $result, array $free) use (&$search, $people, $ok, $deadline): ?array {
+            $left = array_values(array_diff($people, array_keys($result)));
+            if ($left === []) {
+                return $result;
             }
-            $g = $givers[$i];
-            foreach (self::shuffle($people) as $r) {
-                if (isset($used[$r]) || !$ok($g, $r, $result)) {
+            $options = [];
+            foreach ($left as $g) {
+                $options[$g] = array_values(array_filter($free, static fn (int $r): bool => $ok($g, $r, $result)));
+            }
+            if (microtime(true) > $deadline || !self::matchable($options)) {
+                return null;
+            }
+            uasort($options, static fn (array $a, array $b): int => count($a) <=> count($b));
+            $g = array_key_first($options);
+            foreach (self::shuffle($options[$g]) as $r) {
+                $found = $search($result + [$g => $r], array_values(array_diff($free, [$r])));
+                if ($found !== null) {
+                    return $found;
+                }
+            }
+            return null;
+        };
+        return $search([], self::shuffle($people));
+    }
+
+    /** Existe um jeito de dar uma pessoa diferente a cada um? (caminhos aumentantes) @param array<int,list<int>> $options */
+    private static function matchable(array $options): bool
+    {
+        $owner = [];
+        $assign = static function (int $g, array &$seen) use (&$assign, &$owner, $options): bool {
+            foreach ($options[$g] as $r) {
+                if (isset($seen[$r])) {
                     continue;
                 }
-                $result[$g] = $r;
-                $used[$r] = true;
-                if ($search($i + 1)) {
+                $seen[$r] = true;
+                if (!isset($owner[$r]) || $assign($owner[$r], $seen)) {
+                    $owner[$r] = $g;
                     return true;
                 }
-                unset($result[$g], $used[$r]);
             }
             return false;
         };
-        return $search(0) ? $result : null;
+        foreach (array_keys($options) as $g) {
+            $seen = [];
+            if (!$assign($g, $seen)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Fisher-Yates com random_int (CSPRNG). @param list<int> $a @return list<int> */

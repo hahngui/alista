@@ -88,4 +88,88 @@ final class ExchangeTest extends DatabaseTestCase
         $this->assertContains('Amigo-secreto', $b->get('/familia/grupos/' . $g)->body);
         $this->assertSame(200, $b->get('/familia/grupos/' . $g . '/amigo-secreto/novo')->status);
     }
+
+    /** @return array{0:array<string,int>,1:array<string,int>,2:int,3:int} contas, perfis, grupo e amigo-secreto já sorteado sem a Duda */
+    private function drawnWithoutDuda(): array
+    {
+        $ids = $profiles = [];
+        foreach (['Ana', 'Bia', 'Caio', 'Duda'] as $n) {
+            $ids[$n] = $this->makeAccount($n);
+            $profiles[$n] = $this->personalProfile($ids[$n]);
+        }
+        $g = $this->makeGroup($ids['Ana'], [$ids['Bia'], $ids['Caio'], $ids['Duda']]);
+        foreach ($profiles as $n => $p) {
+            $this->database->run('INSERT INTO group_profiles (group_id, profile_id, added_by) VALUES (?, ?, ?)', [$g, $p, $ids[$n]]);
+        }
+        $ex = $this->svc->create($ids['Ana'], $g, ['name' => 'Natal'], array_values($profiles))['id'];
+        foreach (['Ana', 'Bia', 'Caio'] as $n) {
+            $this->svc->respond($ids[$n], $ex, $profiles[$n], true);
+        }
+        $this->svc->draw($ids['Ana'], $ex);
+        return [$ids, $profiles, $g, $ex];
+    }
+
+    private function status(int $ex): string
+    {
+        return (string) $this->database->scalar('SELECT status FROM exchanges WHERE id = ?', [$ex]);
+    }
+
+    public function testDrawSurvivesWhatDoesNotChangeIt(): void
+    {
+        [$ids, $profiles, , $ex] = $this->drawnWithoutDuda();
+        // Alguém de fora não derruba o sorteio dos outros.
+        $out = $this->makeAccount('Estranho');
+        $this->assertThrows(HttpException::class, fn () => $this->svc->respond($out, $ex, $this->personalProfile($out), false));
+        $this->svc->respond($ids['Duda'], $ex, $profiles['Duda'], false); // recusou sem estar no sorteio
+        $this->svc->respond($ids['Bia'], $ex, $profiles['Bia'], true);    // repetiu a mesma resposta
+        $this->assertSame(false, $this->svc->setRules($ids['Ana'], $ex, [], false, array_values($profiles)));
+        $this->assertSame('drawn', $this->status($ex));
+        $this->svc->respond($ids['Bia'], $ex, $profiles['Bia'], false);
+        $this->assertSame('inviting', $this->status($ex));
+    }
+
+    public function testAddedPeopleAreInvitedAndCancelTellsParticipants(): void
+    {
+        [$ids, $profiles, $g, $ex] = $this->drawnWithoutDuda();
+        $eva = $this->makeAccount('Eva');
+        $this->database->run('INSERT INTO group_profiles (group_id, profile_id, added_by) VALUES (?, ?, ?)', [$g, $this->personalProfile($eva), $eva]);
+        $this->assertTrue($this->svc->setRules($ids['Ana'], $ex, [], false, [...array_values($profiles), $this->personalProfile($eva)]));
+        $this->assertSame(1, (int) $this->database->scalar("SELECT COUNT(*) FROM notifications WHERE account_id = ? AND title = 'Convite para amigo-secreto'", [$eva]));
+        $this->assertThrows(HttpException::class, fn () => $this->svc->setRules($ids['Ana'], $ex, [], false, [$profiles['Ana']]));
+        $this->svc->cancel($ids['Ana'], $ex);
+        $this->assertSame(1, (int) $this->database->scalar("SELECT COUNT(*) FROM notifications WHERE account_id = ? AND title = 'Um amigo-secreto foi cancelado'", [$ids['Bia']]));
+        $this->assertSame(0, (int) $this->database->scalar("SELECT COUNT(*) FROM notifications WHERE account_id = ? AND title = 'Um amigo-secreto foi cancelado'", [$ids['Ana']]));
+    }
+
+    /** Grupo grande sem solução precisa responder logo, não travar a página. */
+    public function testSolverGivesUpQuicklyOnLargeImpossibleGroups(): void
+    {
+        $people = range(1, 30);
+        $excluded = [];
+        foreach ([1, 2, 3] as $g) { // três pessoas que só podem tirar a 4 ou a 5
+            foreach ($people as $r) {
+                if (!in_array($r, [4, 5], true)) {
+                    $excluded[$g][$r] = true;
+                }
+            }
+        }
+        $t = microtime(true);
+        $this->assertSame(null, ExchangeService::solve($people, $excluded, true));
+        $this->assertTrue(microtime(true) - $t < 2.0, 'resposta rápida');
+        unset($excluded[3]);
+        $pairs = ExchangeService::solve($people, $excluded, true);
+        $this->assertTrue($pairs !== null && in_array($pairs[1], [4, 5], true) && in_array($pairs[2], [4, 5], true));
+    }
+
+    public function testPagesForEachSituation(): void
+    {
+        [, , , $ex] = $this->drawnWithoutDuda();
+        $duda = new Browser($this->database);
+        $duda->login('duda@exemplo.test');
+        $this->assertContains('precisa ser refeito', $duda->get('/amigo-secreto/' . $ex)->body);
+        $duda->post('/amigo-secreto/' . $ex . '/responder', ['perfil' => (string) $this->personalProfile((int) $this->database->scalar("SELECT id FROM accounts WHERE display_name = 'Duda'")), 'resposta' => 'nao']);
+        $page = $duda->get('/amigo-secreto/' . $ex)->body;
+        $this->assertContains('Você não vai participar', $page);
+        $this->assertNotContains('Aguardando o sorteio', $page);
+    }
 }

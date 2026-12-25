@@ -888,7 +888,7 @@ final class UI
     /* ================================================================ coletivo */
 
     private const COLLECTIVE_STATUS = [
-        'open' => 'Aberto', 'committed' => 'Meta comprometida', 'buying' => 'Em compra', 'bought' => 'Comprado',
+        'open' => 'Aberto', 'committed' => 'Meta alcançada', 'buying' => 'Em compra', 'bought' => 'Comprado',
         'delivered' => 'Entregue', 'cancelled' => 'Cancelado', 'closed' => 'Encerrado',
     ];
 
@@ -945,7 +945,7 @@ final class UI
     public static function secretSantaCard(array $p): string
     {
         $state = $p['state'] ?? 'waiting';
-        $meta = implode(' · ', array_filter([$p['date'] ?? null, isset($p['budget']) ? 'Até ' . $p['budget'] : null]));
+        $meta = implode(' · ', array_filter([$p['date'] ?? null, isset($p['budgetText']) ? $p['budgetText'] : (isset($p['budget']) ? 'Até ' . $p['budget'] : null)]));
         $body = '<div class="al-collective__head"><span class="al-eyebrow">Amigo-secreto</span>' . self::icon('shuffle') . '</div>'
             . '<h' . ($hl = max(2, min(4, (int) ($p['level'] ?? 2)))) . ' class="al-collective__title">' . self::e($p['title'] ?? '') . '</h' . $hl . '>'
             . ($meta ? '<p class="al-collective__meta">' . self::e($meta) . '</p>' : '');
@@ -961,14 +961,14 @@ final class UI
                 if ($state === 'redrawn') {
                     $body .= self::alert(['tone' => 'warning', 'title' => 'O sorteio foi refeito', 'message' => 'O resultado anterior não vale mais. Veja quem você tirou agora.']);
                 }
-                $body .= '<details class="al-reveal"><summary>' . self::icon('eye') . 'Ver quem eu tirei</summary>'
+                $body .= '<details class="al-reveal"><summary>' . self::icon('eye') . self::e($p['revealLabel'] ?? 'Ver quem eu tirei') . '</summary>'
                     . '<div class="al-reveal__body">' . self::avatar(['name' => $p['drawnName'] ?? '', 'decorative' => true])
                     . '<strong>' . self::e($p['drawnName'] ?? '') . '</strong>'
                     . (isset($p['drawnHref']) ? self::link(['label' => 'Ver a lista', 'href' => $p['drawnHref']]) : '') . '</div></details>'
-                    . self::privacyNote(['text' => 'Só você vê quem tirou. Ninguém vê quem tirou você.']);
+                    . self::privacyNote(['text' => $p['privacy'] ?? 'Só você vê quem tirou. Ninguém vê quem tirou você.']);
                 break;
             default:
-                $body .= '<p class="al-collective__meta">' . self::icon('clock') . ' Aguardando o sorteio.</p>';
+                $body .= '<p class="al-collective__meta">' . self::icon($p['noteIcon'] ?? 'clock') . ' ' . self::e($p['note'] ?? 'Aguardando o sorteio.') . '</p>';
         }
         if (!empty($p['organizer'])) {
             $body .= self::progress(['label' => 'Confirmaram participação', 'value' => (int) ($p['confirmed'] ?? 0), 'max' => max(1, (int) ($p['total'] ?? 0)),

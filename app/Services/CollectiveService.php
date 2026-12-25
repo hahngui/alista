@@ -18,9 +18,20 @@ use App\Policies\WishPolicy;
 final class CollectiveService
 {
     public const array STATUS_LABEL = [
-        'open' => 'Aberto', 'committed' => 'Meta comprometida', 'purchasing' => 'Em compra', 'purchased' => 'Comprado',
+        'open' => 'Aberto', 'committed' => 'Meta alcançada', 'purchasing' => 'Em compra', 'purchased' => 'Comprado',
         'delivered' => 'Entregue', 'cancelled' => 'Cancelado', 'closed_changed' => 'Encerrado por mudança no desejo',
     ];
+    /** Histórico em português (a tabela guarda a chave). */
+    public const array EVENT_LABEL = [
+        'created' => 'criou o coletivo, com meta de', 'invited' => 'convidou', 'joined' => 'entrou com', 'pledge_changed' => 'mudou a contribuição para',
+        'withdrawn' => 'saiu; tinha combinado', 'confirmed' => 'registrou recebimento de', 'unconfirmed' => 'desfez um registro de recebimento',
+        'disputed' => 'avisou que o valor recebido está errado', 'refund_refunded' => 'registrou uma devolução', 'refund_agreed' => 'registrou um acordo',
+        'goal_changed' => 'mudou a meta para', 'details_changed' => 'mudou os detalhes', 'cancelled' => 'cancelou o coletivo',
+        'status_open' => 'voltou para "ainda juntando"', 'status_committed' => 'marcou a meta como alcançada', 'status_purchasing' => 'começou a compra',
+        'status_purchased' => 'marcou como comprado', 'status_delivered' => 'marcou como entregue',
+    ];
+    /** Maior valor aceito: R$ 10 milhões (cabe com folga nas colunas INT). */
+    private const int MAX_CENTS = 1_000_000_000;
     private const array ACTIVE = ['open', 'committed', 'purchasing', 'purchased'];
 
     public function __construct(
@@ -39,7 +50,7 @@ final class CollectiveService
     {
         $this->assertCanGift($accountId, $recipientProfileId);
         $errors = [];
-        $title = WishInput::text($in['title'] ?? '');
+        $title = mb_substr(WishInput::text($in['title'] ?? ''), 0, 160);
         $goal = self::cents($in['goal'] ?? null);
         $mode = ($in['mode'] ?? 'free') === 'shares' ? 'shares' : 'free';
         $share = $mode === 'shares' ? self::cents($in['share'] ?? null) : null;
@@ -56,6 +67,12 @@ final class CollectiveService
         }
         if (($in['deadline'] ?? '') !== '' && $deadline === null) {
             $errors['deadline'] = 'Use uma data como 20/12/2026.';
+        }
+        if ($deadline !== null && $deadline < OccasionService::localToday('America/Sao_Paulo')->format('Y-m-d')) {
+            $errors['deadline'] = 'Essa data já passou.';
+        }
+        if ($share !== null && $goal !== null && $share > $goal) {
+            $errors['share'] = 'A cota precisa ser menor que a meta.';
         }
         if ($wishId !== null && ($units < 1 || $units > 99)) {
             $errors['units'] = 'Escolha quantas unidades o coletivo vai dar.';
@@ -87,7 +104,7 @@ final class CollectiveService
                 $poolId = $db->insert(
                     'INSERT INTO gift_pools (recipient_profile_id, wish_id, units, title, description, goal_cents, deadline, mode, share_cents, instructions, open_join, coordinator_account_id)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    [$recipientProfileId, $wishId, $wishId ? $units : 0, $title !== '' ? $title : (string) $wishTitle,
+                    [$recipientProfileId, $wishId, $wishId ? $units : 0, $title !== '' ? $title : mb_substr((string) $wishTitle, 0, 160),
                         mb_substr(WishInput::multiline($in['description'] ?? ''), 0, 1500) ?: null, $goal, $deadline, $mode, $share,
                         mb_substr(WishInput::multiline($in['instructions'] ?? ''), 0, 1000) ?: null, !empty($in['open_join']) ? 1 : 0, $accountId],
                 );
@@ -179,6 +196,9 @@ final class CollectiveService
     {
         $pool = $this->coordinated($coordinatorId, $poolId);
         $this->assertActive($pool);
+        if ($accountIds === []) {
+            throw new HttpException(422, 'Marque quem você quer convidar.');
+        }
         $allowed = array_column($this->eligible($coordinatorId, $poolId), 'id');
         $n = 0;
         foreach (array_unique(array_map('intval', $accountIds)) as $acc) {
@@ -187,8 +207,9 @@ final class CollectiveService
             }
             $this->db->run("INSERT INTO pool_members (pool_id, account_id, status) VALUES (?, ?, 'invited') ON DUPLICATE KEY UPDATE status = 'invited'", [$poolId, $acc]);
             $this->event($this->db, $poolId, null, $coordinatorId, 'invited', null, (string) $acc);
+            $times = (int) $this->db->scalar("SELECT COUNT(*) FROM pool_events WHERE pool_id = ? AND kind = 'invited' AND note = ?", [$poolId, (string) $acc]);
             // Aviso sem nome do destinatário no título (pode aparecer em prévia de notificação).
-            $this->notifications->notify($acc, 'collective', 'Convite para um presente coletivo', 'Abra para ver os detalhes e decidir se quer participar.', '/vou-presentear/coletivos/' . $poolId, 'pool-invite:' . $poolId, 'gift_pool', $poolId);
+            $this->notifications->notify($acc, 'collective', 'Convite para um presente coletivo', 'Abra para ver os detalhes e decidir se quer participar.', '/vou-presentear/coletivos/' . $poolId, 'pool-invite:' . $poolId . ($times > 1 ? ':' . $times : ''), 'gift_pool', $poolId);
             $n++;
         }
         return $n;
@@ -205,7 +226,7 @@ final class CollectiveService
             }
             $me = $db->one('SELECT * FROM pool_members WHERE pool_id = ? AND account_id = ? FOR UPDATE', [$poolId, $accountId]);
             $canJoin = $me !== null && in_array($me['status'], ['coordinator', 'invited', 'joined', 'withdrawn'], true)
-                || ($me === null && $pool['open_join'] && $this->profiles->canViewAsGiver($accountId, (int) $pool['recipient_profile_id']));
+                || (($me === null || $me['status'] === 'declined') && $pool['open_join'] && $this->profiles->canViewAsGiver($accountId, (int) $pool['recipient_profile_id']));
             if (!$canJoin) {
                 throw new HttpException(404, 'Coletivo não encontrado.');
             }
@@ -228,10 +249,15 @@ final class CollectiveService
                 $db->run('INSERT INTO pool_members (pool_id, account_id, status, pledged_cents, shares) VALUES (?, ?, ?, ?, ?)', [$poolId, $accountId, $status, $cents, $shares]);
                 $memberId = (int) $db->pdo()->lastInsertId();
             } else {
-                $db->run('UPDATE pool_members SET status = ?, pledged_cents = ?, shares = ? WHERE id = ?', [$status, $cents, $shares, (int) $me['id']]);
+                // Quem volta depois de sair retoma o que já tinha pago: a devolução pendente deixa de existir.
+                $db->run("UPDATE pool_members SET status = ?, pledged_cents = ?, shares = ?, refund_status = IF(refund_status = 'pending', 'none', refund_status) WHERE id = ?", [$status, $cents, $shares, (int) $me['id']]);
                 $memberId = (int) $me['id'];
+                $this->syncPending($db, $poolId);
             }
             $this->event($db, $poolId, $memberId, $accountId, $me === null || $me['status'] === 'invited' ? 'joined' : 'pledge_changed', $cents);
+            if ($others + $cents < (int) $pool['goal_cents'] && $pool['status'] === 'committed') {
+                $db->run("UPDATE gift_pools SET status = 'open' WHERE id = ?", [$poolId]);
+            }
             if ($others + $cents >= (int) $pool['goal_cents'] && $pool['status'] === 'open') {
                 $db->run("UPDATE gift_pools SET status = 'committed' WHERE id = ?", [$poolId]);
                 $this->notifications->notify((int) $pool['coordinator_account_id'], 'collective', 'A meta do coletivo foi alcançada', 'Confira as contribuições e organize a compra.', '/vou-presentear/coletivos/' . $poolId, 'pool-goal:' . $poolId, 'gift_pool', $poolId);
@@ -271,6 +297,15 @@ final class CollectiveService
     {
         $this->coordinated($coordinatorId, $poolId);
         $m = $this->member($poolId, $memberId);
+        if (!in_array($m['status'], ['coordinator', 'joined', 'withdrawn'], true)) {
+            throw new HttpException(422, 'Essa pessoa ainda não participa do coletivo.');
+        }
+        if ($cents <= 0) {
+            // Zero desfaz um registro feito por engano.
+            $this->db->run('UPDATE pool_members SET confirmed_cents = 0, confirmed_at = NULL, disputed_at = NULL, dispute_note = NULL WHERE id = ?', [$memberId]);
+            $this->event($this->db, $poolId, $memberId, $coordinatorId, 'unconfirmed', null);
+            return;
+        }
         $this->db->run('UPDATE pool_members SET confirmed_cents = ?, confirmed_at = UTC_TIMESTAMP(6), disputed_at = NULL, dispute_note = NULL WHERE id = ?', [max(0, $cents), $memberId]);
         $this->event($this->db, $poolId, $memberId, $coordinatorId, 'confirmed', max(0, $cents));
         if ((int) $m['account_id'] !== $coordinatorId) {
@@ -281,6 +316,9 @@ final class CollectiveService
     public function dispute(int $accountId, int $poolId, string $note): void
     {
         $m = $this->db->one('SELECT * FROM pool_members WHERE pool_id = ? AND account_id = ?', [$poolId, $accountId]) ?? throw new HttpException(404, 'Participação não encontrada.');
+        if ($m['confirmed_at'] === null) {
+            throw new HttpException(422, 'Quem organiza ainda não registrou o seu pagamento.');
+        }
         $note = mb_substr(WishInput::multiline($note), 0, 500);
         $this->db->run('UPDATE pool_members SET disputed_at = UTC_TIMESTAMP(6), dispute_note = ? WHERE id = ?', [$note ?: null, (int) $m['id']]);
         $this->event($this->db, $poolId, (int) $m['id'], $accountId, 'disputed', null, $note ?: null);
@@ -295,8 +333,37 @@ final class CollectiveService
         $this->member($poolId, $memberId);
         $this->db->run("UPDATE pool_members SET refund_status = ? WHERE id = ? AND refund_status = 'pending'", [$how === 'refunded' ? 'refunded' : 'agreed', $memberId]);
         $this->event($this->db, $poolId, $memberId, $coordinatorId, 'refund_' . $how, null);
-        $left = (int) $this->db->scalar("SELECT COUNT(*) FROM pool_members WHERE pool_id = ? AND refund_status = 'pending'", [$poolId]);
-        $this->db->run('UPDATE gift_pools SET needs_resolution = ? WHERE id = ?', [$left > 0 ? 1 : 0, $poolId]);
+        $this->syncPending($this->db, $poolId);
+    }
+
+    private function syncPending(Database $db, int $poolId): void
+    {
+        $left = (int) $db->scalar("SELECT COUNT(*) FROM pool_members WHERE pool_id = ? AND refund_status = 'pending'", [$poolId]);
+        $db->run('UPDATE gift_pools SET needs_resolution = ? WHERE id = ?', [$left > 0 ? 1 : 0, $poolId]);
+    }
+
+    /** Corrige prazo, detalhes e instruções (uma chave Pix errada não pode obrigar a criar outro coletivo). */
+    public function changeDetails(int $coordinatorId, int $poolId, array $in): void
+    {
+        $pool = $this->coordinated($coordinatorId, $poolId);
+        $this->assertActive($pool);
+        $title = mb_substr(WishInput::text($in['title'] ?? ''), 0, 160);
+        $deadline = self::date($in['deadline'] ?? null);
+        if ($title === '') {
+            throw new HttpException(422, 'O coletivo precisa de um nome.');
+        }
+        if (trim((string) ($in['deadline'] ?? '')) !== '' && $deadline === null) {
+            throw new HttpException(422, 'Digite o prazo como 20/12/2026.');
+        }
+        $instructions = mb_substr(WishInput::multiline($in['instructions'] ?? ''), 0, 1000) ?: null;
+        $this->db->run('UPDATE gift_pools SET title = ?, description = ?, deadline = ?, instructions = ? WHERE id = ?',
+            [$title, mb_substr(WishInput::multiline($in['description'] ?? ''), 0, 1500) ?: null, $deadline, $instructions, $poolId]);
+        $this->event($this->db, $poolId, null, $coordinatorId, 'details_changed', null);
+        if ($instructions !== null && $instructions !== $pool['instructions']) {
+            foreach ($this->participants($poolId, $coordinatorId) as $acc) {
+                $this->notifications->notify($acc, 'collective', 'As instruções de um coletivo mudaram', 'Confira antes de pagar.', '/vou-presentear/coletivos/' . $poolId, null, 'gift_pool', $poolId);
+            }
+        }
     }
 
     public function changeGoal(int $coordinatorId, int $poolId, int $goalCents): void
@@ -319,9 +386,16 @@ final class CollectiveService
     {
         $pool = $this->coordinated($coordinatorId, $poolId);
         $order = ['open' => 0, 'committed' => 1, 'purchasing' => 2, 'purchased' => 3, 'delivered' => 4];
-        if (!isset($order[$to], $order[$pool['status']]) || $to === 'open') {
+        if (!isset($order[$to], $order[$pool['status']])) {
             throw new HttpException(422, 'Essa mudança não é possível.');
         }
+        if ($to === 'open' || $to === 'committed') {
+            $to = $this->totals($poolId)['remaining'] > 0 ? 'open' : 'committed';
+        }
+        if ($to === $pool['status']) {
+            return;
+        }
+        $forward = $order[$to] > $order[$pool['status']];
         $this->db->transaction(function (Database $db) use ($pool, $poolId, $to, $coordinatorId): void {
             if ($pool['wish_id'] !== null) {
                 $db->one('SELECT id FROM wishes WHERE id = ? FOR UPDATE', [(int) $pool['wish_id']]);
@@ -332,7 +406,7 @@ final class CollectiveService
             $db->run("UPDATE reservations SET status = ?, status_changed_at = UTC_TIMESTAMP(6) WHERE gift_pool_id = ? AND status IN ('reserved','purchased','delivered')", [$rstatus, $poolId]);
             $this->event($db, $poolId, null, $coordinatorId, 'status_' . $to, null);
         });
-        foreach ($this->participants($poolId, $coordinatorId) as $acc) {
+        foreach ($forward ? $this->participants($poolId, $coordinatorId) : [] as $acc) {
             $this->notifications->notify($acc, 'collective', 'O presente coletivo avançou', 'Situação: ' . mb_strtolower(self::STATUS_LABEL[$to]) . '.', '/vou-presentear/coletivos/' . $poolId, 'pool-status:' . $poolId . ':' . $to, 'gift_pool', $poolId);
         }
     }
@@ -384,7 +458,7 @@ final class CollectiveService
             "SELECT g.id, g.title, g.status, g.open_join, m.status AS my_status FROM gift_pools g
                LEFT JOIN pool_members m ON m.pool_id = g.id AND m.account_id = ?
               WHERE g.wish_id = ? AND g.status IN ('open','committed','purchasing','purchased')
-                AND (g.open_join = 1 OR m.id IS NOT NULL)",
+                AND (g.open_join = 1 OR m.status IN ('coordinator','invited','joined','withdrawn'))",
             [$accountId, $wishId],
         );
     }
@@ -464,7 +538,8 @@ final class CollectiveService
             return null;
         }
         $f = \ALista\Mask::moedaParaFloat($v);
-        return $f === null ? null : (int) round($f * 100);
+        $c = $f === null ? null : (int) round($f * 100);
+        return $c !== null && $c > self::MAX_CENTS ? null : $c;
     }
 
     public static function date(mixed $v): ?string

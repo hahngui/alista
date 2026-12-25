@@ -49,7 +49,7 @@ final class ExchangeController extends Controller
     {
         $account = $this->account($request);
         $v = $this->c->get(ExchangeService::class)->view($account, (int) $request->param('id'));
-        return $this->page('amigo-secreto/ver', 'familia', ['title' => $v['exchange']['name']] + $v);
+        return $this->page('amigo-secreto/ver', 'familia', ['title' => $v['exchange']['name'], 'myProfileId' => (int) $this->c->get(\App\Core\Database::class)->scalar("SELECT id FROM profiles WHERE kind = 'personal' AND account_id = ?", [$account])] + $v);
     }
 
     public function act(Request $request): Response
@@ -63,7 +63,7 @@ final class ExchangeController extends Controller
                 case 'responder':
                     $yes = $request->input('resposta') === 'sim';
                     $svc->respond($account, $id, (int) $request->input('perfil'), $yes);
-                    return $this->back($back, $yes ? 'Participação confirmada.' : 'Resposta registrada.');
+                    return $this->back($back, $yes ? 'Participação confirmada.' : 'Anotado: fora deste amigo-secreto.');
                 case 'regras':
                     $pairs = [];
                     foreach ((array) $request->input('exclusoes', []) as $x) {
@@ -71,14 +71,16 @@ final class ExchangeController extends Controller
                             $pairs[] = [(int) $m[1], (int) $m[2]];
                         }
                     }
-                    $svc->setRules($account, $id, $pairs, !empty($request->input('no_reciprocal')), array_map('intval', (array) $request->input('perfis', [])));
-                    return $this->back($back, 'Regras salvas.');
+                    $drawn = $svc->view($account, $id)['exchange']['status'] === 'drawn';
+                    $changed = $svc->setRules($account, $id, $pairs, !empty($request->input('no_reciprocal')), array_map('intval', (array) $request->input('perfis', [])));
+                    return $this->back($back . '#organizar', !$changed ? 'Nada mudou.' : ($drawn ? 'Salvo. O sorteio anterior não vale mais: sorteie de novo.' : 'Participantes e restrições salvos.'));
                 case 'sortear':
                     $n = $svc->draw($account, $id);
                     return $this->back($back, 'Sorteio feito com ' . $n . ' participantes. Cada pessoa vê só quem tirou.');
                 case 'cancelar':
+                    $group = (int) $svc->view($account, $id)['exchange']['group_id'];
                     $svc->cancel($account, $id);
-                    return $this->back('/familia', 'Amigo-secreto cancelado.');
+                    return $this->back('/familia/grupos/' . $group . '#amigo-secreto', 'Amigo-secreto cancelado.');
             }
         } catch (HttpException $e) {
             if ($e->status === 404) {

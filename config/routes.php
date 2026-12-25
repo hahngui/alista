@@ -139,7 +139,7 @@ return static function (Router $r): void {
     $r->get('/coletivos/novo', [CollectiveController::class, 'createForm']);
     $r->post('/coletivos', [CollectiveController::class, 'create']);
     $r->get('/vou-presentear/coletivos/{id:\d+}', [CollectiveController::class, 'show']);
-    $r->post('/vou-presentear/coletivos/{id:\d+}/{acao:participar|recusar|desistir|contestar|convidar|meta|avancar|cancelar}', [CollectiveController::class, 'act']);
+    $r->post('/vou-presentear/coletivos/{id:\d+}/{acao:participar|recusar|desistir|contestar|convidar|meta|detalhes|avancar|cancelar}', [CollectiveController::class, 'act']);
     $r->post('/vou-presentear/coletivos/{id:\d+}/membros/{m:\d+}/{acao:confirmar|devolvido|acordo}', [CollectiveController::class, 'memberAct']);
 
     // Amigo-secreto (E4, PRD 12)
