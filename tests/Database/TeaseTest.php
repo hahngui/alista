@@ -119,6 +119,9 @@ final class TeaseTest extends DatabaseTestCase
         $this->assertContains('A lista de presentes de Ana', $page->body);
         $this->assertContains('Bicicleta azul', $page->body);
         $this->assertSame('/minha-lista', $a->get($path)->headers['Location'] ?? '');
+        // Quem já é da família vai direto à lista, sem ouvir que "ainda não participa".
+        preg_match('~/p/l(\d+)~', $path, $id);
+        $this->assertSame('/familia/perfis/' . $id[1], $b->get($path)->headers['Location'] ?? '');
 
         $b->post("/desejos/$wish/reservar", ['_idem' => 'chave-tease-2', 'quantidade' => '1']);
         $mine = $b->get('/vou-presentear')->body;

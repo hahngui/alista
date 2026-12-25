@@ -144,8 +144,8 @@ final class OAuthController extends Controller
         $url = rtrim((string) $this->c->get(\App\Core\Config::class)->get('app.url', ''), '/') . '/mcp';
         $data = ['title' => 'Usar A Lista no ChatGPT ou no Claude', 'mcpUrl' => $url];
         return $this->auth()->accountId() !== null
-            ? $this->page('oauth/ajuda', 'meu-perfil', $data)
-            : $this->publicPage('oauth/ajuda', $data);
+            ? $this->page('oauth/ajuda', 'meu-perfil', $data + ['public' => false])
+            : $this->publicPage('oauth/ajuda', $data + ['public' => true]);
     }
 
     public function connections(Request $request): Response

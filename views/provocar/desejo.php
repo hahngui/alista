@@ -7,7 +7,7 @@ use ALista\UI;
 $volta = '/entrar?volta=' . rawurlencode('/desejos/' . (int) $wish['id']);
 ?>
 <div class="al-auth al-tease">
-  <?= UI::logo(['layout' => 'horizontal']) ?>
+  <a class="al-auth__home" href="/" aria-label="A Lista, ir para o início"><?= UI::logo(['layout' => 'horizontal', 'label' => null]) ?></a>
   <p class="al-eyebrow">Lista de <?= $e($first) ?></p>
   <div class="al-tease__card">
     <?php if ($wish['media_id'] !== null): ?>

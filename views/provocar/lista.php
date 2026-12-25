@@ -7,8 +7,7 @@ use ALista\UI;
 $volta = '/entrar?volta=' . rawurlencode('/familia/perfis/' . (int) $list['profile_id']);
 ?>
 <div class="al-auth al-tease">
-  <?= UI::logo(['layout' => 'horizontal']) ?>
-  <p class="al-eyebrow">A Lista</p>
+  <a class="al-auth__home" href="/" aria-label="A Lista, ir para o início"><?= UI::logo(['layout' => 'horizontal', 'label' => null]) ?></a>
   <h1 class="al-auth__title">Os presentes que <?= $e($first) ?> quer ganhar</h1>
   <ul class="al-tease__grid">
     <?php foreach ($list['items'] as $it): ?>

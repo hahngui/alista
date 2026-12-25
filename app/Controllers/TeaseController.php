@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
+use App\Policies\ProfilePolicy;
 use App\Policies\WishPolicy;
 use App\Services\MediaService;
 use App\Services\TeaseService;
@@ -51,10 +52,16 @@ final class TeaseController extends Controller
 
         $list = $svc->publicList($id);
         if ($list === null) {
-            return $this->gone();
+            return $this->gone(true);
         }
-        if ($viewer !== null && $this->c->get(WishPolicy::class)->canManageProfile($viewer, $id)) {
-            return Response::redirect('/minha-lista');
+        if ($viewer !== null) {
+            $profiles = $this->c->get(ProfilePolicy::class);
+            if ($profiles->isOwnPersonal($viewer, $id)) {
+                return Response::redirect('/minha-lista');
+            }
+            if ($profiles->canViewAsGiver($viewer, $id) || $profiles->canManage($viewer, $id)) {
+                return Response::redirect('/familia/perfis/' . $id);
+            }
         }
         $first = TeaseService::firstName($list['profile_name']);
         $cover = $svc->listCoverWish($id);
@@ -112,9 +119,10 @@ final class TeaseController extends Controller
         ]);
     }
 
-    private function gone(): Response
+    private function gone(bool $list = false): Response
     {
-        return $this->publicPage('provocar/indisponivel', ['title' => 'Este desejo não está mais na lista', 'noindex' => true], 404);
+        $title = $list ? 'Esta lista não está mais disponível' : 'Este desejo não está mais na lista';
+        return $this->publicPage('provocar/indisponivel', ['title' => $title, 'list' => $list, 'noindex' => true], 404);
     }
 
     private static function jpeg(string $bytes): ?string

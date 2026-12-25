@@ -1,11 +1,22 @@
-<?php use ALista\UI; ?>
+<?php
+/** Como conectar o ChatGPT ou o Claude. Variáveis: $mcpUrl, $public (sem login: traz o próprio topo). */
+use ALista\UI;
+?>
+<?php if ($public): ?>
+<div class="al-landing-wrap al-help-page">
+<?= UI::appHeader(['homeHref' => '/']) ?>
+<?php else: ?>
+<header class="al-page-head al-page-head--back">
+  <?= UI::button(['label' => $backLabel('Assistentes conectados'), 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil/assistentes'), 'class' => 'al-back']) ?>
+</header>
+<?php endif ?>
 <h1 class="al-page-title">Usar A Lista no ChatGPT ou no Claude</h1>
 <p class="al-section__text">Depois de conectar, é só pedir: "o que a minha mãe quer de Natal?", "adiciona este link na minha lista", "reserva o livro para o meu primo".
 O assistente pede para você entrar em A Lista uma vez e confirmar.</p>
 
 <section class="al-section" aria-labelledby="endereco">
-  <h2 id="endereco">Endereço para colar</h2>
-  <p class="al-section__text"><strong><?= $e($mcpUrl) ?></strong></p>
+  <h2 id="endereco" class="al-sr">Endereço de A Lista</h2>
+  <?= UI::shareLink(['id' => 'mcp-url', 'url' => $mcpUrl, 'label' => 'Endereço para colar', 'copiedMessage' => 'Endereço copiado.']) ?>
 </section>
 
 <section class="al-section" aria-labelledby="chatgpt">
@@ -27,3 +38,4 @@ O assistente pede para você entrar em A Lista uma vez e confirmar.</p>
 </section>
 
 <?= UI::alert(['tone' => 'success', 'title' => 'A surpresa continua', 'message' => 'Nem o assistente fica sabendo o que reservaram para você.']) ?>
+<?php if ($public): ?></div><?php endif ?>

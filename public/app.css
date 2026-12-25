@@ -95,15 +95,17 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 /* E6: central de avisos e preferências */
 .al-header-end { display: flex; align-items: center; gap: var(--space-8); }
 .al-bell { position: relative; }
-.al-bell__count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--danger, #b3261e); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
-.al-pref { padding: var(--space-12) 0; border-bottom: 1px solid var(--border, rgba(0,0,0,.08)); }
-.al-public-narrow { max-width: 480px; margin: 0 auto; padding: var(--space-24) var(--space-16); }
+.al-bell__count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--danger, #b3261e); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+fieldset.al-pref { margin: 0; padding: var(--space-12) var(--space-16); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.al-pref > legend { float: left; width: 100%; padding: 0; font-weight: 700; font-size: 17px; line-height: 24px; color: var(--brand-plum); }
+.al-pref > legend + * { clear: both; }
+.al-pref .al-help { font-size: 15px; line-height: 22px; }
 .al-bullets { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-8); color: var(--text-secondary); }
 .al-ops { display: grid; gap: var(--space-4); margin: 0; }
 .al-ops__row { display: flex; justify-content: space-between; gap: var(--space-12); padding: var(--space-8) 0; border-bottom: 1px solid var(--border); }
 .al-ops__row dt { color: var(--text-secondary); }
 .al-ops__row dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.al-ops__state { display: inline-block; padding: 0 var(--space-8); border-radius: 999px; font-size: 0.8125rem; font-weight: 600; }
+.al-ops__state { display: inline-block; padding: 0 var(--space-8); border-radius: 999px; font-size: 14px; font-weight: 600; }
 .al-ops__state--ok { background: var(--success-soft); color: var(--success); }
 .al-ops__state--warn { background: var(--warning-soft); color: var(--warning); }
 .al-table-wrap { overflow-x: auto; }
@@ -122,7 +124,7 @@ fieldset.al-form__row > legend { grid-column: 1 / -1; padding: 0; margin-bottom:
 .al-tease__img { width: 100%; max-height: 360px; object-fit: contain; border-radius: var(--radius-card); background: var(--surface); }
 .al-tease__img--icon { display: grid; place-items: center; aspect-ratio: 4 / 3; color: var(--brand-plum); }
 .al-tease__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); margin: 0; padding: 0; list-style: none; }
-.al-tease__grid li { display: grid; gap: var(--space-8); font-size: 15px; line-height: 20px; }
+.al-tease__grid li { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-wrap: anywhere; gap: var(--space-8); font-size: 15px; line-height: 20px; }
 .al-tease__grid .al-tease__img { aspect-ratio: 1; max-height: none; object-fit: cover; }
 .al-tease__small { font-size: 15px; }
 .al-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); }
@@ -576,3 +578,19 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
 .al-page-head > .al-dest { flex: 1 0 100%; }
 /* Quem navega pelo teclado não perde o campo atrás da barra de salvar. */
 html:has(.al-wish-form__actions) { scroll-padding-bottom: calc(var(--al-nav-h) + 170px); }
+
+/* Avisos, erros e páginas públicas (dez/2026): nada de texto pequeno demais para ler e links na cor da marca. */
+.al-page .al-toast, .al-page .al-alert__text { font-size: 16px; line-height: 24px; }
+.al-page .al-notice__text span { font-size: 15px; line-height: 22px; }
+.al-page .al-notice__text small, .al-page .al-acting__text small { font-size: 14px; line-height: 20px; }
+.al-page .al-eyebrow { font-size: 14px; line-height: 20px; letter-spacing: .08em; }
+.al-page .al-row__text small { font-size: 15px; line-height: 22px; }
+.al-page > main .al-alert--moved { margin: 0 0 var(--space-16); }
+.al-page > main > .al-alert--moved:first-child:not(.al-screen__content > *) { max-width: 640px; margin: var(--space-16) auto; }
+.al-landing-foot a, .al-help-index a { color: var(--brand-plum); font-weight: 600; text-underline-offset: 3px; min-height: 48px; }
+/* Tela deitada em aparelho com recorte (viewport-fit=cover): o conteúdo não entra embaixo da câmera. */
+@supports (padding: max(0px)) {
+  body.al-page { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+}
+.al-help-page > .al-page-title { margin-top: var(--space-24); }
+.al-page-head + .al-actions > .al-inline-form > .al-btn--ghost { margin-left: calc(-1 * var(--space-12)); }

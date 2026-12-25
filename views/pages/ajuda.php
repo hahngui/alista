@@ -58,6 +58,6 @@ $faq = [
   <?php foreach ($answers as $a): ?><p class="al-section__text"><?= $e($a) ?></p><?php endforeach ?>
 </section>
 <?php endforeach ?>
-<p class="al-section__text"><?= UI::link(['label' => 'Usar A Lista com o ChatGPT ou o Claude', 'href' => '/conectar-assistente']) ?></p>
+<p class="al-landing-foot"><a href="/conectar-assistente">Usar A Lista com o ChatGPT ou o Claude</a></p>
 <p class="al-section__text"><?= UI::link(['label' => $loggedIn ? 'Voltar ao início' : 'Entrar ou criar conta', 'href' => $loggedIn ? '/inicio' : '/entrar']) ?></p>
 </div>

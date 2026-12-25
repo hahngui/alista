@@ -16,7 +16,13 @@ final class HomeController extends Controller
         if ($this->auth()->accountId() !== null) {
             return Response::redirect('/inicio');
         }
-        return $this->view('pages/landing', ['title' => 'A Lista · Seu app de desejos e presentes'], layout: 'public');
+        $base = rtrim((string) $this->c->get(\App\Core\Config::class)->get('app.url', ''), '/');
+        return $this->view('pages/landing', ['title' => 'A Lista · Seu app de desejos e presentes', 'og' => [
+            'title' => 'A Lista · Seu app de desejos e presentes',
+            'description' => 'Peça o que você quer. Sua família combina os presentes entre si e guarda a surpresa.',
+            'image' => $base . TeaseController::FALLBACK_IMAGE,
+            'url' => $base . '/',
+        ]], layout: 'public');
     }
 
     /** U28: ajuda pública, funciona com ou sem login. */
