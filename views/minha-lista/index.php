@@ -50,6 +50,8 @@ $cards = array_map(static function (array $c) use ($csrf, $here): array {
 </nav>
 <?php endif ?>
 
+<?php if ($priceChecks !== [] && !$hasFilter) { require __DIR__ . '/../desejo/_confira-preco.php'; } ?>
+
 <?php if ($hasFilter || $total > 6): ?>
 <?php if ($chips !== []): ?>
 <ul class="al-chips" aria-label="Filtros em uso">

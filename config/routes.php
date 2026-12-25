@@ -115,6 +115,7 @@ return static function (Router $r): void {
     $r->post('/desejos/{id:\d+}', [WishController::class, 'save']);
     $r->post('/desejos/{id:\d+}/rascunho', [WishController::class, 'autosave']);
     $r->post('/desejos/{id:\d+}/favorito', [WishController::class, 'favorite']);
+    $r->post('/desejos/{id:\d+}/preco-certo', [WishController::class, 'confirmPrice']);
     $r->post('/desejos/{id:\d+}/receber', [WishController::class, 'receive']);
     $r->post('/desejos/{id:\d+}/arquivar', [WishController::class, 'archive']);
     $r->post('/desejos/{id:\d+}/descartar', [WishController::class, 'discard']);

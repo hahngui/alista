@@ -56,6 +56,7 @@ final class WishController extends Controller
                 'title' => $row['title'], 'isManaged' => $isManaged, 'profileName' => $ctx['profileRow']['display_name'],
                 'wish' => WishProjection::forOwner($row) + ['main_media_id' => $row['main_media_id'], 'manual_price_cents' => $row['manual_price_cents'], 'manual_currency' => $row['manual_currency'], 'source_url' => $row['source_url'], 'variant_sku' => $row['variant_sku']],
                 'offers' => $svc->offers($id), 'media' => $media, 'groups' => $this->groupNames($svc->sharedGroupIds($id)),
+                'priceChecks' => $row['status'] === 'active' && $row['price_check'] && $row['manual_price_cents'] !== null ? [$row] : [], 'priceCheckReturn' => '/desejos/' . $id,
                 'giverView' => $giverView, 'idem' => bin2hex(random_bytes(16)),
                 'tease' => $row['status'] === 'active' ? [
                     'id' => 'desejo-' . $id, 'title' => 'Provocar pelo WhatsApp',
@@ -204,6 +205,8 @@ final class WishController extends Controller
             $this->c->get(\App\Core\Session::class)->set('_old', array_diff_key($body, ['_csrf' => 1]));
             return Response::redirect('/desejos/' . $id . '/editar' . ($batch !== null ? '?volta=' . $batch : '') . '#erros');
         }
+        // Quem salvou viu o preço na tela: não pede para conferir de novo.
+        $this->c->get(WishService::class)->confirmPrice($account, $id);
         $after = (string) $this->c->get(Database::class)->scalar('SELECT status FROM wishes WHERE id = ?', [$id]);
         $this->flash(match (true) {
             $after === 'archived' => 'Desejo tirado de todos os grupos. Ele saiu da lista e ficou em Arquivados.',
@@ -226,6 +229,15 @@ final class WishController extends Controller
             return $this->json(['ok' => true, 'favorite' => $saved]);
         }
         $this->flash($on ? 'Marcado como “quero muito”.' : 'Tirado dos “quero muito”.');
+        return Response::redirect(self::safeReturn($request->input('volta'), '/desejos/' . $id));
+    }
+
+    /** "Está certo" no pedido "Confira o preço". */
+    public function confirmPrice(Request $request): Response
+    {
+        $id = (int) $request->param('id');
+        $this->c->get(WishService::class)->confirmPrice($this->account($request), $id);
+        $this->flash('Preço confirmado.');
         return Response::redirect(self::safeReturn($request->input('volta'), '/desejos/' . $id));
     }
 

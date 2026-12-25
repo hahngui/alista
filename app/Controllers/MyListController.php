@@ -34,6 +34,7 @@ final class MyListController extends Controller
         return $this->page('minha-lista/index', 'minha-lista', [
             'title' => 'Minha lista',
             'cards' => array_map([WishPresenter::class, 'ownerCard'], $res['items']), 'total' => $res['total'], 'page' => $page, 'perPage' => self::PAGE,
+            'priceChecks' => $tab === 'active' ? $this->c->get(WishService::class)->pricesToCheck($ctx['profile']) : [], 'priceCheckReturn' => '/minha-lista',
             'tab' => $tab, 'filters' => $filters, 'counts' => array_column($counts, 'n', 'status'),
             'isManaged' => $ctx['profileRow']['kind'] === 'managed', 'profileName' => $ctx['profileRow']['display_name'],
             'tease' => $tab === 'active' ? [

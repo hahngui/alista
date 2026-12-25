@@ -427,6 +427,23 @@ final class WishService
         return $w;
     }
 
+    /** Preços antigos a conferir na lista em uso (migração 0034). Quem chama já conferiu que a conta cuida do perfil. */
+    public function pricesToCheck(int $profileId): array
+    {
+        return $this->db->all(
+            "SELECT id, title, manual_price_cents, manual_currency FROM wishes
+              WHERE profile_id = ? AND status = 'active' AND price_check = 1 AND manual_price_cents IS NOT NULL ORDER BY id",
+            [$profileId],
+        );
+    }
+
+    /** O preço foi confirmado ou editado por quem cuida da lista: o pedido "Confira o preço" não volta. */
+    public function confirmPrice(int $accountId, int $wishId): void
+    {
+        $this->ownedWish($accountId, $wishId);
+        $this->db->run('UPDATE wishes SET price_check = 0 WHERE id = ? AND price_check = 1', [$wishId]);
+    }
+
     /** @return list<array> ofertas visíveis a quem pode ver o desejo; dados públicos de loja. */
     public function offers(int $wishId): array
     {

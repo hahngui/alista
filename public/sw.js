@@ -1,7 +1,7 @@
 /* A Lista — service worker. Guarda só a estrutura pública (estilos, scripts, fontes, ícones e a página
    sem conexão). Páginas e dados da pessoa nunca ficam no cache. Push: conteúdo genérico, destino interno. */
 'use strict';
-var VERSION = 'alista-v11';
+var VERSION = 'alista-v12';
 var PRECACHE = [
   '/offline.html',
   '/alista/tokens.css', '/alista/alista.css', '/alista/alista.js',

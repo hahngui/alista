@@ -27,6 +27,8 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
   <?= UI::alert(['tone' => 'info', 'title' => 'Arquivado', 'message' => 'Este desejo não aparece mais para a família.']) ?>
 <?php endif ?>
 
+<?php if ($priceChecks !== []) { require __DIR__ . '/_confira-preco.php'; } ?>
+
 <article class="al-detail">
   <div class="al-detail__media">
     <?php if ($main): ?>

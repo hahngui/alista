@@ -133,4 +133,42 @@ final class SecondCheckTest extends DatabaseTestCase
         $ana->post($url . '/link', ['url' => 'www.loja.com.br/vaso', 'label' => '']);
         $this->assertSame('https://www.loja.com.br/vaso', $this->database->scalar('SELECT url FROM idea_links'));
     }
+
+    public function testOldLowPricesAskOnlyTheOwnerToCheck(): void
+    {
+        $db = $this->database;
+        $bia = $this->personalProfile($this->acc['Bia']);
+        $mk = function (string $title, int $cents, string $at = '2026-12-20 10:00:00') use ($db, $bia): int {
+            $w = $db->insert("INSERT INTO wishes (profile_id, author_account_id, type, status, title, manual_price_cents, manual_currency, created_at) VALUES (?, ?, 'product', 'active', ?, ?, 'BRL', ?)", [$bia, $this->acc['Bia'], $title, $cents, $at]);
+            $db->run('INSERT INTO wish_units (wish_id, seq) VALUES (?, 1)', [$w]);
+            $this->shareWish($w, $this->group, $this->acc['Bia']);
+            return $w;
+        };
+        $bike = $mk('Patinete', 300);
+        $shoe = $mk('Sapato', 250);
+        $mk('Livro de bolso', 1990);
+        $mk('Televisor', 150000);
+        $mk('Adesivo novo', 300, '2026-12-25 12:00:00');
+        $fromStore = $mk('Caneta da loja', 500);
+        $db->run("INSERT INTO offers (wish_id, url, url_hash, price_cents, currency, price_kind, source, is_primary) VALUES (?, 'https://loja.test/c', UNHEX(SHA2('c', 256)), 500, 'BRL', 'exact', 'import', 1)", [$fromStore]);
+        $before = $db->all('SELECT id, manual_price_cents FROM wishes ORDER BY id');
+        $db->run((require ALISTA_ROOT . '/database/migrations/0034_price_check.php')[1]);
+        $this->assertSame($before, $db->all('SELECT id, manual_price_cents FROM wishes ORDER BY id'), 'nenhum preço muda');
+        $this->assertSame([$bike, $shoe], array_map('intval', array_column($db->all('SELECT id FROM wishes WHERE price_check = 1 ORDER BY id'), 'id')));
+
+        $b = $this->login('Bia');
+        $this->assertContains('Confira estes preços', $b->get('/minha-lista')->body);
+        $this->assertContains('Confira o preço', $b->get("/desejos/$bike")->body);
+        $ana = $this->login('Ana');
+        foreach (["/desejos/$bike", "/familia/perfis/$bia"] as $path) {
+            $this->assertTrue(!str_contains($ana->get($path)->body, 'Confira'), 'quem presenteia não vê');
+        }
+        $this->assertSame(404, $ana->post("/desejos/$bike/preco-certo")->status);
+
+        $this->assertSame('/minha-lista', $b->post("/desejos/$bike/preco-certo", ['volta' => '/minha-lista'])->headers['Location']);
+        $this->assertTrue(!str_contains($b->get("/desejos/$bike")->body, 'Confira o preço'));
+        $b->post("/desejos/$shoe", ['intent' => 'publish', 'title' => 'Sapato', 'type' => 'product', 'quantity' => '1', 'manual_price' => '250', 'manual_currency' => 'BRL', 'groups' => [(string) $this->group]]);
+        $this->assertSame([25000, 0], array_map('intval', array_values($db->one('SELECT manual_price_cents, price_check FROM wishes WHERE id = ?', [$shoe]))));
+        $this->assertTrue(!str_contains($b->get('/minha-lista')->body, 'Confira'));
+    }
 }
