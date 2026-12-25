@@ -14,6 +14,7 @@ use App\Services\AccountService;
 use App\Services\Audit;
 use App\Services\Auth;
 use App\Services\AuthCodeService;
+use App\Services\BotGuard;
 use App\Services\GroupService;
 use App\Services\Mail\DevMailer;
 use App\Services\Mail\EmailService;
@@ -142,6 +143,7 @@ return static function (Container $c): void {
     $c->set(Audit::class, static fn (Container $c) => new Audit($c->get(Database::class)));
     $c->set(ProfilePolicy::class, static fn (Container $c) => new ProfilePolicy($c->get(Database::class)));
     $c->set(GroupPolicy::class, static fn (Container $c) => new GroupPolicy($c->get(Database::class)));
+    $c->set(BotGuard::class, static fn (Container $c) => new BotGuard($c->get(Database::class), $c->get(Secrets::class), $c->get(Session::class)));
     $c->set(AuthCodeService::class, static fn (Container $c) => new AuthCodeService($c->get(Database::class), $c->get(Secrets::class), $c->get(EmailService::class)));
     $c->set(Auth::class, static fn (Container $c) => new Auth($c->get(Database::class), $c->get(Session::class), $c->get(Config::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class), $c->get(\App\Core\Cookies::class)));
     $c->set(AccountService::class, static fn (Container $c) => new AccountService($c->get(Database::class), $c->get(EmailService::class), $c->get(Audit::class)));

@@ -52,6 +52,9 @@ final class Browser
             [$path, $qs] = explode('?', $path, 2);
             parse_str($qs, $query);
         }
+        if ($method === 'POST' && $path === '/entrar' && !array_key_exists('selo', $body)) {
+            $body += self::proof($this->app->c->get(\App\Services\BotGuard::class)->issue(time() - 5));
+        }
         if ($method !== 'GET') {
             $body += ['_csrf' => $this->app->c->get(Session::class)->csrfToken()];
         }
@@ -65,6 +68,13 @@ final class Browser
             }
         }
         return $res;
+    }
+
+    /** O que public/entrar.js faz no navegador. @return array{selo:string,prova:string} */
+    public static function proof(string $seal): array
+    {
+        for ($n = 0; !\App\Services\BotGuard::proves($seal, (string) $n); $n++);
+        return ['selo' => $seal, 'prova' => (string) $n];
     }
 
     public function get(string $path): Response

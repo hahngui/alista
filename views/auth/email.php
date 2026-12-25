@@ -11,9 +11,17 @@
 <p class="al-auth__text"><?= !empty($invite)
     ? 'Entre com seu e-mail. Depois de confirmar o código, você já entra no grupo.'
     : 'Vamos enviar um código de 6 dígitos. Você não precisa criar senha. Se for sua primeira vez, a conta é criada em seguida.' ?></p>
-<form method="post" action="/entrar" class="al-form" novalidate>
+<form method="post" action="/entrar" class="al-form" data-al-guard="<?= \App\Services\BotGuard::POW_BITS ?>" novalidate>
 <?= Form::csrf($csrf) ?>
-<?= UI::textField(['label' => 'E-mail', 'name' => 'email', 'type' => 'email', 'value' => $email ?? '', 'autocomplete' => 'email', 'inputmode' => 'email', 'required' => true, 'error' => $error ?? null, 'attrs' => ['autofocus' => true]]) ?>
+<input type="hidden" name="selo" value="<?= $e($seal) ?>">
+<input type="hidden" name="prova" value="">
+<?php // Armadilha para robôs: fora da tela, do teclado e do leitor de tela. Estilo aqui para não depender do CSS em cache. ?>
+<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>Deixe em branco <input type="text" name="<?= \App\Services\BotGuard::TRAP ?>" value="" tabindex="-1" autocomplete="off"></label></div>
+<?= UI::textField(['label' => 'E-mail', 'name' => 'email', 'type' => 'email', 'value' => $email ?? '', 'autocomplete' => 'email', 'inputmode' => 'email', 'required' => true, 'error' => $error ?? null, 'attrs' => ['autofocus' => empty($question)]]) ?>
+<?php if (!empty($question)): ?>
+<?= UI::textField(['label' => $question, 'name' => 'soma', 'inputmode' => 'numeric', 'autocomplete' => 'off', 'maxlength' => 2, 'required' => true, 'error' => $questionError ?? null, 'help' => 'Só para confirmar que você não é um robô. Responda com um número.', 'attrs' => ['autofocus' => true]]) ?>
+<?php endif ?>
 <?= UI::button(['label' => !empty($invite) ? 'Continuar com e-mail' : 'Receber código', 'type' => 'submit', 'block' => true, 'attrs' => ['data-al-busy' => 'Enviando…']]) ?>
 </form>
 </div>
+<script src="/entrar.js" defer></script>

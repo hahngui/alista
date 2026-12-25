@@ -9,6 +9,8 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Services\AccountService;
 use App\Services\AuthCodeService;
+use App\Services\BotGuard;
+use App\Services\Email;
 
 /**
  * Entrada por código (PRD 4.2 "Entrada", 18.2): e-mail, código, expiração, reenvio,
@@ -34,37 +36,65 @@ final class AuthController extends Controller
         if ($this->auth()->accountId() !== null) {
             return Response::redirect($this->takeReturn());
         }
-        return $this->publicPage('auth/email', [
-            'title' => 'Entrar',
-            'email' => $this->session()->get(self::LOGIN)['email'] ?? '',
-            'invite' => $this->session()->get('_invite_name'),
+        $email = $this->session()->get(self::LOGIN)['email'] ?? null;
+        $ask = $this->c->get(BotGuard::class)->mustAsk($email, $this->invited()) !== null;
+        return $this->emailPage([
+            'email' => $email ?? '',
             'lost' => isset($request->query['volta']),
             'deleted' => ($request->query['conta'] ?? '') === 'excluida',
+        ], $ask);
+    }
+
+    /** @param array<string,mixed> $data */
+    private function emailPage(array $data, bool $ask = false, int $status = 200): Response
+    {
+        $guard = $this->c->get(BotGuard::class);
+        return $this->publicPage('auth/email', $data + [
+            'title' => 'Entrar',
+            'invite' => $this->session()->get('_invite_name'),
+            'seal' => $guard->issue(),
+            'question' => $ask ? $guard->ask() : null,
             'noindex' => true,
-        ]);
+        ], $status);
+    }
+
+    private function invited(): bool
+    {
+        return $this->session()->get('_invite_name') !== null;
     }
 
     public function send(Request $request): Response
     {
         $email = (string) $request->input('email', '');
+        $normalized = Email::normalize($email);
+        if ($normalized === null) {
+            $ask = $this->c->get(BotGuard::class)->mustAsk(null, $this->invited()) !== null;
+            return $this->emailPage(['email' => $email, 'error' => 'Digite um e-mail válido, como nome@exemplo.com.'], $ask, 422);
+        }
+        $blocked = $this->c->get(BotGuard::class)->check($request, $normalized, $this->invited());
+        if ($blocked !== null) {
+            return $this->emailPage([
+                'email' => $email,
+                'questionError' => $blocked === 'soma' ? 'A resposta não confere. Tente esta outra conta.' : null,
+            ], true, 422);
+        }
         $result = $this->c->get(AuthCodeService::class)->request($email, $request->ip);
         $error = match ($result['status']) {
-            'invalid' => 'Digite um e-mail válido, como nome@exemplo.com.',
-            'throttled' => 'Muitos pedidos de código em pouco tempo. Aguarde alguns minutos e tente de novo.',
+            'throttled' => 'Muitos pedidos de código em pouco tempo. Tente de novo mais tarde.',
             'send_failed' => 'Não conseguimos enviar o e-mail agora. Tente de novo em instantes.',
             default => null,
         };
         if ($error !== null) {
-            return $this->publicPage('auth/email', ['title' => 'Entrar', 'email' => $email, 'error' => $error, 'invite' => $this->session()->get('_invite_name'), 'noindex' => true], 422);
+            return $this->emailPage(['email' => $email, 'error' => $error], false, 422);
         }
         if ($result['status'] === 'wait') {
             $current = $this->session()->get(self::LOGIN);
-            if (is_array($current) && ($current['email'] ?? null) === \App\Services\Email::normalize($email)) {
+            if (is_array($current) && ($current['email'] ?? null) === $normalized) {
                 return $this->back('/entrar/codigo', "Já enviamos um código. Você pode pedir outro em {$result['wait']} segundos.", 'neutral');
             }
-            return $this->publicPage('auth/email', ['title' => 'Entrar', 'email' => $email, 'error' => "Aguarde {$result['wait']} segundos para pedir outro código.", 'noindex' => true], 429);
+            return $this->emailPage(['email' => $email, 'error' => "Aguarde {$result['wait']} segundos para pedir outro código."], false, 429);
         }
-        $this->session()->set(self::LOGIN, ['email' => \App\Services\Email::normalize($email), 'challenge_id' => $result['challenge_id']]);
+        $this->session()->set(self::LOGIN, ['email' => $normalized, 'challenge_id' => $result['challenge_id']]);
         return Response::redirect('/entrar/codigo');
     }
 
@@ -119,6 +149,9 @@ final class AuthController extends Controller
         if (!is_array($login)) {
             return Response::redirect('/entrar');
         }
+        if ($this->c->get(BotGuard::class)->emailRepeats((string) $login['email'])) {
+            return $this->back('/entrar', 'Você já pediu alguns códigos. Confirme seu e-mail para receber outro.', 'neutral');
+        }
         $r = $this->c->get(AuthCodeService::class)->request((string) $login['email'], $request->ip);
         if ($r['status'] === 'sent') {
             $this->session()->set(self::LOGIN, ['email' => $login['email'], 'challenge_id' => $r['challenge_id']]);
@@ -126,7 +159,7 @@ final class AuthController extends Controller
         }
         $msg = match ($r['status']) {
             'wait' => "Aguarde {$r['wait']} segundos para pedir outro código.",
-            'throttled' => 'Muitos pedidos de código em pouco tempo. Aguarde alguns minutos.',
+            'throttled' => 'Muitos pedidos de código em pouco tempo. Tente de novo mais tarde.',
             default => 'Não conseguimos enviar o e-mail agora. Tente de novo em instantes.',
         };
         return $this->back('/entrar/codigo', $msg, 'error');

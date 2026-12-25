@@ -98,6 +98,10 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
   Inter com fallback, modo escuro, logo PNG de `public/alista/assets`). Mensagem só com `text` também recebe o layout.
   No `dev`, o HTML fica ao lado do .txt para conferir no navegador.
 - **Avisos**: aprovação, recusa e pedidos de entrada também vão para a central (`NotificationService`, categoria `group`).
+- **Robôs na entrada**: `BotGuard` confere todo `POST /entrar` antes de enviar código (selo assinado, tempo mínimo, campo
+  armadilha e prova de navegador em `public/entrar.js`). Sinal ruim, e-mail com 3+ códigos não usados ou onda de códigos não
+  usados pede uma soma, nunca bloqueia de vez. Contagens em `bot_blocks` e no `/operacao`, sem e-mail nem IP.
+  Formulário novo que dispare e-mail para endereço digitado por visitante precisa passar por ele. O `Browser` dos testes já resolve a prova.
 - **Testes HTTP**: `Tests\Support\Browser` simula um navegador (sessão, CSRF, e-mails em memória, `login($email)`).
 - `app.key` (HMAC de códigos, IPs e tokens) é obrigatória em produção, fora do Git.
 

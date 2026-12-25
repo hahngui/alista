@@ -38,6 +38,19 @@ $pending = count(array_filter($checks, fn ($c) => !$c['ok'])) + count(array_filt
   </dl>
 </section>
 
+<?php $botLabels = ['navegador' => 'Sem prova de navegador', 'selo' => 'Formulário forjado ou vencido', 'armadilha' => 'Preencheu o campo escondido', 'rapido' => 'Rápido demais', 'repetido' => 'Mesmo e-mail pedido várias vezes', 'onda' => 'Durante uma onda de códigos não usados', 'soma' => 'Errou a conta']; ?>
+<section class="al-section" aria-labelledby="robos">
+  <h2 id="robos">Proteção contra robôs</h2>
+  <p class="al-section__text">Códigos de entrada nas últimas 24 h: <?= (int) $report['codes']['sent'] ?> enviados, <?= (int) $report['codes']['used'] ?> usados. Abaixo, pedidos que receberam uma conta de somar em vez do código, nos últimos 7 dias.</p>
+  <?php if ($report['bots'] === []): ?><p class="al-section__text">Nenhum pedido suspeito.</p><?php else: ?>
+  <dl class="al-ops">
+    <?php foreach ($report['bots'] as $b): ?>
+      <div class="al-ops__row"><dt><?= $e($botLabels[$b['reason']] ?? $b['reason']) ?></dt><dd><?= (int) $b['n'] ?></dd></div>
+    <?php endforeach ?>
+  </dl>
+  <?php endif ?>
+</section>
+
 <section class="al-section" aria-labelledby="emails">
   <h2 id="emails">E-mails nas últimas 24 h</h2>
   <?php if ($report['emails'] === []): ?><p class="al-section__text">Nenhum e-mail.</p><?php else: ?>

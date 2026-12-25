@@ -20,6 +20,7 @@ final class AuthCodeService
     public const int MAX_ATTEMPTS = 5;
     public const int RESEND_AFTER = 60;
     public const int MAX_PER_EMAIL_HOUR = 6;
+    public const int MAX_UNUSED_EMAIL_DAY = 10;
     public const int MAX_PER_IP_HOUR = 40;
     public const int MAX_IP_FAILURES_15MIN = 60;
 
@@ -29,6 +30,11 @@ final class AuthCodeService
 
     public function ipHash(string $ip): string
     {
+        // IPv6: uma casa (ou um robô) tem um /64 inteiro de endereços; conta como uma rede só.
+        $bin = @inet_pton($ip);
+        if ($bin !== false && strlen($bin) === 16 && !str_starts_with($bin, str_repeat("\0", 10) . "\xff\xff")) {
+            $ip = (string) inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8));
+        }
         return $this->secrets->mac('ip', $ip);
     }
 
@@ -53,7 +59,9 @@ final class AuthCodeService
         }
         $perEmail = (int) $this->db->scalar('SELECT COUNT(*) FROM auth_challenges WHERE email = ? AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR', [$email]);
         $perIp = (int) $this->db->scalar('SELECT COUNT(*) FROM auth_challenges WHERE ip_hash = ? AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR', [$ipHash]);
-        if ($perEmail >= self::MAX_PER_EMAIL_HOUR || $perIp >= self::MAX_PER_IP_HOUR) {
+        // Códigos pedidos e nunca usados: protege quem recebe e-mails que não pediu.
+        $unused = $purpose !== 'login' ? 0 : (int) $this->db->scalar("SELECT COUNT(*) FROM auth_challenges WHERE email = ? AND purpose = 'login' AND consumed_at IS NULL AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 DAY", [$email]);
+        if ($unused >= self::MAX_UNUSED_EMAIL_DAY || $perEmail >= self::MAX_PER_EMAIL_HOUR || $perIp >= self::MAX_PER_IP_HOUR) {
             return ['status' => 'throttled'];
         }
 

@@ -51,6 +51,8 @@ final class OpsService
                 ['label' => 'Exclusões de conta incompletas', 'value' => $count('SELECT COUNT(*) FROM account_deletions WHERE completed_at IS NULL')],
                 ['label' => 'Endereços suprimidos', 'value' => $count('SELECT COUNT(*) FROM email_suppressions')],
             ],
+            'bots' => $this->db->all('SELECT reason, SUM(n) AS n FROM bot_blocks WHERE day >= UTC_DATE() - INTERVAL 6 DAY GROUP BY reason ORDER BY n DESC'),
+            'codes' => $this->db->one("SELECT COUNT(*) AS sent, COALESCE(SUM(consumed_at IS NOT NULL), 0) AS used FROM auth_challenges WHERE purpose = 'login' AND created_at > UTC_TIMESTAMP(6) - INTERVAL 1 DAY"),
             'emails' => $this->db->all("SELECT status, COUNT(*) AS n FROM email_messages WHERE created_at > UTC_TIMESTAMP(6) - INTERVAL 1 DAY GROUP BY status ORDER BY status"),
             'providers' => $this->db->all(
                 "SELECT provider, operation, COUNT(*) AS calls, SUM(ok = 0) AS errors, ROUND(AVG(duration_ms)) AS avg_ms,
