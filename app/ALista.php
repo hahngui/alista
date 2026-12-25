@@ -461,7 +461,9 @@ final class UI
     {
         $tone = $p['tone'] ?? 'neutral';
         $icon = ['success' => 'circle-check', 'error' => 'circle-alert'][$tone] ?? null;
-        return '<div class="al-toast" role="status">' . ($icon ? self::icon($icon) : '') . '<span class="al-toast__text">' . self::e($p['message'] ?? '') . '</span>'
+        // Erro ou aviso com ação fica até a pessoa fechar; o resto some sozinho (app.js).
+        $autohide = $tone !== 'error' && !isset($p['action']) ? ' data-al-autohide' : '';
+        return '<div class="al-toast" role="status"' . $autohide . '>' . ($icon ? self::icon($icon) : '') . '<span class="al-toast__text">' . self::e($p['message'] ?? '') . '</span>'
             . (isset($p['action']) ? self::link(['label' => $p['action']['label'], 'href' => $p['action']['href'] ?? '#', 'chevron' => false]) : '')
             . self::iconButton(['icon' => 'x', 'label' => 'Fechar aviso', 'attrs' => ['data-al-dismiss' => true]]) . '</div>';
     }

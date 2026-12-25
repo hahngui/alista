@@ -87,7 +87,7 @@ $sizeText = static fn (array $s): string => trim(($s['brand'] ?? '') . (($s['bra
       <?= Form::csrf($csrf) ?>
       <input class="al-inline al-size-add__item" name="item" maxlength="60" required placeholder="Peça (camiseta, calça, sapato…)" aria-label="Peça" autocomplete="off">
       <input class="al-inline al-size-add__size" name="size" maxlength="30" required placeholder="Tamanho" aria-label="Tamanho" autocomplete="off">
-      <input class="al-inline al-size-add__brand" name="brand" maxlength="60" placeholder="Marca, se fizer diferença" aria-label="Marca (opcional)" autocomplete="off">
+      <input class="al-inline al-size-add__brand" name="brand" maxlength="60" placeholder="Marca (opcional)" aria-label="Marca (opcional)" autocomplete="off">
       <?= UI::button(['label' => 'Adicionar', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'plus', 'class' => 'al-size-add__btn']) ?>
     </form>
   </div>

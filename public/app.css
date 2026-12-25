@@ -521,3 +521,17 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
 /* Links curtos: a área de toque cresce sem mudar o desenho. */
 .al-link { position: relative; }
 .al-link::before { content: ''; position: absolute; inset: -6px -4px; }
+
+
+/* Entrada, família e perfil (dez/2026): respiro entre blocos soltos da página e alvos de toque de 44 px */
+.al-screen__content > .al-alert { margin-bottom: var(--space-16); }
+.al-screen__content > .al-actions { margin-bottom: var(--space-24); }
+.al-screen__content > .al-section__text + :is(.al-rows, .al-form, .al-about, .al-actions, .al-code-form) { margin-top: var(--space-16); }
+.al-section__text a:not(.al-link):not(.al-btn) { color: var(--brand-plum); font-weight: 600; text-underline-offset: 3px; }
+.al-screen__content .al-link { min-height: 44px; }
+.al-row__text strong > a { display: inline-block; padding-block: 10px; }
+.al-auth .al-eyebrow { margin: 0; }
+.al-auth .al-eyebrow + .al-auth__title { margin-top: 0; }
+.al-code-form .al-input[name="code"] { max-width: 280px; font-size: 24px; letter-spacing: .25em; text-align: center; font-variant-numeric: tabular-nums; min-height: 56px; }
+.al-code-alt { margin-top: var(--space-16); }
+.al-code-alt form { margin: 0; }

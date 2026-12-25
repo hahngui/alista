@@ -12,11 +12,15 @@ use App\Services\AccountDataService;
 use App\Services\AccountService;
 use App\Services\AuthCodeService;
 use App\Services\Email;
+use App\Services\GroupService;
 use App\Services\ProfileService;
 
 /** Área Meu perfil (PRD 4.1, 7, 10, 18.2): dados, preferências, perfis administrados, sessões e e-mail. */
 final class ProfileController extends Controller
 {
+    /** Tempo para digitar o código do e-mail novo depois de confirmar que é a própria pessoa (s). */
+    private const int EMAIL_CHANGE_WINDOW = 1800;
+
     private function profiles(): ProfileService
     {
         return $this->c->get(ProfileService::class);
@@ -132,12 +136,25 @@ final class ProfileController extends Controller
 
     public function managed(Request $request): Response
     {
-        $account = $this->account($request);
+        return $this->managedPage($this->account($request));
+    }
+
+    /** @param array<string,mixed> $form o que foi digitado no cadastro, quando volta com erro */
+    private function managedPage(int $account, array $form = [], int $status = 200): Response
+    {
         return $this->page('profile/managed-list', 'meu-perfil', [
-            'title' => 'Perfis',
+            'title' => 'Perfis que você organiza',
             'profiles' => $this->profiles()->managedBy($account),
             'acting' => $this->auth()->actingProfileId(),
-        ]);
+            'groups' => $this->myGroups($account),
+            'form' => $form,
+        ], $status);
+    }
+
+    /** @return list<array<string,mixed>> grupos em que a conta participa */
+    private function myGroups(int $account): array
+    {
+        return array_values(array_filter($this->c->get(GroupService::class)->groupsFor($account), static fn ($g) => $g['status'] === 'approved'));
     }
 
     public function act(Request $request): Response
@@ -145,7 +162,8 @@ final class ProfileController extends Controller
         $this->account($request);
         $this->auth()->setActingProfile((int) $request->input('profile_id', 0));
         $to = self::safeReturn($request->input('volta'), '/minha-lista');
-        return $this->back($to, 'Perfil em uso trocado.');
+        $name = $this->auth()->actingAsName();
+        return $this->back($to, $name === null ? 'Você voltou para a sua própria lista.' : "Agora você está cuidando da lista de $name.");
     }
 
     /** Perfil em uso agora (JSON), para a tela avisar que outra aba trocou o perfil (U01). Só o id. */
@@ -164,9 +182,13 @@ final class ProfileController extends Controller
             if ($e->status !== 422) {
                 throw $e;
             }
-            return $this->back('/meu-perfil/perfis#novo', $e->getMessage(), 'error');
+            return $this->managedPage($account, $request->body + ['error' => $e->getMessage()], 422);
         }
-        return $this->back("/meu-perfil/perfis/$id", 'Perfil criado. Inclua-o nos grupos em que a família vai presentear.');
+        $groups = array_intersect(array_map('intval', array_filter((array) $request->input('groups', []), 'is_scalar')), array_map('intval', array_column($this->myGroups($account), 'id')));
+        foreach ($groups as $g) {
+            $this->c->get(GroupService::class)->addManagedProfile($account, $g, $id);
+        }
+        return $this->back("/meu-perfil/perfis/$id", 'Perfil criado. Agora monte a lista.');
     }
 
     public function showManaged(Request $request): Response
@@ -179,9 +201,12 @@ final class ProfileController extends Controller
         $s = $this->c->get(Session::class);
         $link = $s->get('_new_profile_link');
         $s->forget('_new_profile_link');
+        $profile = $this->profiles()->profile($pid);
         return $this->page('profile/managed', 'meu-perfil', [
-            'title' => 'Perfil administrado',
-            'profile' => $this->profiles()->profile($pid),
+            'title' => $profile['display_name'],
+            'profile' => $profile,
+            'groups' => $this->myGroups($account),
+            'inGroups' => array_map('intval', array_column($this->c->get(\App\Core\Database::class)->all('SELECT group_id FROM group_profiles WHERE profile_id = ?', [$pid]), 'group_id')),
             'prefs' => $this->profiles()->preferencesFor($account, $pid),
             'managers' => $this->profiles()->managers($pid),
             'requests' => $this->profiles()->openRequests($account, $pid),
@@ -289,6 +314,7 @@ final class ProfileController extends Controller
             'loggedIn' => $account !== null,
             'emailMatches' => $account !== null && $this->auth()->email() === $r['email'],
             'maskedEmail' => Email::mask((string) $r['email']),
+            'myEmail' => $this->auth()->email(),
         ]);
     }
 
@@ -336,46 +362,80 @@ final class ProfileController extends Controller
 
     public function emailForm(Request $request): Response
     {
+        return $this->emailPage($request);
+    }
+
+    /** Cada passo mostra o próprio erro ao lado do campo e guarda o que foi digitado. */
+    private function emailPage(Request $request, ?string $error = null, string $typed = ''): Response
+    {
         $this->account($request);
-        $s = $this->c->get(Session::class);
-        $step = 'reauth';
-        if ($this->auth()->recentlyReauthenticated()) {
-            $step = is_array($s->get('_email_change')) ? 'confirm_new' : 'new';
-        } elseif (is_array($s->get('_reauth'))) {
-            $step = 'reauth_code';
-        }
+        $change = $this->c->get(Session::class)->get('_email_change');
+        $step = match (true) {
+            is_array($change) && $this->auth()->recentlyReauthenticated(self::EMAIL_CHANGE_WINDOW) => 'confirm_new',
+            $this->auth()->recentlyReauthenticated() => 'new',
+            $this->pendingReauth() !== null => 'reauth_code',
+            default => 'reauth',
+        };
+        $email = (string) $this->auth()->email();
+        $newEmail = $change['email'] ?? null;
         return $this->page('profile/email', 'meu-perfil', [
-            'title' => 'E-mail de acesso', 'step' => $step, 'email' => $this->auth()->email(),
-            'newEmail' => $s->get('_email_change')['email'] ?? null,
-        ]);
+            'title' => 'E-mail de acesso', 'step' => $step, 'email' => $email, 'newEmail' => $newEmail,
+            'typed' => $typed, 'error' => $error,
+            'wait' => $step === 'confirm_new' ? $this->codeWait((string) $newEmail, 'email_change') : $this->codeWait($email, 'reauth'),
+        ], $error === null ? 200 : 422);
+    }
+
+    private function codeWait(string $email, string $purpose): int
+    {
+        return $this->c->get(AuthCodeService::class)->resendWait($email, $purpose);
+    }
+
+    /** Código "é você mesmo" já enviado e ainda dentro da validade. @return array{challenge_id:int,at:int}|null */
+    private function pendingReauth(): ?array
+    {
+        $re = $this->c->get(Session::class)->get('_reauth');
+        return is_array($re) && time() - (int) ($re['at'] ?? 0) < AuthCodeService::CODE_TTL ? $re : null;
+    }
+
+    private function sendReauth(Request $request, int $account, string $to): Response
+    {
+        $r = $this->c->get(AuthCodeService::class)->request((string) $this->auth()->email(), $request->ip, 'reauth', $account);
+        if ($r['status'] !== 'sent') {
+            return $this->back($to, $this->sendError($r), 'error');
+        }
+        $this->c->get(Session::class)->set('_reauth', ['challenge_id' => $r['challenge_id'], 'at' => time()]);
+        return $this->back($to, 'Enviamos um código para ' . $this->auth()->email() . '.');
+    }
+
+    /** Confere o código "é você mesmo". Devolve a mensagem de erro, ou null se deu certo. */
+    private function checkReauth(Request $request, int $account, int $challengeId): ?string
+    {
+        $r = $this->c->get(AuthCodeService::class)->verify($challengeId, (string) $request->input('code', ''), $request->ip, 'reauth');
+        $ok = $r['status'] === 'ok' && $r['account_id'] === $account;
+        if ($ok || in_array($r['status'], ['ok', 'expired', 'locked'], true)) {
+            // Código gasto ou vencido: a tela volta para "Enviar código" em vez de insistir num campo que não serve mais.
+            $this->c->get(Session::class)->forget('_reauth');
+        }
+        if ($ok) {
+            $this->auth()->markReauthenticated();
+        }
+        return $ok ? null : $this->verifyError($r);
     }
 
     public function emailReauthSend(Request $request): Response
     {
-        $account = $this->account($request);
-        $r = $this->c->get(AuthCodeService::class)->request((string) $this->auth()->email(), $request->ip, 'reauth', $account);
-        if ($r['status'] !== 'sent') {
-            return $this->back('/meu-perfil/email', $this->sendError($r), 'error');
-        }
-        $this->c->get(Session::class)->set('_reauth', ['challenge_id' => $r['challenge_id']]);
-        return $this->back('/meu-perfil/email', 'Enviamos um código para o seu e-mail atual.');
+        return $this->sendReauth($request, $this->account($request), '/meu-perfil/email');
     }
 
     public function emailReauthVerify(Request $request): Response
     {
         $account = $this->account($request);
-        $s = $this->c->get(Session::class);
-        $re = $s->get('_reauth');
-        if (!is_array($re)) {
-            return Response::redirect('/meu-perfil/email');
+        $re = $this->pendingReauth();
+        if ($re === null) {
+            return $this->back('/meu-perfil/email', 'O código venceu. Peça outro.', 'neutral');
         }
-        $r = $this->c->get(AuthCodeService::class)->verify((int) $re['challenge_id'], (string) $request->input('code', ''), $request->ip, 'reauth');
-        if ($r['status'] !== 'ok' || $r['account_id'] !== $account) {
-            return $this->back('/meu-perfil/email', $this->verifyError($r), 'error');
-        }
-        $s->forget('_reauth');
-        $this->auth()->markReauthenticated();
-        return $this->back('/meu-perfil/email', 'Confirmado. Agora informe o novo e-mail.');
+        $error = $this->checkReauth($request, $account, (int) $re['challenge_id']);
+        return $error === null ? $this->back('/meu-perfil/email', 'Confirmado. Agora informe o novo e-mail.') : $this->emailPage($request, $error);
     }
 
     public function emailChangeSend(Request $request): Response
@@ -386,10 +446,10 @@ final class ProfileController extends Controller
         }
         $new = Email::normalize((string) $request->input('email', ''));
         if ($new === null || $new === $this->auth()->email()) {
-            return $this->back('/meu-perfil/email', 'Digite um e-mail válido e diferente do atual.', 'error');
+            return $this->emailPage($request, 'Digite um e-mail válido e diferente do atual.', (string) $request->input('email', ''));
         }
         if ($this->c->get(AccountService::class)->emailInUse($new, $account)) {
-            return $this->back('/meu-perfil/email', 'Esse e-mail já está em outra conta. Contas não são unidas automaticamente.', 'error');
+            return $this->emailPage($request, 'Esse e-mail já está em outra conta. Contas não são unidas automaticamente.', $new);
         }
         $r = $this->c->get(AuthCodeService::class)->request($new, $request->ip, 'email_change', $account);
         if ($r['status'] !== 'sent') {
@@ -404,13 +464,16 @@ final class ProfileController extends Controller
         $account = $this->account($request);
         $s = $this->c->get(Session::class);
         $ch = $s->get('_email_change');
-        if (!is_array($ch) || !$this->auth()->recentlyReauthenticated(1800)) {
+        if (!is_array($ch) || !$this->auth()->recentlyReauthenticated(self::EMAIL_CHANGE_WINDOW)) {
             $s->forget('_email_change');
             return $this->back('/meu-perfil/email', 'Comece de novo a troca de e-mail.', 'error');
         }
         $r = $this->c->get(AuthCodeService::class)->verify((int) $ch['challenge_id'], (string) $request->input('code', ''), $request->ip, 'email_change');
         if ($r['status'] !== 'ok' || $r['account_id'] !== $account || $r['email'] !== $ch['email']) {
-            return $this->back('/meu-perfil/email', $this->verifyError($r), 'error');
+            if (in_array($r['status'], ['ok', 'expired', 'locked'], true)) {
+                $s->forget('_email_change');
+            }
+            return $this->emailPage($request, $this->verifyError($r), (string) $ch['email']);
         }
         $this->c->get(AccountService::class)->applyEmailChange($account, $ch['email']);
         $s->forget('_email_change');
@@ -444,45 +507,39 @@ final class ProfileController extends Controller
 
     public function deleteForm(Request $request): Response
     {
+        return $this->deletePage($request);
+    }
+
+    private function deletePage(Request $request, ?string $error = null): Response
+    {
         $account = $this->account($request);
-        $step = 'reauth';
-        if ($this->auth()->recentlyReauthenticated()) {
-            $step = 'confirm';
-        } elseif (is_array($this->c->get(Session::class)->get('_reauth'))) {
-            $step = 'reauth_code';
-        }
+        $step = match (true) {
+            $this->auth()->recentlyReauthenticated() => 'confirm',
+            $this->pendingReauth() !== null => 'reauth_code',
+            default => 'reauth',
+        };
         return $this->page('profile/delete', 'meu-perfil', [
             'title' => 'Excluir conta', 'step' => $step,
-            'blockers' => $this->c->get(AccountDataService::class)->blockers($account),
-        ]);
+            'blockers' => $this->c->get(AccountDataService::class)->blockerItems($account),
+            'wait' => $this->codeWait((string) $this->auth()->email(), 'reauth'),
+            'error' => $error,
+        ], $error === null ? 200 : 422);
     }
 
     public function deleteReauthSend(Request $request): Response
     {
-        $account = $this->account($request);
-        $r = $this->c->get(AuthCodeService::class)->request((string) $this->auth()->email(), $request->ip, 'reauth', $account);
-        if ($r['status'] !== 'sent') {
-            return $this->back('/meu-perfil/excluir', $this->sendError($r), 'error');
-        }
-        $this->c->get(Session::class)->set('_reauth', ['challenge_id' => $r['challenge_id']]);
-        return $this->back('/meu-perfil/excluir', 'Enviamos um código para o seu e-mail.');
+        return $this->sendReauth($request, $this->account($request), '/meu-perfil/excluir');
     }
 
     public function deleteReauthVerify(Request $request): Response
     {
         $account = $this->account($request);
-        $s = $this->c->get(Session::class);
-        $re = $s->get('_reauth');
-        if (!is_array($re)) {
-            return Response::redirect('/meu-perfil/excluir');
+        $re = $this->pendingReauth();
+        if ($re === null) {
+            return $this->back('/meu-perfil/excluir', 'O código venceu. Peça outro.', 'neutral');
         }
-        $r = $this->c->get(AuthCodeService::class)->verify((int) $re['challenge_id'], (string) $request->input('code', ''), $request->ip, 'reauth');
-        if ($r['status'] !== 'ok' || $r['account_id'] !== $account) {
-            return $this->back('/meu-perfil/excluir', $this->verifyError($r), 'error');
-        }
-        $s->forget('_reauth');
-        $this->auth()->markReauthenticated();
-        return $this->back('/meu-perfil/excluir', 'Confirmado.');
+        $error = $this->checkReauth($request, $account, (int) $re['challenge_id']);
+        return $error === null ? $this->back('/meu-perfil/excluir', 'Confirmado. Falta só o último passo.') : $this->deletePage($request, $error);
     }
 
     public function deleteAccount(Request $request): Response
@@ -492,7 +549,7 @@ final class ProfileController extends Controller
             return $this->back('/meu-perfil/excluir', 'Confirme que é você antes de excluir a conta.', 'error');
         }
         if (mb_strtolower(trim((string) $request->input('confirm', ''))) !== 'excluir') {
-            return $this->back('/meu-perfil/excluir', 'Digite EXCLUIR para confirmar.', 'error');
+            return $this->deletePage($request, 'Escreva a palavra EXCLUIR para confirmar.');
         }
         try {
             $this->c->get(AccountDataService::class)->delete($account);
@@ -546,7 +603,8 @@ final class ProfileController extends Controller
     private function verifyError(array $r): string
     {
         return match ($r['status']) {
-            'wrong' => 'Código incorreto. Você tem mais ' . $r['remaining'] . ' tentativa(s).',
+            'incomplete' => 'O código tem 6 números. Confira no e-mail e digite todos.',
+            'wrong' => 'Código incorreto. Você tem mais ' . $r['remaining'] . ($r['remaining'] === 1 ? ' tentativa.' : ' tentativas.'),
             'locked' => 'Muitas tentativas com este código. Peça outro.',
             'throttled' => 'Muitas tentativas nesta rede. Aguarde alguns minutos.',
             default => 'Este código expirou ou já foi usado. Peça outro.',

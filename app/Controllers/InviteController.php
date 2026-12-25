@@ -44,10 +44,11 @@ final class InviteController extends Controller
         if ($s->get('_invite_join') === $token) {
             // Voltou do login depois de tocar "Entrar no grupo": entra sem pedir de novo.
             $s->forget('_invite_join');
-            if ($status !== 'approved') {
-                $this->c->get(GroupService::class)->requestJoin($account, $token);
+            if ($status === 'approved') {
+                return $this->back('/familia/grupos/' . $inv['group_id'], 'Você já participa de ' . $inv['group_name'] . '.', 'neutral');
             }
-            return $this->back('/familia/grupos/' . $inv['group_id'] . '?entrou=1', 'Você entrou em ' . $inv['group_name'] . '.');
+            $groups->requestJoin($account, $token);
+            return Response::redirect('/familia/grupos/' . $inv['group_id'] . '?entrou=1');
         }
         $data['membership'] = $status === 'approved' ? 'approved' : 'none';
         $data['groupId'] = $inv['group_id'];
@@ -68,6 +69,6 @@ final class InviteController extends Controller
             return Response::redirect('/convite/' . $token);
         }
         $inv = $groups->inspectInvitation($token);
-        return $this->back('/familia/grupos/' . $inv['group_id'] . '?entrou=1', 'Você entrou em ' . $inv['group_name'] . '.');
+        return Response::redirect('/familia/grupos/' . $inv['group_id'] . '?entrou=1');
     }
 }

@@ -55,7 +55,9 @@ final class FamilyController extends Controller
             }
             return $this->page('family/create', 'familia', ['title' => 'Novo grupo', 'name' => $request->input('name'), 'error' => $e->getMessage()], 422);
         }
-        return $this->back("/familia/grupos/$id", 'Grupo criado. Agora convide sua família.');
+        // O passo seguinte é sempre convidar: o link já vem pronto para mandar.
+        $this->rememberInvite($id, $this->groups()->createInvitation($account, $id)['token']);
+        return $this->back("/familia/grupos/$id", 'Grupo criado. Mande o convite para a família.');
     }
 
     public function show(Request $request): Response
@@ -78,10 +80,12 @@ final class FamilyController extends Controller
             $this->c->get(ProfileService::class)->managedBy($account),
             static fn ($p) => $p['kind'] === 'managed' && !in_array($p['id'], $inGroup, false),
         ));
+        $group = $groups->group($id);
         return $this->page('family/group', 'familia', [
-            'title' => 'Grupo',
+            'title' => $group['name'],
+            'joined' => !empty($request->query['entrou']),
             'exchanges' => $this->c->get(\App\Services\ExchangeService::class)->forGroup($account, $id),
-            'group' => $groups->group($id),
+            'group' => $group,
             'role' => $role,
             'isAdmin' => $isAdmin,
             'occasions' => $this->c->get(\App\Services\OccasionService::class)->forGroup($account, $id),
@@ -110,14 +114,34 @@ final class FamilyController extends Controller
             }
             return $this->back("/familia/grupos/$id#convidar", $e->getMessage(), 'error');
         }
-        $url = rtrim((string) $this->c->get(\App\Core\Config::class)->get('app.url', ''), '/') . '/convite/' . $r['token'];
-        $this->c->get(Session::class)->set('_new_invite', ['group' => $id, 'url' => $url]);
+        $this->rememberInvite($id, $r['token']);
         $msg = match ($r['emailed']) {
             true => 'Convite enviado por e-mail. O link também está abaixo para copiar.',
             false => 'Não conseguimos enviar o e-mail agora. Copie o link abaixo e envie você mesmo.',
             default => 'Link de convite criado. Copie e compartilhe.',
         };
         return $this->back("/familia/grupos/$id#convidar", $msg, $r['emailed'] === false ? 'error' : 'success');
+    }
+
+    /** O link inteiro só existe agora (o banco guarda o hash): fica na sessão para aparecer na próxima tela. */
+    private function rememberInvite(int $groupId, string $token): void
+    {
+        $url = rtrim((string) $this->c->get(\App\Core\Config::class)->get('app.url', ''), '/') . '/convite/' . $token;
+        $this->c->get(Session::class)->set('_new_invite', ['group' => $groupId, 'url' => $url]);
+    }
+
+    /** Ação que outra pessoa (ou um segundo toque) já resolveu volta ao grupo com a explicação, não a uma página de erro. */
+    private function act(int $groupId, callable $do, string $done, string $anchor = ''): Response
+    {
+        try {
+            $do();
+        } catch (HttpException $e) {
+            if ($e->status !== 409) {
+                throw $e;
+            }
+            return $this->back("/familia/grupos/$groupId$anchor", $e->getMessage(), 'neutral');
+        }
+        return $this->back("/familia/grupos/$groupId$anchor", $done);
     }
 
     public function revokeInvite(Request $request): Response
@@ -133,8 +157,7 @@ final class FamilyController extends Controller
         $account = $this->account($request);
         $id = $this->gid($request);
         $this->assertInGroup((int) $request->param('m'), $id);
-        $this->groups()->approve($account, (int) $request->param('m'));
-        return $this->back("/familia/grupos/$id", 'Entrada aprovada.');
+        return $this->act($id, fn () => $this->groups()->approve($account, (int) $request->param('m')), 'Entrada aprovada.');
     }
 
     public function decline(Request $request): Response
@@ -142,8 +165,7 @@ final class FamilyController extends Controller
         $account = $this->account($request);
         $id = $this->gid($request);
         $this->assertInGroup((int) $request->param('m'), $id);
-        $this->groups()->decline($account, (int) $request->param('m'));
-        return $this->back("/familia/grupos/$id", 'Pedido recusado.');
+        return $this->act($id, fn () => $this->groups()->decline($account, (int) $request->param('m')), 'Pedido recusado.');
     }
 
     public function remove(Request $request): Response
@@ -151,8 +173,7 @@ final class FamilyController extends Controller
         $account = $this->account($request);
         $id = $this->gid($request);
         $this->assertInGroup((int) $request->param('m'), $id);
-        $this->groups()->remove($account, (int) $request->param('m'));
-        return $this->back("/familia/grupos/$id", 'Pessoa removida do grupo.');
+        return $this->act($id, fn () => $this->groups()->remove($account, (int) $request->param('m')), 'A pessoa saiu do grupo.', '#membros');
     }
 
     public function role(Request $request): Response
@@ -161,8 +182,7 @@ final class FamilyController extends Controller
         $id = $this->gid($request);
         $this->assertInGroup((int) $request->param('m'), $id);
         $role = (string) $request->input('role', '');
-        $this->groups()->setRole($account, (int) $request->param('m'), $role);
-        return $this->back("/familia/grupos/$id", $role === 'admin' ? 'Agora essa pessoa administra o grupo.' : 'Essa pessoa não administra mais o grupo.');
+        return $this->act($id, fn () => $this->groups()->setRole($account, (int) $request->param('m'), $role), $role === 'admin' ? 'Agora essa pessoa administra o grupo.' : 'Essa pessoa não administra mais o grupo.', '#membros');
     }
 
     public function transfer(Request $request): Response
@@ -170,8 +190,7 @@ final class FamilyController extends Controller
         $account = $this->account($request);
         $id = $this->gid($request);
         $this->assertInGroup((int) $request->param('m'), $id);
-        $this->groups()->transferOwnership($account, (int) $request->param('m'));
-        return $this->back("/familia/grupos/$id", 'Responsabilidade transferida. Você continua como administrador.');
+        return $this->act($id, fn () => $this->groups()->transferOwnership($account, (int) $request->param('m')), 'Pronto. O grupo tem uma nova pessoa responsável, e você continua ajudando a administrar.', '#membros');
     }
 
     public function rename(Request $request): Response
@@ -208,8 +227,9 @@ final class FamilyController extends Controller
     {
         $account = $this->account($request);
         $id = $this->gid($request);
-        if ((string) $request->input('confirm_name', '') !== (string) $this->groups()->group($id)['name']) {
-            return $this->back("/familia/grupos/$id#sair", 'Digite o nome do grupo exatamente como aparece para confirmar o encerramento.', 'error');
+        // Maiúsculas, acentos e espaços a mais não importam: o que vale é a pessoa ter escrito o nome.
+        if (self::plain((string) $request->input('confirm_name', '')) !== self::plain((string) $this->groups()->group($id)['name'])) {
+            return $this->back("/familia/grupos/$id#sair", 'O nome digitado não é o deste grupo. Nada foi encerrado.', 'error');
         }
         $this->groups()->close($account, $id);
         return $this->back('/familia', 'Grupo encerrado. Convites, acessos e compartilhamentos dele foram retirados.');
@@ -220,7 +240,7 @@ final class FamilyController extends Controller
         $account = $this->account($request);
         $id = $this->gid($request);
         $this->groups()->addManagedProfile($account, $id, (int) $request->input('profile_id', 0));
-        return $this->back("/familia/grupos/$id", 'Perfil incluído no grupo.');
+        return $this->back(self::safeReturn($request->input('volta'), "/familia/grupos/$id#administrados"), 'Perfil incluído. O grupo já vê os desejos dele.');
     }
 
     public function removeProfile(Request $request): Response
@@ -228,7 +248,7 @@ final class FamilyController extends Controller
         $account = $this->account($request);
         $id = $this->gid($request);
         $this->groups()->removeManagedProfile($account, $id, (int) $request->param('p'));
-        return $this->back("/familia/grupos/$id", 'Perfil retirado do grupo.');
+        return $this->back(self::safeReturn($request->input('volta'), "/familia/grupos/$id#administrados"), 'Perfil retirado do grupo.');
     }
 
     /** Perfil de um familiar (PRD 4.2 "Perfil"): preferências autorizadas e responsáveis do administrado. */
@@ -262,6 +282,15 @@ final class FamilyController extends Controller
             'managers' => $p['kind'] === 'managed' ? $profiles->managers($pid) : [],
             'canManage' => $policy->canManage($account, $pid),
         ]);
+    }
+
+    private static function plain(string $name): string
+    {
+        $name = trim(preg_replace('/\s+/u', ' ', $name) ?? $name);
+        if (class_exists(\Normalizer::class)) {
+            $name = preg_replace('/\p{Mn}+/u', '', \Normalizer::normalize($name, \Normalizer::FORM_D) ?: $name) ?? $name;
+        }
+        return mb_strtolower($name);
     }
 
     private function assertInGroup(int $membershipId, int $groupId): void

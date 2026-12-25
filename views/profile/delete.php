@@ -19,22 +19,27 @@
 <section class="al-section" aria-labelledby="pendencias">
   <h2 id="pendencias">Resolva antes de excluir</h2>
   <?php foreach ($blockers as $b): ?>
-    <?= UI::alert(['tone' => 'warning', 'message' => $b]) ?>
+    <div class="al-row al-row--stack">
+      <span><?= $e($b['message']) ?></span>
+      <span><?= UI::button(['label' => $b['label'], 'href' => $b['href'], 'variant' => 'secondary', 'size' => 'compact']) ?></span>
+    </div>
   <?php endforeach ?>
 </section>
 <?php elseif ($step === 'reauth'): ?>
+<section class="al-section" aria-label="Confirmar que é você">
+  <?php if (!empty($error)): ?><?= UI::alert(['tone' => 'error', 'message' => $error]) ?><?php endif ?>
   <p class="al-section__text">Para continuar, confirme que é você com um código enviado ao seu e-mail.</p>
-  <?= Form::post('/meu-perfil/excluir/confirmar', $csrf, ['label' => 'Enviar código', 'variant' => 'primary', 'icon' => 'mail']) ?>
-<?php elseif ($step === 'reauth_code'): ?>
-  <form method="post" action="/meu-perfil/excluir/confirmar/codigo" class="al-form" novalidate>
-    <?= Form::csrf($csrf) ?>
-    <?= UI::textField(['label' => 'Código enviado para o seu e-mail', 'name' => 'code', 'inputmode' => 'numeric', 'autocomplete' => 'one-time-code', 'maxlength' => 7, 'required' => true]) ?>
-    <?= UI::button(['label' => 'Confirmar', 'type' => 'submit']) ?>
-  </form>
-<?php else: ?>
+  <?= Form::post('/meu-perfil/excluir/confirmar', $csrf, ['label' => 'Enviar código', 'variant' => 'primary', 'size' => 'md', 'icon' => 'mail', 'attrs' => ['data-al-busy' => 'Enviando…']]) ?>
+</section>
+<?php elseif ($step === 'reauth_code'):
+  $codeAction = '/meu-perfil/excluir/confirmar/codigo'; $codeLabel = 'Código enviado para o seu e-mail'; $codeSubmit = 'Confirmar';
+  $resendAction = '/meu-perfil/excluir/confirmar'; $cancelHref = '/meu-perfil';
+  require __DIR__ . '/../partials/codigo.php';
+else: ?>
   <form method="post" action="/meu-perfil/excluir" class="al-form" novalidate>
     <?= Form::csrf($csrf) ?>
-    <?= UI::textField(['label' => 'Digite EXCLUIR para confirmar', 'name' => 'confirm', 'autocomplete' => 'off', 'required' => true]) ?>
-    <?= UI::button(['label' => 'Excluir minha conta', 'type' => 'submit', 'variant' => 'secondary', 'icon' => 'trash-2']) ?>
+    <?= UI::textField(['label' => 'Digite EXCLUIR para confirmar', 'name' => 'confirm', 'autocomplete' => 'off', 'required' => true, 'error' => $error ?? null]) ?>
+    <?= UI::button(['label' => 'Excluir minha conta', 'type' => 'submit', 'variant' => 'danger', 'icon' => 'trash-2', 'attrs' => ['data-al-busy' => 'Excluindo…']]) ?>
+    <?= UI::button(['label' => 'Desistir e manter a conta', 'href' => '/meu-perfil', 'variant' => 'ghost']) ?>
   </form>
 <?php endif ?>

@@ -136,3 +136,16 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
   volta sem avisar ninguém de novo, ideia arquivada reabre.
 - **Regras do amigo-secreto** só invalidam o sorteio quando algo mudou de fato. Recusa de quem não estava no sorteio não invalida.
 - **Coletivo encerrado** aparece em Entregues; com devolução pendente, continua em andamento.
+
+## Entrada, pessoas e conta (revisão geral, 25/12/2026)
+
+- **Passo do código** fora de `/entrar`: use `views/partials/codigo.php` (campo, reenviar com espera e cancelar). Código
+  incompleto não gasta tentativa; vencido ou bloqueado esconde o campo e oferece um novo.
+- `data-al-code-auto` no formulário envia sozinho, uma vez, quando o sexto número entra.
+- Aviso de sucesso vindo do servidor some após 8 s (`data-al-autohide`); erro fica até a pessoa fechar.
+- Link com `#ancora` para algo dentro de `<details>` abre o bloco sozinho. Só aponte para âncora que exista para quem vê.
+- Formulário vencido (CSRF) em `/entrar`, `/convite` e `/perfil-convite` volta à tela com um recado; no resto do app
+  continua 419.
+- `RecipientExit` é o único caminho para tirar uma pessoa da lista (excluir conta ou perfil administrado): encerra
+  reservas e coletivos, arquiva desejos e avisa quem ia presentear, sem contar nada a quem excluiu.
+- Grupo ativo nunca fica sem responsável. Criar grupo já gera o link de convite.

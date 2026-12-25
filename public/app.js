@@ -14,7 +14,10 @@
         var btn = (e.submitter && e.submitter.hasAttribute('data-al-busy')) ? e.submitter : form.querySelector('[data-al-busy]');
         if (!btn) return;
         var label = btn.querySelector('span');
-        if (label) label.textContent = btn.getAttribute('data-al-busy');
+        if (label) {
+          btn.setAttribute('data-al-idle', label.textContent);
+          label.textContent = btn.getAttribute('data-al-busy');
+        }
         btn.setAttribute('aria-busy', 'true');
         setTimeout(function () { btn.disabled = true; }, 0);
       });
@@ -41,7 +44,12 @@
     // Voltar pelo navegador (cache de página) não deixa botão travado em "Salvando…".
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
-      document.querySelectorAll('button[aria-busy="true"]').forEach(function (b) { b.disabled = false; b.removeAttribute('aria-busy'); });
+      document.querySelectorAll('button[aria-busy="true"]').forEach(function (b) {
+        b.disabled = false;
+        b.removeAttribute('aria-busy');
+        var label = b.querySelector('span');
+        if (label && b.hasAttribute('data-al-idle')) label.textContent = b.getAttribute('data-al-idle');
+      });
     });
 
     // Contagem regressiva do reenvio do código.
@@ -72,7 +80,52 @@
 
     // Código: só dígitos.
     document.querySelectorAll('input[autocomplete="one-time-code"]').forEach(function (input) {
-      input.addEventListener('input', function () { input.value = input.value.replace(/\D/g, '').slice(0, 6); });
+      var sent = false;
+      input.addEventListener('input', function () {
+        input.value = input.value.replace(/\D/g, '').slice(0, 6);
+        // Seis números digitados, colados ou preenchidos pelo aparelho: entra sem precisar do botão.
+        // Só na primeira vez; depois de um erro a pessoa confere com calma e toca em Entrar.
+        if (input.value.length !== 6 || sent || !input.hasAttribute('data-al-code-auto')) return;
+        sent = true;
+        var btn = input.form.querySelector('button[type="submit"]');
+        if (btn) btn.click();
+      });
+    });
+
+    // Link para algo que está dentro de uma parte recolhida (#administrar, #conta…): abre antes de rolar até lá.
+    function reveal() {
+      var id = location.hash.slice(1);
+      var el = id && document.getElementById(id);
+      if (!el) return;
+      var opened = false;
+      for (var d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) {
+        if (!d.open) { d.open = true; opened = true; }
+      }
+      if (opened) el.scrollIntoView();
+    }
+    reveal();
+    window.addEventListener('hashchange', reveal);
+
+    // Menu "…" de cada participante fecha ao tocar fora ou com Esc, como qualquer menu.
+    var menus = document.querySelectorAll('details.al-member-menu');
+    if (menus.length) {
+      document.addEventListener('click', function (e) {
+        menus.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        menus.forEach(function (m) { if (m.open) { m.open = false; m.querySelector('summary').focus(); } });
+      });
+    }
+
+    // Confirmação do servidor some sozinha depois de dar tempo de ler; erro fica até a pessoa fechar.
+    document.querySelectorAll('.al-toasts [data-al-autohide]').forEach(function (t) {
+      var timer = null;
+      function start() { clearTimeout(timer); timer = setTimeout(function () { t.remove(); }, 8000); }
+      function hold() { clearTimeout(timer); }
+      t.addEventListener('mouseenter', hold); t.addEventListener('focusin', hold);
+      t.addEventListener('mouseleave', start); t.addEventListener('focusout', start);
+      start();
     });
   });
 })();

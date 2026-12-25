@@ -5,7 +5,7 @@
 </header>
 <p class="al-section__text"><a class="al-link" href="#prefs">Gostos e tamanhos</a></p>
 <?php if ($profile['kind'] === 'managed'): ?>
-<p class="al-section__text">Perfil administrado por <?= $e(implode(', ', array_column($managers, 'display_name'))) ?>.</p>
+<p class="al-section__text">Quem cuida desta lista: <?= $e(implode(', ', array_column($managers, 'display_name'))) ?>.</p>
 <?php endif ?>
 <?php if ($b = Form::birthday($profile['birth_day'], $profile['birth_month'])): ?>
 <p class="al-section__text">Aniversário: <?= $e($b) ?></p>
@@ -38,6 +38,6 @@
   </dl>
   <?php endif ?>
   <?php if ($canManage): ?>
-    <?= UI::button(['label' => 'Editar perfil', 'href' => '/meu-perfil/perfis/' . $profile['id'], 'variant' => 'secondary']) ?>
+    <?= UI::button(['label' => 'Editar gostos e tamanhos', 'href' => '/meu-perfil/perfis/' . $profile['id'], 'variant' => 'secondary']) ?>
   <?php endif ?>
 </section>

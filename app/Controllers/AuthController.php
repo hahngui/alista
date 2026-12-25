@@ -31,7 +31,13 @@ final class AuthController extends Controller
     public function form(Request $request): Response
     {
         if ($request->query !== [] && isset($request->query['volta'])) {
-            $this->session()->set(self::RETURN, self::safeReturn($request->query['volta']));
+            $to = self::safeReturn($request->query['volta']);
+            $this->session()->set(self::RETURN, $to);
+            if (!str_starts_with($to, '/convite/')) {
+                // Um convite aberto antes não vale para este destino: a tela não pode prometer a entrada no grupo.
+                $this->session()->forget('_invite_name');
+                $this->session()->forget('_invite_join');
+            }
         }
         if ($this->auth()->accountId() !== null) {
             return Response::redirect($this->takeReturn());
@@ -80,7 +86,7 @@ final class AuthController extends Controller
         }
         $result = $this->c->get(AuthCodeService::class)->request($email, $request->ip);
         $error = match ($result['status']) {
-            'throttled' => 'Muitos pedidos de código em pouco tempo. Tente de novo mais tarde.',
+            'throttled' => 'Foram pedidos muitos códigos em pouco tempo. Tente de novo mais tarde, daqui a uma hora ou mais.',
             'send_failed' => 'Não conseguimos enviar o e-mail agora. Tente de novo em instantes.',
             default => null,
         };
@@ -122,6 +128,7 @@ final class AuthController extends Controller
         $r = $codes->verify((int) $login['challenge_id'], (string) $request->input('code', ''), $request->ip);
         if ($r['status'] !== 'ok') {
             $error = match ($r['status']) {
+                'incomplete' => 'O código tem 6 números. Confira no e-mail e digite todos.',
                 'wrong' => 'Código incorreto. Você tem mais ' . $r['remaining'] . ($r['remaining'] === 1 ? ' tentativa.' : ' tentativas.'),
                 'locked' => 'Muitas tentativas com este código. Peça um novo código.',
                 'throttled' => 'Muitas tentativas nesta rede. Aguarde alguns minutos.',
@@ -130,6 +137,7 @@ final class AuthController extends Controller
             return $this->publicPage('auth/code', [
                 'title' => 'Digite o código', 'email' => $login['email'], 'error' => $error,
                 'wait' => $codes->resendWait((string) $login['email']), 'noindex' => true,
+                'needNew' => in_array($r['status'], ['expired', 'locked'], true),
             ], 422);
         }
         $this->session()->forget(self::LOGIN);
@@ -159,7 +167,7 @@ final class AuthController extends Controller
         }
         $msg = match ($r['status']) {
             'wait' => "Aguarde {$r['wait']} segundos para pedir outro código.",
-            'throttled' => 'Muitos pedidos de código em pouco tempo. Tente de novo mais tarde.',
+            'throttled' => 'Foram pedidos muitos códigos em pouco tempo. Tente de novo mais tarde, daqui a uma hora ou mais.',
             default => 'Não conseguimos enviar o e-mail agora. Tente de novo em instantes.',
         };
         return $this->back('/entrar/codigo', $msg, 'error');
@@ -196,7 +204,7 @@ final class AuthController extends Controller
     public function logout(Request $request): Response
     {
         $this->auth()->logout();
-        return Response::redirect('/');
+        return Response::redirect(self::safeReturn($request->input('volta'), '/'));
     }
 
     private function signupEmail(): ?string

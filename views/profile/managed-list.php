@@ -1,38 +1,47 @@
 <?php use ALista\UI; use App\Core\Form; ?>
 <header class="al-page-head al-page-head--back">
-  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
-  <h1 class="al-page-title">Perfis</h1>
+  <?= UI::button(['label' => $backLabel('Meu perfil'), 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
+  <h1 class="al-page-title">Perfis que você organiza</h1>
 </header>
+<?php if (count($profiles) > 1): ?>
 <section class="al-section" aria-labelledby="em-uso">
-  <h2 id="em-uso">Em nome de quem você está atuando</h2>
-  <p class="al-section__text">Escolha o perfil cuja lista você quer organizar agora.</p>
+  <h2 id="em-uso">De quem é a lista que você quer abrir?</h2>
   <ul class="al-rows">
-  <?php foreach ($profiles as $p): $on = (int) $p['id'] === $acting; ?>
+  <?php foreach ($profiles as $p): $on = (int) $p['id'] === $acting; $own = $p['kind'] === 'personal'; ?>
     <li class="al-row">
       <span class="al-row__main"><?= UI::avatar(['name' => $p['display_name'], 'decorative' => true]) ?>
-        <span class="al-row__text"><strong><?= $e($p['display_name']) ?></strong><small><?= $p['kind'] === 'personal' ? 'Seu perfil' : 'Perfil administrado' ?><?= $on ? ' · em uso' : '' ?></small></span></span>
+        <span class="al-row__text"><strong><?= $e($p['display_name']) ?></strong><small><?= $own ? 'Você' : 'Você cuida desta lista' ?><?= $on ? ' · aberta agora' : '' ?></small></span></span>
       <span class="al-row__actions">
-        <?php if (!$on): ?><?= Form::post('/meu-perfil/perfis/atuar', $csrf, ['label' => 'Usar este perfil'], ['profile_id' => $p['id']]) ?><?php endif ?>
-        <?php if ($p['kind'] === 'managed'): ?><?= UI::button(['label' => 'Gerenciar', 'href' => '/meu-perfil/perfis/' . $p['id'], 'variant' => 'secondary', 'size' => 'compact']) ?><?php endif ?>
+        <?= Form::post('/meu-perfil/perfis/atuar', $csrf, ['label' => 'Abrir lista', 'variant' => 'primary', 'attrs' => ['aria-label' => $own ? 'Abrir a sua lista' : 'Abrir a lista de ' . $p['display_name']]], ['profile_id' => $p['id'], 'volta' => '/minha-lista']) ?>
+        <?php if (!$own): ?><?= UI::button(['label' => 'Gostos e grupos', 'href' => '/meu-perfil/perfis/' . $p['id'], 'variant' => 'secondary', 'size' => 'compact', 'attrs' => ['aria-label' => 'Gostos e grupos de ' . $p['display_name']]]) ?><?php endif ?>
       </span>
     </li>
   <?php endforeach ?>
   </ul>
 </section>
+<?php endif ?>
 
 <section class="al-section" id="novo" aria-labelledby="novo-titulo">
-  <h2 id="novo-titulo">Criar perfil administrado</h2>
-  <p class="al-section__text">Para organizar a lista de uma criança ou de alguém que pediu sua ajuda. A pessoa não precisa de conta nem de e-mail.</p>
-  <?= UI::alert(['title' => 'Como fica a visibilidade', 'message' => 'Como responsável, você vê os desejos deste perfil e o que ainda está disponível, para coordenar os presentes. Você não vê quem escolheu cada presente. Isso não dá acesso à sua lista pessoal nem à de outros adultos.']) ?>
+  <h2 id="novo-titulo">Criar perfil para alguém</h2>
+  <p class="al-section__text">Para cuidar da lista de uma criança ou de quem pediu sua ajuda. A pessoa não precisa de conta nem de e-mail.</p>
   <form method="post" action="/meu-perfil/perfis" class="al-form" novalidate>
     <?= Form::csrf($csrf) ?>
-    <?= UI::textField(['label' => 'Nome', 'name' => 'name', 'maxlength' => 80, 'required' => true]) ?>
+    <?= UI::textField(['label' => 'Nome', 'name' => 'name', 'value' => is_string($form['name'] ?? null) ? $form['name'] : '', 'maxlength' => 80, 'required' => true, 'autocomplete' => 'off', 'error' => $form['error'] ?? null]) ?>
     <?php $days = ['' => 'Dia'] + array_combine(range(1, 31), array_map('strval', range(1, 31))); $months = ['' => 'Mês', 1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']; ?>
     <fieldset class="al-form__row">
       <legend class="al-label">Aniversário <span class="al-label__opt">(opcional, sem o ano)</span></legend>
-      <?= UI::select(['label' => 'Dia', 'name' => 'birth_day', 'options' => $days, 'value' => '']) ?>
-      <?= UI::select(['label' => 'Mês', 'name' => 'birth_month', 'options' => $months, 'value' => '']) ?>
+      <?= UI::select(['label' => 'Dia', 'name' => 'birth_day', 'options' => $days, 'value' => is_string($form['birth_day'] ?? null) ? $form['birth_day'] : '']) ?>
+      <?= UI::select(['label' => 'Mês', 'name' => 'birth_month', 'options' => $months, 'value' => is_string($form['birth_month'] ?? null) ? $form['birth_month'] : '']) ?>
     </fieldset>
-    <?= UI::button(['label' => 'Entendi, criar perfil', 'type' => 'submit', 'icon' => 'plus']) ?>
+    <?php if ($groups !== []): $picked = isset($form['error']) ? array_map('strval', array_filter((array) ($form['groups'] ?? []), 'is_scalar')) : null; ?>
+    <fieldset class="al-fieldset">
+      <legend class="al-label">Grupos que vão ver esta lista</legend>
+      <?php foreach ($groups as $g): ?>
+      <?= UI::checkbox(['label' => $g['name'], 'name' => 'groups[]', 'value' => (string) $g['id'], 'checked' => $picked === null || in_array((string) $g['id'], $picked, true)]) ?>
+      <?php endforeach ?>
+    </fieldset>
+    <?php endif ?>
+    <?= UI::privacyNote(['text' => 'Você vai ver quais presentes desta lista já foram escolhidos, mas não por quem. A sua própria lista continua sendo surpresa para você.']) ?>
+    <?= UI::button(['label' => 'Criar perfil', 'type' => 'submit', 'icon' => 'plus', 'attrs' => ['data-al-busy' => 'Criando…']]) ?>
   </form>
 </section>

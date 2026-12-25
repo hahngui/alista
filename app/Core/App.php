@@ -18,6 +18,9 @@ final class App
     /** Prefixos sem sessão de navegador (autenticação por Bearer ou pública): não criam cookie. */
     private const array SESSIONLESS_PREFIXES = ['/mcp', '/oauth/token', '/oauth/registrar', '/oauth/revogar', '/.well-known/'];
 
+    /** Telas públicas em que um CSRF vencido volta ao formulário em vez de mostrar erro. */
+    private const array RETRY_PREFIXES = ['/entrar', '/convite', '/perfil-convite'];
+
     public function __construct(public readonly Container $c, private Router $router)
     {
     }
@@ -60,6 +63,11 @@ final class App
             if ($request->isMutation() && !$this->csrfExempt($request->path)) {
                 $token = $request->body['_csrf'] ?? $request->header('x-csrf-token');
                 if (!$session->validCsrf(is_string($token) ? $token : null)) {
+                    if (!$request->wantsJson() && self::hasPrefix($request->path, self::RETRY_PREFIXES)) {
+                        // Entrada e convite ficam abertos por muito tempo: volta à tela pronta para tentar, sem beco sem saída.
+                        $session->set('_flash', ['message' => 'Esta tela ficou aberta muito tempo. Tente de novo.', 'tone' => 'neutral']);
+                        return $this->secure(Response::redirect(str_starts_with($request->path, '/entrar') ? '/entrar' : $request->path));
+                    }
                     throw new HttpException(419, 'Sua sessão expirou. Recarregue a página e tente de novo.');
                 }
             }
