@@ -142,7 +142,14 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
 - **Passo do código** fora de `/entrar`: use `views/partials/codigo.php` (campo, reenviar com espera e cancelar). Código
   incompleto não gasta tentativa; vencido ou bloqueado esconde o campo e oferece um novo.
 - `data-al-code-auto` no formulário envia sozinho, uma vez, quando o sexto número entra.
-- Aviso de sucesso vindo do servidor some após 8 s (`data-al-autohide`); erro fica até a pessoa fechar.
+- Aviso de sucesso vindo do servidor some após 8 s (`data-al-autohide`); erro (`data-al-error`)
+  passa, depois de 12 s, para uma faixa no topo da tela, para não cobrir botões nem se perder.
+- Envio de formulário é tratado num lugar só (`app.js`, no `document`): sem internet avisa e não envia; toque duplo não envia
+  duas vezes; `data-al-busy` mostra o progresso. Tela que cancela o envio usa `preventDefault` no próprio formulário.
+- CSS e JS entram pelo endereço com versão: `Assets::url('/arquivo.css')`. O service worker guarda por versão; sem isso, quem já
+  usa o app continua com o arquivo antigo por até 7 dias depois de publicar.
+- Página de erro (`views/errors/error.php`) sempre oferece um próximo passo; 500 mostra um código que também vai no log (`ref`).
+  `public/erro.html` é o último recurso, quando nem o app responde.
 - Link com `#ancora` para algo dentro de `<details>` abre o bloco sozinho. Só aponte para âncora que exista para quem vê.
 - Formulário vencido (CSRF) em `/entrar`, `/convite` e `/perfil-convite` volta à tela com um recado; no resto do app
   continua 419.

@@ -82,7 +82,7 @@ final class ProfileFlowTest extends DatabaseTestCase
 
         $b->post('/meu-perfil/perfis/atuar', ['profile_id' => $pid, 'volta' => '/inicio']);
         $this->assertContains('Léo', $b->get('/inicio')->body);
-        $this->assertContains('Atuando como', $b->get('/inicio')->body);
+        $this->assertContains('Você está cuidando da lista de', $b->get('/inicio')->body);
 
         $intruso = $this->makeAccount('Intruso');
         $x = new Browser($this->database, $b->mail);

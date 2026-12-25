@@ -24,4 +24,4 @@
 <?= UI::button(['label' => !empty($invite) ? 'Continuar com e-mail' : 'Receber código', 'type' => 'submit', 'block' => true, 'attrs' => ['data-al-busy' => 'Enviando…']]) ?>
 </form>
 </div>
-<script src="/entrar.js" defer></script>
+<script src="<?= $e(\App\Core\Assets::url('/entrar.js')) ?>" defer></script>

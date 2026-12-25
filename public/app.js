@@ -7,21 +7,50 @@
   }
 
   ready(function () {
-    // Botão de envio mostra carregamento e evita duplo envio (PRD 4.2: carregamento e repetição segura).
-    document.querySelectorAll('form').forEach(function (form) {
-      form.addEventListener('submit', function (e) {
-        if (e.defaultPrevented) return;
-        var btn = (e.submitter && e.submitter.hasAttribute('data-al-busy')) ? e.submitter : form.querySelector('[data-al-busy]');
-        if (!btn) return;
-        var label = btn.querySelector('span');
-        if (label) {
-          btn.setAttribute('data-al-idle', label.textContent);
-          label.textContent = btn.getAttribute('data-al-busy');
-        }
-        btn.setAttribute('aria-busy', 'true');
-        setTimeout(function () { btn.disabled = true; }, 0);
-      });
+    // Envio de formulários, num lugar só e depois dos tratadores da própria tela (que podem ter cancelado o envio):
+    // sem internet avisa em vez de cair na página do navegador; toque duplo não envia duas vezes; o botão mostra
+    // que está trabalhando (PRD 4.2: carregamento e repetição segura).
+    document.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return;
+      var form = e.target;
+      var isPost = (form.getAttribute('method') || '').toLowerCase() === 'post';
+      if (isPost && navigator.onLine === false) {
+        e.preventDefault();
+        showToast('Você está sem internet. Nada foi enviado. Tente de novo quando a conexão voltar.');
+        return;
+      }
+      if (isPost) {
+        if (form.hasAttribute('data-al-sending')) { e.preventDefault(); return; }
+        form.setAttribute('data-al-sending', '');
+        // Baixar um arquivo não sai da tela: libera de novo depois de um instante.
+        setTimeout(function () { form.removeAttribute('data-al-sending'); }, 4000);
+      }
+      var btn = (e.submitter && e.submitter.hasAttribute('data-al-busy')) ? e.submitter : form.querySelector('[data-al-busy]');
+      if (!btn) return;
+      var label = btn.querySelector('span');
+      if (label) {
+        btn.setAttribute('data-al-idle', label.textContent);
+        label.textContent = btn.getAttribute('data-al-busy');
+      }
+      btn.setAttribute('aria-busy', 'true');
+      setTimeout(function () { btn.disabled = true; }, 0);
     });
+
+    function showToast(text) {
+      var region = document.querySelector('.al-toasts');
+      if (!region) return;
+      region.querySelectorAll('[data-al-local]').forEach(function (t) { t.remove(); });
+      var t = document.createElement('div');
+      t.className = 'al-toast';
+      t.setAttribute('role', 'alert');
+      t.setAttribute('data-al-local', '');
+      var p = document.createElement('p');
+      p.className = 'al-toast__text';
+      p.textContent = text;
+      t.appendChild(p);
+      region.appendChild(t);
+      setTimeout(function () { t.remove(); }, 8000);
+    }
 
     // U12: alturas reais do topo e da navegação de baixo viram variáveis CSS (barras e avisos não se cobrem).
     (function () {
@@ -44,6 +73,7 @@
     // Voltar pelo navegador (cache de página) não deixa botão travado em "Salvando…".
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
+      document.querySelectorAll('form[data-al-sending]').forEach(function (f) { f.removeAttribute('data-al-sending'); });
       document.querySelectorAll('button[aria-busy="true"]').forEach(function (b) {
         b.disabled = false;
         b.removeAttribute('aria-busy');
@@ -118,7 +148,7 @@
       });
     }
 
-    // Confirmação do servidor some sozinha depois de dar tempo de ler; erro fica até a pessoa fechar.
+    // Confirmação do servidor some sozinha depois de dar tempo de ler.
     document.querySelectorAll('.al-toasts [data-al-autohide]').forEach(function (t) {
       var timer = null;
       function start() { clearTimeout(timer); timer = setTimeout(function () { t.remove(); }, 8000); }
@@ -126,6 +156,28 @@
       t.addEventListener('mouseenter', hold); t.addEventListener('focusin', hold);
       t.addEventListener('mouseleave', start); t.addEventListener('focusout', start);
       start();
+    });
+
+    // Erro não pode sumir nem ficar por cima dos botões: depois de um tempo sai de baixo e vira uma faixa no topo da tela.
+    document.querySelectorAll('.al-toasts [data-al-error]').forEach(function (t) {
+      setTimeout(function () {
+        var main = document.getElementById('conteudo');
+        var msg = t.querySelector('.al-toast__text') || t;
+        if (!t.isConnected || !main) return;
+        var box = document.createElement('div');
+        box.className = 'al-alert al-alert--error al-alert--moved';
+        var icon = t.querySelector('.al-icon');
+        if (icon) box.appendChild(icon.cloneNode(true));
+        var body = box.appendChild(document.createElement('div'));
+        var p = body.appendChild(document.createElement('p'));
+        p.className = 'al-alert__text';
+        p.textContent = msg.textContent;
+        var y = window.scrollY, h = document.documentElement.scrollHeight;
+        main.insertBefore(box, main.firstChild);
+        // Quem já rolou a tela não vê o conteúdo pular.
+        if (y > 0) window.scrollTo(0, y + document.documentElement.scrollHeight - h);
+        t.remove();
+      }, 12000);
     });
   });
 })();
@@ -201,7 +253,7 @@
           on.hidden = !!r.active; off.hidden = !r.active;
           say(r.active ? 'Ativadas neste aparelho. Marque abaixo o que deve chegar aqui.' : 'Desligadas neste aparelho para esta conta.');
         });
-      });
+      }).catch(function () { say('Não conseguimos conferir agora. Recarregue a página quando a internet voltar.'); });
     }
     refresh();
     on.addEventListener('click', function () {

@@ -157,7 +157,7 @@ final class Auth
         return (int) $this->db->scalar("SELECT id FROM profiles WHERE kind = 'personal' AND account_id = ? AND status = 'active'", [$accountId]);
     }
 
-    /** Nome do perfil em nome de quem atua, quando não é o pessoal (para o aviso "Atuando como"). */
+    /** Nome do perfil em nome de quem atua, quando não é o pessoal (para o aviso no topo das telas). */
     public function actingAsName(): ?string
     {
         $account = $this->accountId();

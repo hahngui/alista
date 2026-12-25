@@ -51,6 +51,9 @@ final class Request
         if (isset($_SERVER['CONTENT_TYPE'])) {
             $headers['content-type'] = (string) $_SERVER['CONTENT_TYPE'];
         }
+        if (isset($_SERVER['CONTENT_LENGTH'])) {
+            $headers['content-length'] = (string) $_SERVER['CONTENT_LENGTH'];
+        }
         $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
         $raw = (string) file_get_contents('php://input');
         $body = $_POST;
@@ -93,6 +96,28 @@ final class Request
     public function wantsJson(): bool
     {
         return str_contains($this->header('accept') ?? '', 'application/json')
-            || str_starts_with($this->path, '/api/');
+            || str_starts_with($this->path, '/api/')
+            || in_array($this->path, ['/mcp', '/oauth/token', '/oauth/registrar', '/oauth/revogar'], true);
+    }
+
+    /** Tela deste site de onde a pessoa veio (caminho e query), ou null. Serve para voltar depois de um erro. */
+    public function cameFrom(): ?string
+    {
+        $p = parse_url($this->header('referer') ?? '');
+        if (!is_array($p) || !isset($p['host']) || !str_starts_with($p['path'] ?? '', '/') || str_starts_with($p['path'], '//')) {
+            return null;
+        }
+        $host = $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '');
+        if (strcasecmp($host, $this->header('host') ?? '') !== 0 || preg_match('/[\\\\\r\n]/', $p['path'] . ($p['query'] ?? ''))) {
+            return null;
+        }
+        return $p['path'] . (isset($p['query']) ? '?' . $p['query'] : '');
+    }
+
+    /** O envio passou do limite do servidor: nesse caso o PHP descarta o corpo inteiro, inclusive o CSRF. */
+    public function bodyTooLarge(): bool
+    {
+        $max = ini_parse_quantity((string) ini_get('post_max_size'));
+        return $this->isMutation() && $this->body === [] && $max > 0 && (int) $this->header('content-length') > $max;
     }
 }

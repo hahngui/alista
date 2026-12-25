@@ -170,17 +170,20 @@ final class UI
     public static function head(array $p = []): string
     {
         $b = rtrim(self::$config['base'], '/');
+        // version: função opcional que devolve o endereço com a versão do arquivo (App\Core\Assets).
+        $v = self::$config['version'] ?? static fn (string $url): string => $url;
         $tags = [
             '<link rel="preload" href="' . self::e($b . '/fonts/inter-latin-opsz-normal.woff2') . '" as="font" type="font/woff2" crossorigin>',
-            '<link rel="stylesheet" href="' . self::e($b . '/tokens.css') . '">',
-            '<link rel="stylesheet" href="' . self::e($b . '/alista.css') . '">',
+            '<link rel="stylesheet" href="' . self::e($v($b . '/tokens.css')) . '">',
+            '<link rel="stylesheet" href="' . self::e($v($b . '/alista.css')) . '">',
             '<link rel="icon" href="' . self::e(self::asset('favicon.svg')) . '" type="image/svg+xml">',
             '<link rel="icon" href="' . self::e(self::asset('favicon_32px.png')) . '" sizes="32x32" type="image/png">',
             '<link rel="apple-touch-icon" href="' . self::e(self::asset('app_quadrado_180px.png')) . '">',
             '<meta name="theme-color" content="#572B49">',
+            '<meta name="apple-mobile-web-app-title" content="A Lista">',
         ];
         if ($p['script'] ?? true) {
-            $tags[] = '<script src="' . self::e($b . '/alista.js') . '" defer></script>';
+            $tags[] = '<script src="' . self::e($v($b . '/alista.js')) . '" defer></script>';
         }
         return implode("\n", $tags) . "\n";
     }
@@ -461,9 +464,9 @@ final class UI
     {
         $tone = $p['tone'] ?? 'neutral';
         $icon = ['success' => 'circle-check', 'error' => 'circle-alert'][$tone] ?? null;
-        // Erro ou aviso com ação fica até a pessoa fechar; o resto some sozinho (app.js).
+        // Aviso com ação fica até a pessoa fechar; erro passa para o topo da página; o resto some sozinho (app.js).
         $autohide = $tone !== 'error' && !isset($p['action']) ? ' data-al-autohide' : '';
-        return '<div class="al-toast" role="status"' . $autohide . '>' . ($icon ? self::icon($icon) : '') . '<span class="al-toast__text">' . self::e($p['message'] ?? '') . '</span>'
+        return '<div class="al-toast" role="' . ($tone === 'error' ? 'alert' : 'status') . '"' . $autohide . ($tone === 'error' ? ' data-al-error' : '') . '>' . ($icon ? self::icon($icon) : '') . '<span class="al-toast__text">' . self::e($p['message'] ?? '') . '</span>'
             . (isset($p['action']) ? self::link(['label' => $p['action']['label'], 'href' => $p['action']['href'] ?? '#', 'chevron' => false]) : '')
             . self::iconButton(['icon' => 'x', 'label' => 'Fechar aviso', 'attrs' => ['data-al-dismiss' => true]]) . '</div>';
     }
@@ -662,16 +665,14 @@ final class UI
     {
         $name = (string) ($p['name'] ?? '');
         $managed = ($p['kind'] ?? 'personal') === 'managed';
-        $meta = $managed
-            ? 'Perfil administrado' . (isset($p['responsible']) ? ' por ' . $p['responsible'] : '')
-            : 'Seu perfil';
+        $eyebrow = $p['eyebrow'] ?? ($managed ? 'Você está cuidando da lista de' : 'Você está na sua lista');
+        $meta = $managed && isset($p['responsible']) ? '<small>Responsável: ' . self::e($p['responsible']) . '</small>' : '';
         $switch = isset($p['switchHref'])
             ? '<a class="al-acting__switch" href="' . self::e($p['switchHref']) . '">' . self::e($p['switchLabel'] ?? 'Trocar') . self::icon('chevron-down') . '</a>'
             : '';
         return '<div' . self::attrs(['class' => self::cls('al-acting', $managed ? 'al-acting--managed' : null, $p['class'] ?? null), 'role' => 'group', 'aria-label' => 'Perfil em uso'] + self::extra($p)) . '>'
             . self::avatar(['name' => $name, 'image' => $p['image'] ?? null, 'size' => 'sm', 'decorative' => true])
-            . '<span class="al-acting__text"><small>' . self::e($p['eyebrow'] ?? 'Atuando como') . '</small><strong>' . self::e($name) . '</strong>'
-            . '<small>' . self::e($meta) . '</small></span>' . $switch . '</div>';
+            . '<span class="al-acting__text"><small>' . self::e($eyebrow) . '</small><strong>' . self::e($name) . '</strong>' . $meta . '</span>' . $switch . '</div>';
     }
 
     /* ================================================================ quantidade */
