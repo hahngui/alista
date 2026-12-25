@@ -13,7 +13,7 @@ use App\Core\HttpException;
  */
 final class AccountDataService
 {
-    public function __construct(private Database $db, private NotificationService $notifications, private Audit $audit)
+    public function __construct(private Database $db, private RecipientExit $exit, private Audit $audit)
     {
     }
 
@@ -58,12 +58,19 @@ final class AccountDataService
         ];
     }
 
-    /** O que impede excluir agora, com o caminho para resolver (PRD 20.3). @return list<string> */
+    /** O que impede excluir agora (PRD 20.3). @return list<string> */
     public function blockers(int $accountId): array
     {
+        return array_column($this->blockerItems($accountId), 'message');
+    }
+
+    /** O mesmo, com a tela em que cada pendência se resolve. @return list<array{message:string,label:string,href:string}> */
+    public function blockerItems(int $accountId): array
+    {
+        $item = static fn (string $message, string $href, string $label): array => ['message' => $message, 'href' => $href, 'label' => $label];
         $out = [];
         foreach ($this->db->all("SELECT id, title FROM gift_pools WHERE coordinator_account_id = ? AND status IN ('open','committed','purchasing','purchased')", [$accountId]) as $p) {
-            $out[] = 'Você organiza o presente coletivo "' . $p['title'] . '". Conclua ou cancele antes de excluir a conta.';
+            $out[] = $item('Você organiza o presente coletivo "' . $p['title'] . '". Conclua ou cancele antes de excluir a conta.', '/vou-presentear/coletivos/' . (int) $p['id'], 'Abrir o presente coletivo');
         }
         foreach ($this->db->all(
             "SELECT g.id, g.name FROM memberships m JOIN family_groups g ON g.id = m.group_id AND g.status = 'active'
@@ -72,17 +79,17 @@ final class AccountDataService
                 AND NOT EXISTS (SELECT 1 FROM memberships o WHERE o.group_id = g.id AND o.account_id <> m.account_id AND o.status = 'approved' AND o.role IN ('owner','admin'))",
             [$accountId],
         ) as $g) {
-            $out[] = 'Você é a única pessoa que administra "' . $g['name'] . '". Passe a administração para alguém antes de sair.';
+            $out[] = $item('Você é a única pessoa que administra "' . $g['name'] . '". Passe a responsabilidade para alguém ou encerre o grupo.', '/familia/grupos/' . (int) $g['id'] . '#membros', 'Abrir o grupo');
         }
         foreach ($this->db->all(
-            "SELECT p.display_name FROM profile_managers pm JOIN profiles p ON p.id = pm.profile_id AND p.status = 'active'
+            "SELECT p.id, p.display_name FROM profile_managers pm JOIN profiles p ON p.id = pm.profile_id AND p.status = 'active'
               WHERE pm.account_id = ? AND NOT EXISTS (SELECT 1 FROM profile_managers o WHERE o.profile_id = pm.profile_id AND o.account_id <> pm.account_id)",
             [$accountId],
         ) as $p) {
-            $out[] = 'Você é a única pessoa responsável pelo perfil de ' . $p['display_name'] . '. Convide outro responsável, transfira ou exclua o perfil.';
+            $out[] = $item('Você é a única pessoa responsável pelo perfil de ' . $p['display_name'] . '. Convide outro responsável, transfira ou exclua o perfil.', '/meu-perfil/perfis/' . (int) $p['id'] . '#responsaveis', 'Abrir o perfil');
         }
-        foreach ($this->db->all("SELECT name FROM exchanges WHERE organizer_account_id = ? AND status = 'inviting'", [$accountId]) as $x) {
-            $out[] = 'Você organiza o amigo-secreto "' . $x['name'] . '". Cancele ou conclua antes de excluir a conta.';
+        foreach ($this->db->all("SELECT id, name FROM exchanges WHERE organizer_account_id = ? AND status = 'inviting'", [$accountId]) as $x) {
+            $out[] = $item('Você organiza o amigo-secreto "' . $x['name'] . '". Cancele ou conclua antes de excluir a conta.', '/amigo-secreto/' . (int) $x['id'], 'Abrir o amigo-secreto');
         }
         return $out;
     }
@@ -101,25 +108,7 @@ final class AccountDataService
 
             // Destinatário: retira os desejos e encerra os compromissos; avisa os autores genericamente.
             if ($personal > 0) {
-                foreach ($db->all(
-                    "SELECT DISTINCT r.author_account_id AS a FROM reservations r JOIN wish_units u ON u.id = r.wish_unit_id JOIN wishes w ON w.id = u.wish_id
-                      WHERE w.profile_id = ? AND r.status IN ('reserved','purchased') AND r.author_account_id IS NOT NULL",
-                    [$personal],
-                ) as $r) {
-                    $affected[] = (int) $r['a'];
-                }
-                $db->run("UPDATE reservations r JOIN wish_units u ON u.id = r.wish_unit_id JOIN wishes w ON w.id = u.wish_id SET r.status = 'closed' WHERE w.profile_id = ? AND r.status IN ('reserved','purchased')", [$personal]);
-                $db->run("UPDATE gift_pools SET status = 'closed_changed' WHERE recipient_profile_id = ? AND status IN ('open','committed','purchasing')", [$personal]);
-                $db->run('DELETE s FROM wish_shares s JOIN wishes w ON w.id = s.wish_id WHERE w.profile_id = ?', [$personal]);
-                $db->run("UPDATE wishes SET status = 'archived', archived_at = COALESCE(archived_at, UTC_TIMESTAMP(6)) WHERE profile_id = ? AND status IN ('draft','active')", [$personal]);
-                // Cópias pessoais: some o conteúdo livre; quem já comprou mantém só o próprio registro mínimo.
-                $db->run('UPDATE wishes SET description = NULL, source_url = NULL, variant_sku = NULL WHERE profile_id = ?', [$personal]);
-                $db->run('DELETE FROM group_profiles WHERE profile_id = ?', [$personal]);
-                $db->run('DELETE FROM profile_preferences WHERE profile_id = ?', [$personal]);
-                $db->run('DELETE FROM profile_sizes WHERE profile_id = ?', [$personal]);
-                $db->run('DELETE c FROM idea_collaborators c JOIN ideas i ON i.id = c.idea_id WHERE i.recipient_profile_id = ?', [$personal]);
-                $db->run("UPDATE ideas SET status = 'archived' WHERE recipient_profile_id = ?", [$personal]);
-                $db->run("UPDATE questions SET status = 'closed' WHERE profile_id = ? AND status = 'open'", [$personal]);
+                $affected = $this->exit->retire($db, $personal);
                 $db->run("UPDATE profiles SET status = 'deleted', display_name = 'Pessoa removida', birth_day = NULL, birth_month = NULL WHERE id = ?", [$personal]);
             }
 
@@ -129,14 +118,7 @@ final class AccountDataService
             $db->run('UPDATE reservation_batches SET author_account_id = NULL WHERE author_account_id = ?', [$accountId]);
 
             // Amigo-secreto: suspende o que depende da pessoa e avisa quem organiza; nada é redistribuído.
-            foreach ($db->all(
-                "SELECT DISTINCT x.id, x.organizer_account_id FROM exchanges x JOIN exchange_participants p ON p.exchange_id = x.id
-                  WHERE p.profile_id = ? AND x.status IN ('inviting','drawn') AND x.organizer_account_id <> ?",
-                [$personal, $accountId],
-            ) as $x) {
-                $this->notifications->notify((int) $x['organizer_account_id'], 'exchange', 'Um participante saiu do amigo-secreto', 'Revise os participantes. Se o sorteio já foi feito, será preciso sortear de novo.', '/amigo-secreto/' . (int) $x['id'], 'exchange-left:' . $x['id'] . ':' . $accountId, 'exchange', (int) $x['id']);
-            }
-            $db->run("UPDATE exchange_participants SET status = 'declined' WHERE profile_id = ?", [$personal]);
+            $this->exit->leaveExchanges($db, $personal, $accountId, (string) $accountId);
 
             // Coletivos em que participa: sai, preservando valores confirmados.
             $db->run("UPDATE pool_members SET status = 'withdrawn', refund_status = IF(confirmed_cents > 0 AND refund_status = 'none', 'pending', refund_status) WHERE account_id = ? AND status IN ('invited','joined')", [$accountId]);
@@ -148,6 +130,9 @@ final class AccountDataService
             foreach ($groups as $g) {
                 if (!$db->scalar("SELECT 1 FROM memberships WHERE group_id = ? AND status = 'approved'", [$g])) {
                     $db->run("UPDATE family_groups SET status = 'closed' WHERE id = ?", [$g]);
+                } elseif (!$db->scalar("SELECT 1 FROM memberships WHERE group_id = ? AND status = 'approved' AND role = 'owner'", [$g])) {
+                    // Grupo nunca fica sem responsável: assume quem já administra, ou quem está há mais tempo.
+                    $db->run("UPDATE memberships SET role = 'owner' WHERE group_id = ? AND status = 'approved' ORDER BY role = 'admin' DESC, id LIMIT 1", [$g]);
                 }
             }
             $db->run('DELETE FROM profile_managers WHERE account_id = ?', [$accountId]);
@@ -173,11 +158,7 @@ final class AccountDataService
             $db->run('DELETE FROM sessions WHERE account_id = ?', [$accountId]);
             $db->run("UPDATE accounts SET status = 'deleted', email = CONCAT('excluida+', id, '@invalid.alista'), display_name = 'Conta excluída', email_verified_at = NULL WHERE id = ?", [$accountId]);
         });
-        foreach (array_unique($affected) as $a) {
-            if ($a !== $accountId) {
-                $this->notifications->notify($a, 'reservation', 'Um presente que você escolheu saiu da lista', 'A pessoa não está mais em A Lista. Se você já comprou, o presente continua sendo seu.', '/vou-presentear', 'recipient-gone:' . $accountId . ':' . $a, null, null);
-            }
-        }
+        $this->exit->tellGivers($affected, $accountId, (string) $accountId);
         $this->db->run('UPDATE account_deletions SET completed_at = UTC_TIMESTAMP(6) WHERE account_id = ?', [$accountId]);
         $this->audit->log(null, 'account.deleted', 'account', $accountId);
     }

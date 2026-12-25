@@ -95,11 +95,14 @@ final class AuthCodeService
     /**
      * Confere o código. Sucesso consome o desafio de forma atômica: dois envios simultâneos do
      * mesmo código geram uma única autenticação (CA-03).
-     * @return array{status:'ok'|'wrong'|'expired'|'locked'|'throttled', email?:string, account_id?:?int, remaining?:int}
+     * @return array{status:'ok'|'incomplete'|'wrong'|'expired'|'locked'|'throttled', email?:string, account_id?:?int, remaining?:int}
      */
     public function verify(int $challengeId, string $rawCode, string $ip, string $purpose = 'login'): array
     {
         $code = preg_replace('/\D/', '', $rawCode) ?? '';
+        if (strlen($code) !== 6) {
+            return ['status' => 'incomplete']; // faltou número: não é tentativa de adivinhar, não gasta uma das 5
+        }
         $ipHash = $this->ipHash($ip);
         $ipFailures = (int) $this->db->scalar(
             'SELECT COALESCE(SUM(attempts), 0) FROM auth_challenges WHERE ip_hash = ? AND created_at > UTC_TIMESTAMP(6) - INTERVAL 15 MINUTE',
@@ -121,7 +124,7 @@ final class AuthCodeService
             if ((int) $c['attempts'] >= self::MAX_ATTEMPTS) {
                 return ['status' => 'locked'];
             }
-            if (strlen($code) !== 6 || !hash_equals((string) $c['code_hash'], $this->verifier((string) $c['nonce'], $code))) {
+            if (!hash_equals((string) $c['code_hash'], $this->verifier((string) $c['nonce'], $code))) {
                 $db->run('UPDATE auth_challenges SET attempts = attempts + 1 WHERE id = ?', [$challengeId]);
                 $remaining = self::MAX_ATTEMPTS - (int) $c['attempts'] - 1;
                 return $remaining <= 0 ? ['status' => 'locked'] : ['status' => 'wrong', 'remaining' => $remaining];

@@ -25,6 +25,8 @@ final class ProfileService
         private ProfilePolicy $policy,
         private EmailService $email,
         private Audit $audit,
+        private ?NotificationService $notifications = null,
+        private ?RecipientExit $exit = null,
     ) {
     }
 
@@ -200,19 +202,23 @@ final class ProfileService
         $this->db->run('UPDATE profiles SET display_name = ?, birth_day = ?, birth_month = ? WHERE id = ?', [AccountService::validName($name), $birthDay, $birthMonth, $profileId]);
     }
 
-    /** Exclui o perfil administrado: sai dos grupos, compartilhamentos retirados, dados de preferência removidos. */
+    /**
+     * Exclui o perfil administrado: sai dos grupos, desejos e preferências deixam de existir para a família,
+     * e quem já tinha escolhido um presente é avisado (mesma regra da exclusão de conta).
+     */
     public function deleteManaged(int $accountId, int $profileId): void
     {
         $this->requireManager($accountId, $profileId);
-        $this->db->transaction(function (Database $db) use ($accountId, $profileId): void {
-            $db->run('DELETE s FROM wish_shares s JOIN wishes w ON w.id = s.wish_id WHERE w.profile_id = ?', [$profileId]);
-            $db->run('DELETE FROM group_profiles WHERE profile_id = ?', [$profileId]);
-            $db->run('DELETE FROM profile_preferences WHERE profile_id = ?', [$profileId]);
-            $db->run('DELETE FROM profile_sizes WHERE profile_id = ?', [$profileId]);
+        $exit = $this->exit ?? throw new \LogicException('RecipientExit não configurado.');
+        $affected = $this->db->transaction(function (Database $db) use ($accountId, $profileId, $exit): array {
+            $affected = $exit->retire($db, $profileId);
+            $exit->leaveExchanges($db, $profileId, $accountId, 'profile-' . $profileId);
             $db->run("UPDATE profile_requests SET status = 'revoked', decided_at = UTC_TIMESTAMP(6) WHERE profile_id = ? AND status IN ('pending','accepted')", [$profileId]);
             $db->run("UPDATE profiles SET status = 'deleted' WHERE id = ?", [$profileId]);
             $this->audit->log($accountId, 'profile.managed_deleted', 'profile', $profileId);
+            return $affected;
         });
+        $exit->tellGivers($affected, $accountId, 'profile-' . $profileId);
     }
 
     /** Responsável sai ou retira outro responsável. Sempre resta pelo menos um. */
@@ -325,6 +331,16 @@ final class ProfileService
         } else {
             $this->db->run("UPDATE profile_requests SET status = 'accepted', accepted_by = ?, accepted_at = UTC_TIMESTAMP(6) WHERE id = ? AND status = 'pending'", [$accountId, $r['id']]);
         }
+        // Quem convidou não tinha como saber do aceite; na transferência, ainda falta a confirmação dele.
+        $who = (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [$accountId]);
+        $this->notifications?->notify(
+            (int) $r['created_by'],
+            'group',
+            $r['kind'] === 'transfer' ? "$who aceitou receber o perfil de {$r['profile_name']}" : "$who também cuida do perfil de {$r['profile_name']}",
+            $r['kind'] === 'transfer' ? 'Falta você confirmar a transferência.' : null,
+            '/meu-perfil/perfis/' . (int) $r['profile_id'] . '#responsaveis',
+            'profile-accepted:' . $r['id'],
+        );
         return (string) $r['kind'];
     }
 
@@ -364,7 +380,15 @@ final class ProfileService
             $db->run("UPDATE profiles SET kind = 'personal', account_id = ? WHERE id = ?", [$target, $profileId]);
             $db->run("UPDATE profile_requests SET status = 'confirmed', decided_at = UTC_TIMESTAMP(6) WHERE id = ?", [$requestId]);
             $db->run("UPDATE profile_requests SET status = 'revoked', decided_at = UTC_TIMESTAMP(6) WHERE profile_id = ? AND id <> ? AND status IN ('pending','accepted')", [$profileId, $requestId]);
+            // A pessoa continua nos grupos em que o perfil já estava; sem isso ela entraria numa conta sem família.
+            // Quem já teve participação encerrada num deles não volta por aqui.
+            $db->run(
+                "INSERT IGNORE INTO memberships (group_id, account_id, role, status, decided_at, decided_by)
+                 SELECT gp.group_id, ?, 'member', 'approved', UTC_TIMESTAMP(6), ? FROM group_profiles gp JOIN family_groups g ON g.id = gp.group_id AND g.status = 'active' WHERE gp.profile_id = ?",
+                [$target, $accountId, $profileId],
+            );
             $this->audit->log($accountId, 'profile.transferred', 'profile', $profileId, ['to' => $target]);
+            $this->notifications?->notify($target, 'group', 'Sua lista agora é sua', 'A transferência terminou. Os desejos e gostos já cadastrados estão na sua conta.', '/minha-lista', 'profile-transferred:' . $requestId);
         });
     }
 

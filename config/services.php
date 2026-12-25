@@ -37,6 +37,7 @@ use App\Services\Import\PageExtractor;
 use App\Services\MediaService;
 use App\Services\NotificationService;
 use App\Services\UnitService;
+use App\Services\RecipientExit;
 use App\Services\ReservationService;
 use App\Services\CollectiveService;
 use App\Services\ExchangeService;
@@ -109,7 +110,8 @@ return static function (Container $c): void {
         );
     });
     $c->set(PushService::class, static fn (Container $c) => new PushService($c->get(Database::class), $c->get(CommunicationService::class), $c->get(WebPush::class), $c->get(Logger::class)));
-    $c->set(AccountDataService::class, static fn (Container $c) => new AccountDataService($c->get(Database::class), $c->get(NotificationService::class), $c->get(Audit::class)));
+    $c->set(AccountDataService::class, static fn (Container $c) => new AccountDataService($c->get(Database::class), $c->get(RecipientExit::class), $c->get(Audit::class)));
+    $c->set(RecipientExit::class, static fn (Container $c) => new RecipientExit($c->get(NotificationService::class)));
     $c->set(OpsService::class, static fn (Container $c) => new OpsService($c->get(Database::class), $c->get(DiagnosticsService::class)));
     $c->set(CommunicationService::class, static fn (Container $c) => new CommunicationService(
         $c->get(Database::class), $c->get(EmailService::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(GroupPolicy::class), $c->get(Logger::class),
@@ -148,5 +150,5 @@ return static function (Container $c): void {
     $c->set(Auth::class, static fn (Container $c) => new Auth($c->get(Database::class), $c->get(Session::class), $c->get(Config::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class), $c->get(\App\Core\Cookies::class)));
     $c->set(AccountService::class, static fn (Container $c) => new AccountService($c->get(Database::class), $c->get(EmailService::class), $c->get(Audit::class)));
     $c->set(GroupService::class, static fn (Container $c) => new GroupService($c->get(Database::class), $c->get(GroupPolicy::class), $c->get(ProfilePolicy::class), $c->get(EmailService::class), $c->get(Audit::class), $c->get(NotificationService::class)));
-    $c->set(ProfileService::class, static fn (Container $c) => new ProfileService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(EmailService::class), $c->get(Audit::class)));
+    $c->set(ProfileService::class, static fn (Container $c) => new ProfileService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(EmailService::class), $c->get(Audit::class), $c->get(NotificationService::class), $c->get(RecipientExit::class)));
 };
