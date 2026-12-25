@@ -101,7 +101,7 @@ final class WishHttpTest extends DatabaseTestCase
         $this->assertSame('active', $this->database->scalar('SELECT status FROM wishes WHERE id = ?', [$id]));
         $a->post("/desejos/$id", ['title' => 'Bicicleta aro 29'] + $form);
         $this->assertSame('active', $this->database->scalar('SELECT status FROM wishes WHERE id = ?', [$id]));
-        $this->assertContains('Ainda não está em nenhum grupo', $a->get("/desejos/$id")->body);
+        $this->assertContains('para mostrar a um grupo', $a->get("/desejos/$id")->body);
     }
 
     /** Padrão desde 19/12/2026: desejo novo vem marcado para todos os grupos; criar grupo depois compartilha os antigos. */

@@ -10,6 +10,7 @@
 use ALista\UI;
 use App\Controllers\ImportController;
 use App\Services\Import\Money;
+use App\Services\Import\PageExtractor;
 use App\Services\WishInput;
 use App\Services\WishPresenter;
 
@@ -55,7 +56,15 @@ $currency = (string) ($input['manual_currency'] ?? 'BRL');
 if (!isset($currencies[$currency])) {
     $currencies[$currency] = $currency;
 }
-$title = $input['title'] === 'Novo desejo' && $isDraft ? '' : (string) $input['title'];
+// Enquanto ninguém deu um nome, o rascunho guarda "Novo desejo" ou o endereço da loja: na tela, isso é campo vazio.
+$unnamed = $isDraft && !$found('title') && !in_array('title', $edited, true)
+    && in_array($input['title'], ['Novo desejo', $input['source_url'] ? PageExtractor::merchantFromHost((string) $input['source_url']) : ''], true);
+$title = $unnamed ? '' : (string) $input['title'];
+// Preço que a loja mostrou: a pessoa vê que foi achado e só escreve se quiser outro.
+$storePrice = null;
+foreach ($offers as $o) {
+    if ($o['source'] !== 'manual' && $o['price_cents'] !== null) { $storePrice = WishPresenter::offerLabel($o); break; }
+}
 $host = $input['source_url'] ? preg_replace('/^www\./', '', (string) parse_url((string) $input['source_url'], PHP_URL_HOST)) : '';
 $main = null;
 foreach ($media as $m) {
@@ -73,7 +82,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
   <h1 class="al-page-title"><?= $isDraft ? 'Confira seu desejo' : 'Editar desejo' ?></h1>
 </header>
 
-<?php if ($job): ?>
+<?php if ($job && $isDraft && !in_array($jobStatus, ['done', 'cancelled'], true)): ?>
 <section class="al-import-box" id="importacao" data-al-import="<?= $jobId ?>" data-al-import-status="<?= $e($jobStatus) ?>">
   <?php if ($running): ?>
     <?= UI::importStatus(['state' => 'processing', 'title' => 'Buscando as informações na loja…', 'message' => 'Leva alguns segundos. Pode ir mexendo, nada se perde.']) ?>
@@ -94,7 +103,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
       <?php
       $items = [];
       foreach ($candidates as $c) {
-          $price = $c['price']['amount_cents'] ?? null;
+          $price = $c['price']['cents'] ?? null;
           $meta = array_filter([
               $price !== null ? Money::format((int) $price, (string) ($c['price']['currency'] ?? 'BRL')) : null,
               implode(' · ', array_filter([$c['model'] ?? null, $c['color'] ?? null, $c['size'] ?? null])) ?: null,
@@ -109,8 +118,8 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
     <div class="al-import-note al-import-note--warn" role="status">
       <?= UI::icon('info') ?>
       <p><?= $e(match ($jobStatus) {
-          'partial' => 'Achamos só parte das informações. Complete o que faltou, se quiser.',
-          'blocked' => 'A loja não deixou a gente ler a página. Escreva o nome abaixo, o link fica guardado.',
+          'partial' => $evidence !== [] ? 'Achamos só uma parte. Toque em qualquer texto para mudar ou completar.' : 'Não achamos os dados do produto. Escreva o nome abaixo; o link fica guardado.',
+          'blocked' => 'A loja não deixou a gente ler a página. Escreva o nome abaixo. O link fica guardado e a família vai poder abrir.',
           default => ImportController::statusMessage($job['error_code']) ?: 'Não conseguimos ler o link agora.',
       }) ?></p>
     </div>
@@ -132,12 +141,12 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 </section>
 <?php endif ?>
 
-<?php if ($evidence !== [] && !$running): ?>
+<?php if ($evidence !== [] && $isDraft && in_array($jobStatus, ['done', null], true)): ?>
 <p class="al-import-note" role="status"><?= UI::icon('circle-check') ?><span>Achamos isso na loja. <strong>Toque em qualquer texto sublinhado</strong> para mudar.</span></p>
 <?php endif ?>
 
 <?php if ($repeated): ?>
-<?= UI::alert(['tone' => 'warning', 'title' => 'Esse produto já está na sua lista', 'message' => '"' . $repeated['title'] . '" usa o mesmo link. Para pedir mais de um, aumente a quantidade dele.']) ?>
+<?= UI::alert(['tone' => 'warning', 'title' => match ($repeated['status']) { 'received' => 'Você já recebeu esse produto', 'draft' => 'Você já tem um rascunho desse produto', default => 'Esse produto já está na sua lista' }, 'message' => '“' . $repeated['title'] . '” usa o mesmo link.' . ($repeated['status'] === 'active' ? ' Para pedir mais de um, aumente a quantidade dele.' : ' Se quiser mesmo assim, é só continuar.')]) ?>
 <p><?= UI::link(['label' => 'Abrir o que já existe', 'href' => '/desejos/' . (int) $repeated['id']]) ?></p>
 <?php endif ?>
 
@@ -149,7 +158,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 <div id="erros"><?= isset($errors['version'])
     ? UI::alert(['tone' => 'warning', 'title' => 'Há outra versão deste rascunho', 'message' => 'Ele foi salvo em outra janela. O que você escreveu está aqui; confira e salve de novo para ficar com esta versão.'])
     : UI::alert(['tone' => 'error', 'title' => 'Faltou pouco para salvar', 'message' => 'Confira o que está marcado em vermelho.' . ($isDraft ? ' Os outros campos já estão salvos no rascunho.' : '')]) ?>
-  <?php $fieldIds = ['title' => 'f-title', 'manual_price' => 'f-price', 'description' => 'f-desc', 'groups' => 'grupos', 'quantity' => 'grupos'];
+  <?php $fieldIds = ['title' => 'f-title', 'manual_price' => 'f-price', 'description' => 'f-desc', 'groups' => 'grupos', 'quantity' => 'f-qtd', 'variant_size' => 'f-variant_size', 'variant_color' => 'f-variant_color', 'variant_model' => 'f-variant_model', 'variant_sku' => 'f-variant_sku', 'source_url' => 'f-link'];
   $links = array_filter(array_map(static fn ($k) => isset($fieldIds[$k]) ? '<li><a href="#' . $fieldIds[$k] . '">' . htmlspecialchars($errors[$k], ENT_QUOTES, 'UTF-8') . '</a></li>' : null, array_keys($errors)));
   if ($links): ?><ul class="al-error-links"><?= implode('', $links) ?></ul><?php endif ?></div>
 <?php endif ?>
@@ -159,6 +168,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 <form method="post" action="/desejos/<?= $id ?>" class="al-wish-card" id="desejo-form"
   <?php if ($isDraft): ?>data-al-autosave="/desejos/<?= $id ?>/rascunho" data-al-version="<?= (int) $wish['draft_version'] ?>"<?php endif ?>>
   <?= $csrfField ?>
+  <?php if ($volta !== null): ?><input type="hidden" name="volta" value="<?= $e($volta) ?>"><?php endif ?>
   <?php if ($isDraft): ?><input type="hidden" name="version" value="<?= (int) $wish['draft_version'] ?>" data-al-version-field><input type="hidden" name="groups_sent" value="1"><?php endif ?>
 
   <div class="al-wish-card__media">
@@ -175,7 +185,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 
   <div class="al-wish-card__body">
     <label class="al-inline-label" for="f-title">Nome</label>
-    <textarea id="f-title" name="title" rows="1" maxlength="160" required data-al-grow
+    <textarea id="f-title" name="title" rows="1" maxlength="<?= WishInput::MAX_TITLE ?>" required data-al-grow
       class="<?= $cls('title', 'al-inline--title') ?>" placeholder="Toque para dar um nome"<?= $invalid('title') ?>><?= $e($title) ?></textarea>
     <?= $errLine('title') ?>
 
@@ -183,9 +193,10 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
       <label class="al-inline-label" for="f-price">Preço</label>
       <span class="al-inline-prefix" aria-hidden="true"><?= $e($symbols[$currency] ?? $currency) ?></span>
       <input id="f-price" name="manual_price" inputmode="decimal" maxlength="20" autocomplete="off"
-        class="<?= $cls('manual_price', 'al-inline--price') ?>" value="<?= $e($input['manual_price']) ?>" placeholder="não sei"<?= $invalid('manual_price') ?>>
+        class="<?= $cls('manual_price', 'al-inline--price') ?>" value="<?= $e($input['manual_price']) ?>" placeholder="<?= $storePrice !== null ? 'o da loja' : 'não sei' ?>"<?= $invalid('manual_price') ?>>
       <?php if ($host !== ''): ?><span class="al-inline-store">na <a href="<?= $e($input['source_url']) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= $e($host) ?></a></span><?php endif ?>
     </div>
+    <?php if ($storePrice !== null): ?><p class="al-help">Preço na loja: <strong><?= $e($storePrice) ?></strong>. Só escreva acima se for outro.</p><?php endif ?>
     <?= $errLine('manual_price') ?>
 
     <?php foreach ($shownVariants as $k => $label): ?>
@@ -203,26 +214,26 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
 
     <div class="al-wish-card__toggles">
       <div class="al-qty">
-        <?= UI::quantityStepper(['label' => 'Quantos', 'itemName' => $title, 'name' => 'quantity', 'value' => (int) $input['quantity'], 'max' => 99, 'error' => $err('quantity'), 'class' => 'al-qty__field']) ?>
+        <?= UI::quantityStepper(['id' => 'f-qtd', 'min' => max(1, (int) ($wish['quantity_received'] ?? 0)), 'label' => 'Quantos', 'itemName' => $title, 'name' => 'quantity', 'value' => (int) $input['quantity'], 'max' => 99, 'error' => $err('quantity'), 'class' => 'al-qty__field']) ?>
       </div>
       <label class="al-fav-toggle">
         <input type="checkbox" name="is_favorite" value="1"<?= $input['is_favorite'] ? ' checked' : '' ?>>
         <?= UI::icon('heart') ?><span>Quero muito</span>
       </label>
     </div>
-    <?php if (!$isDraft): ?><p class="al-help">Se diminuir a quantidade, a gente avisa quem já escolheu, sem contar para você quem foi.</p><?php endif ?>
+    <?php if (!$isDraft && (int) $input['quantity'] > 1): ?><p class="al-help">Se diminuir a quantidade, a gente avisa quem já escolheu, sem contar para você quem foi.</p><?php endif ?>
 
     <details class="al-more-details"<?= $moreOpen ? ' open' : '' ?>>
       <summary>Mais detalhes <span>(opcional)</span></summary>
       <div class="al-form">
         <?= UI::select(['label' => 'Que tipo de desejo é', 'name' => 'type', 'value' => $input['type'], 'options' => WishInput::TYPES, 'error' => $err('type')]) ?>
         <?php foreach ($hiddenVariants as $k => $label): ?>
-          <?= UI::textField(['label' => $label, 'name' => $k, 'value' => $input[$k], 'maxlength' => 120, 'optional' => true, 'error' => $err($k), 'help' => $k === 'variant_sku' ? 'Código da loja, ISBN ou referência.' : null]) ?>
+          <?= UI::textField(['id' => 'f-' . $k, 'label' => $label, 'name' => $k, 'value' => $input[$k], 'maxlength' => 120, 'optional' => true, 'error' => $err($k), 'help' => $k === 'variant_sku' ? 'Código da loja, ISBN ou referência.' : null]) ?>
         <?php endforeach ?>
         <?= UI::select(['label' => 'Se não achar este exato', 'name' => 'alternatives', 'value' => $input['alternatives'] ?? 'unanswered', 'options' => WishInput::ALTERNATIVES, 'error' => $err('alternatives')]) ?>
         <?= UI::select(['label' => 'Categoria', 'name' => 'category', 'value' => $input['category'] ?? '', 'options' => ['' => 'Sem categoria'] + array_combine(WishInput::CATEGORIES, WishInput::CATEGORIES), 'error' => $err('category')]) ?>
         <?= UI::select(['label' => 'Moeda do preço', 'name' => 'manual_currency', 'value' => $currency, 'options' => $currencies]) ?>
-        <?= UI::textField(['label' => 'Link do produto', 'name' => 'source_url', 'type' => 'url', 'value' => $input['source_url'], 'maxlength' => 2048, 'optional' => true, 'error' => $err('source_url'), 'placeholder' => 'https://']) ?>
+        <?= UI::textField(['id' => 'f-link', 'label' => 'Link do produto', 'name' => 'source_url', 'inputmode' => 'url', 'autocomplete' => 'off', 'value' => $input['source_url'], 'maxlength' => 2048, 'optional' => true, 'error' => $err('source_url'), 'placeholder' => 'https://']) ?>
       </div>
     </details>
   </div>
@@ -312,10 +323,10 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
   <?php endif ?>
   <form method="post" action="/desejos/<?= $id ?>/ofertas" class="al-form">
     <?= $csrfField ?>
-    <?= UI::textField(['label' => 'Link de outra loja', 'name' => 'offer_url', 'type' => 'url', 'required' => true, 'placeholder' => 'https://', 'maxlength' => 2048]) ?>
+    <?= UI::textField(['label' => $offers === [] ? 'Link da loja' : 'Link de outra loja', 'name' => 'offer_url', 'inputmode' => 'url', 'autocomplete' => 'off', 'value' => $oldOffer['offer_url'] ?? null, 'required' => true, 'placeholder' => 'https://', 'maxlength' => 2048]) ?>
     <div class="al-form__row">
-      <?= UI::textField(['label' => 'Preço visto', 'name' => 'offer_price', 'inputmode' => 'decimal', 'placeholder' => '0,00', 'maxlength' => 20, 'optional' => true]) ?>
-      <?= UI::textField(['label' => 'Nome da loja', 'name' => 'offer_store', 'maxlength' => 80, 'optional' => true]) ?>
+      <?= UI::textField(['label' => 'Preço visto', 'name' => 'offer_price', 'value' => $oldOffer['offer_price'] ?? null, 'inputmode' => 'decimal', 'placeholder' => '0,00', 'maxlength' => 20, 'optional' => true]) ?>
+      <?= UI::textField(['label' => 'Nome da loja', 'name' => 'offer_store', 'value' => $oldOffer['offer_store'] ?? null, 'maxlength' => 80, 'optional' => true]) ?>
     </div>
     <input type="hidden" name="offer_currency" value="<?= $e($currency) ?>">
     <?= UI::button(['label' => 'Adicionar loja', 'type' => 'submit', 'variant' => 'secondary']) ?>

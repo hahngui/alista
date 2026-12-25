@@ -57,8 +57,10 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
       <?php if ($wish['variant_sku']): ?><dt>Código</dt><dd><?= $e($wish['variant_sku']) ?></dd><?php endif ?>
       <?php if (($wish['alternatives'] ?? 'unanswered') !== 'unanswered'): ?><dt>Alternativas</dt><dd><?= $e(WishInput::ALTERNATIVES[$wish['alternatives']] ?? '') ?></dd><?php endif ?>
       <?php if ($price): ?><dt>Preço informado por você</dt><dd><?= $e($price) ?></dd><?php endif ?>
+      <?php if ($status === 'active'): ?>
       <dt>Quem pode ver</dt>
-      <dd><?= $groups === [] ? 'Só você. Ainda não está em nenhum grupo.' : $e(implode(', ', $groups)) ?></dd>
+      <dd><?= $groups === [] ? 'Só você. Toque em “Editar desejo” para mostrar a um grupo.' : $e(implode(', ', $groups)) ?></dd>
+      <?php endif ?>
     </dl>
 
     <?php if ($isManaged && $giverView !== null && $status === 'active'): ?>
@@ -114,11 +116,11 @@ $variant = implode(' · ', array_filter([$wish['variant_model'], $wish['variant_
             <strong><?= $e($o['merchant_name'] ?: ($o['merchant_domain'] ?: parse_url((string) $o['url'], PHP_URL_HOST))) ?></strong>
             <small><?= $e(WishPresenter::offerLabel($o)) ?></small>
             <?php $obs = WishPresenter::observedLabel($o['observed_at']); ?>
-            <small><?= $o['source'] === 'manual' ? 'Preço informado por você' : 'Preço observado na loja' . ($obs ? ' · ' . $e($obs) : '') ?></small>
+            <?php if ($o['price_cents'] !== null): ?><small><?= $o['source'] === 'manual' ? 'Preço informado por você' : 'Preço observado na loja' . ($obs ? ' · ' . $e($obs) : '') ?></small><?php endif ?>
           </div>
           <div class="al-row__actions">
             <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow', 'aria-label' => 'Abrir loja ' . ($o['merchant_name'] ?: ($o['merchant_domain'] ?: 'externa')) . ' em nova aba']]) ?>
-            <?= UI::button(['label' => 'Acompanhar preço', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'trending-down', 'href' => '/precos/novo?oferta=' . (int) $o['id']]) ?>
+            <?php if ($status === 'active'): ?><?= UI::button(['label' => 'Acompanhar preço', 'variant' => 'ghost', 'size' => 'compact', 'icon' => 'trending-down', 'href' => '/precos/novo?oferta=' . (int) $o['id']]) ?><?php endif ?>
           </div>
         </li>
         <?php endforeach ?>

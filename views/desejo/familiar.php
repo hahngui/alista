@@ -100,7 +100,7 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
             <strong><?= $e($o['merchant_name'] ?: ($o['merchant_domain'] ?: parse_url((string) $o['url'], PHP_URL_HOST))) ?></strong>
             <small><?= $e(WishPresenter::offerLabel($o)) ?></small>
             <?php $obs = WishPresenter::observedLabel($o['observed_at']); ?>
-            <small><?= $o['source'] === 'manual' ? 'Preço informado por quem pediu' : 'Preço observado na loja' . ($obs ? ' · ' . $e($obs) . '. Pode ter mudado.' : '. Confira na loja.') ?></small>
+            <?php if ($o['price_cents'] !== null): ?><small><?= $o['source'] === 'manual' ? 'Preço informado por quem pediu' : 'Preço observado na loja' . ($obs ? ' · ' . $e($obs) . '. Pode ter mudado.' : '. Confira na loja.') ?></small><?php endif ?>
           </div>
           <div class="al-row__actions">
             <?= UI::button(['label' => 'Abrir loja', 'variant' => 'ghost', 'size' => 'compact', 'iconEnd' => 'external-link', 'href' => $o['url'], 'attrs' => ['target' => '_blank', 'rel' => 'noopener noreferrer nofollow', 'aria-label' => 'Abrir loja ' . ($o['merchant_name'] ?: ($o['merchant_domain'] ?: 'externa')) . ' em nova aba']]) ?>

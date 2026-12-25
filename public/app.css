@@ -535,3 +535,39 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
 .al-code-form .al-input[name="code"] { max-width: 280px; font-size: 24px; letter-spacing: .25em; text-align: center; font-variant-numeric: tabular-nums; min-height: 56px; }
 .al-code-alt { margin-top: var(--space-16); }
 .al-code-alt form { margin: 0; }
+
+
+/* Fotos na proporção certa: width/height do HTML reservam o espaço e o CSS deixa a altura acompanhar. */
+.al-detail__media img, .al-wish-card__media img { height: auto; }
+
+/* Barra de salvar do editor: resumo em uma linha, estado + "Terminar depois", e o botão principal em largura total. */
+.al-wish-card .al-wish-form__actions > .al-who-summary { flex-wrap: nowrap; gap: var(--space-8); }
+.al-who-summary > .al-icon { flex: none; }
+.al-who-summary > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-who-summary > .al-link { flex: none; min-height: 44px; margin-block: -11px; padding-inline: var(--space-4); }
+.al-who-summary:has(> small:not([hidden])) { flex-wrap: wrap !important; }
+@media (max-width: 719px) {
+  .al-wish-card .al-wish-form__actions { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-8); padding: var(--space-8) var(--space-16) var(--space-12); }
+  .al-wish-card .al-wish-form__actions > .al-save { grid-column: 1; }
+  .al-wish-card .al-wish-form__actions > .al-btn--ghost { grid-column: 2; order: 1; min-height: 44px; }
+  .al-wish-card .al-wish-form__actions > .al-btn--primary, .al-wish-card .al-wish-form__actions > .al-btn:not(.al-btn--ghost) { grid-column: 1 / -1; order: 2; }
+}
+
+/* Minha lista no celular: os dois botões dividem a linha. */
+@media (max-width: 599px) {
+  .al-list-actions { flex: 1 1 100%; }
+  .al-list-actions > .al-btn { flex: 1 1 0; }
+}
+.al-job-icon { display: inline-flex; flex: none; color: var(--brand-plum); }
+.al-title-link { color: var(--brand-plum); text-underline-offset: 3px; }
+.al-form--spaced { margin-top: var(--space-20); }
+.al-page .al-row__actions .al-link, .al-page .al-card__more { min-height: 44px; }
+.al-page .al-card__audience { margin-right: var(--space-12); }
+[data-al-results] { margin-bottom: var(--space-8); }
+[data-al-results] + .al-list { margin-top: 0; }
+.al-note + .al-list { margin-top: var(--space-12); }
+.al-page .al-alert + .al-detail { margin-top: var(--space-16); }
+.al-form--spaced + .al-help { margin-top: var(--space-16); }
+@media (min-width: 720px) { .al-wish-card .al-wish-form__actions .al-btn { white-space: nowrap; } }
+.al-page main .al-section__text + p > .al-link, .al-quick__ideas .al-link, .al-dest .al-link { min-height: 44px; }
+.al-section__text + .al-rows { margin-top: var(--space-16); }

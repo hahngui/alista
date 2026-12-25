@@ -92,4 +92,14 @@ final class PageExtractorTest extends TestCase
         $this->assertSame('US$ 89,99', Money::format(8999, 'USD'));
         $this->assertSame('Sem preço', Money::format(null, null));
     }
+
+    /** O título da página de verificação da loja não pode virar o nome do desejo. */
+    public function testChallengePageIsNotAProduct(): void
+    {
+        foreach (['Attention Required! | Cloudflare', 'Just a moment...', 'Robot Check'] as $title) {
+            $r = (new PageExtractor())->extract("<html><head><title>$title</title></head><body>Aguarde.</body></html>", 'https://loja.test/p');
+            $this->assertTrue($r['blocked']);
+            $this->assertSame([], $r['candidates']);
+        }
+    }
 }

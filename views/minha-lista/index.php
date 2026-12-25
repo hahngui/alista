@@ -35,9 +35,9 @@ $cards = array_map(static function (array $c) use ($csrf, $here): array {
 ?>
 <header class="al-page-head">
   <h1 class="al-page-title"><?= $isManaged ? 'Lista de ' . $e($profileName) : 'Minha lista' ?></h1>
-  <div class="al-actions">
-    <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
+  <div class="al-actions al-list-actions">
     <?= UI::button(['label' => 'Novo desejo', 'icon' => 'plus', 'href' => '/minha-lista/novo']) ?>
+    <?php if (!empty($tease)) { require __DIR__ . '/../provocar/_botao.php'; } ?>
   </div>
 </header>
 
@@ -101,7 +101,7 @@ $cards = array_map(static function (array $c) use ($csrf, $here): array {
     <?= UI::privacyNote(['text' => 'Rascunhos são só seus. A família só vê o que você salvar e compartilhar com um grupo.']) ?>
   <?php endif ?>
   <?= UI::wishList(['role' => 'owner', 'items' => $cards]) ?>
-  <?php if ($total > $page * $perPage): ?>
-    <div class="al-more"><?= UI::button(['label' => 'Ver mais', 'variant' => 'secondary', 'href' => $q(['q' => $filters['q'], 'categoria' => $filters['category'], 'tipo' => $filters['type'], 'favoritos' => $filters['favorites'] ? 1 : null, 'de' => $money($filters['min']), 'ate' => $money($filters['max']), 'sem_preco' => $filters['unknown_price'] ? 1 : null, 'pagina' => $page + 1])]) ?></div>
+  <?php if ($total > $page * $perPage): $lastId = preg_match('/volta=/', (string) (end($cards)['href'] ?? '')) ? '#desejo-' . (int) end($cards)['id'] : ''; ?>
+    <div class="al-more"><?= UI::button(['label' => 'Ver mais', 'variant' => 'secondary', 'href' => $q(['q' => $filters['q'], 'categoria' => $filters['category'], 'tipo' => $filters['type'], 'favoritos' => $filters['favorites'] ? 1 : null, 'de' => $money($filters['min']), 'ate' => $money($filters['max']), 'sem_preco' => $filters['unknown_price'] ? 1 : null, 'pagina' => $page + 1]) . $lastId]) ?></div>
   <?php endif ?>
 <?php endif ?>

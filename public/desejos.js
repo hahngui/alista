@@ -3,7 +3,9 @@
   'use strict';
 
   var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
-  var URL_RE = /https?:\/\/[^\s<>"']+/gi;
+  // Endereço sem "https://" (www.loja.com.br/..., loja.com.br/...); o servidor completa do mesmo jeito (WishInput::completeLinks).
+  // Sem "lookbehind": iPhone anterior ao iOS 16.4 não entende e o arquivo inteiro deixaria de funcionar.
+  var BARE_RE = /^(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/.*)?|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|br|shop|store|app|co|me|ly|io|eu|to)\/.+)$/i;
 
   function ready(fn) {
     if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn);
@@ -25,6 +27,37 @@
     });
   }
 
+  /* --------------------------------------------- foto: diminui no aparelho, para foto grande de celular não ser recusada */
+  var MAX_SIDE = 2000, MAX_BYTES = 5 * 1024 * 1024;
+  function drawn(bmp, side) {
+    var k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    return c;
+  }
+  function bitmap(file) {
+    if (!window.createImageBitmap) return Promise.reject(new Error('sem suporte'));
+    return createImageBitmap(file, { imageOrientation: 'from-image' });
+  }
+  // Devolve o arquivo pronto para enviar; se o aparelho não souber diminuir, devolve o original.
+  function shrink(file) {
+    return bitmap(file).then(function (bmp) {
+      if (file.size <= 1024 * 1024 && Math.max(bmp.width, bmp.height) <= MAX_SIDE && /^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+      return new Promise(function (ok) {
+        drawn(bmp, MAX_SIDE).toBlob(function (b) {
+          ok(b ? new File([b], file.name.replace(/\.[a-z0-9]+$/i, '') + '.jpg', { type: 'image/jpeg' }) : file);
+        }, 'image/jpeg', 0.86);
+      });
+    }).catch(function () { return file; });
+  }
+  function photoProblem(f) {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return 'Essa foto não abre aqui. Use uma foto JPG, PNG ou WebP.';
+    return f.size > MAX_BYTES ? 'Essa foto passa de 5 MB. Escolha outra ou mande uma cópia menor.' : '';
+  }
+
   /* --------------------------------------------- novo desejo: um campo só (U01, U04, U05, U15). */
   var MAX_BATCH = 10;
   function initNew() {
@@ -34,11 +67,16 @@
     if (!link) return;
     var file = form.querySelector('input[type="file"]');
     var busyBtn = form.querySelector('button[type="submit"][data-al-busy]');
+    var preparing = null; // foto sendo diminuída: o envio espera
     function submit() { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }
     function hasFile() { return !!(file && file.files && file.files.length); }
     function urlsIn(text) {
       var seen = {}, out = [];
-      (text.match(URL_RE) || []).forEach(function (u) { u = u.replace(/[.,;:!?…]+$/, ''); if (!seen[u]) { seen[u] = 1; out.push(u); } });
+      text.split(/[\s<>"']+/).forEach(function (u) {
+        var at = u.search(/https?:\/\//i);
+        u = at >= 0 ? u.slice(at) : u.replace(/^[(\[]+/, '');
+        if (at < 0 && !BARE_RE.test(u)) return;
+        u = u.replace(/[.,;:!?…]+$/, ''); if (!seen[u]) { seen[u] = 1; out.push(u); } });
       return out;
     }
     function insertText(text) {
@@ -92,6 +130,12 @@
         fieldError('Cole o link da loja ou escreva o que você quer ganhar.');
         return;
       }
+      if (preparing) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        var submitter = e.submitter;
+        preparing.then(function () { if (form.requestSubmit) form.requestSubmit(submitter || undefined); else form.submit(); });
+        return;
+      }
       if (busyBtn) busyBtn.setAttribute('data-al-busy', hasFile() ? 'Enviando foto…' : (n ? 'Buscando na loja…' : 'Preparando desejo…'));
     }, true);
 
@@ -102,15 +146,27 @@
       if (!hasFile()) { preview.hidden = true; return; }
       var f = file.files[0];
       var thumb = preview.querySelector('[data-al-file-thumb]');
-      if (thumb && window.URL && URL.createObjectURL) thumb.src = URL.createObjectURL(f);
+      // Miniatura como data: (a política de segurança da página não aceita blob:).
+      if (thumb) bitmap(f).then(function (bmp) { thumb.src = drawn(bmp, 160).toDataURL('image/jpeg', 0.8); thumb.hidden = false; }).catch(function () { thumb.hidden = true; });
       var name = preview.querySelector('[data-al-file-name]');
       if (name) name.textContent = 'Foto escolhida: ' + f.name;
       preview.hidden = false;
     }
     if (file) {
-      file.addEventListener('change', showFile);
+      var choose = function () {
+        if (!hasFile()) { showFile(); return; }
+        var mine = preparing = shrink(file.files[0]).then(function (f) {
+          if (preparing !== mine) return;
+          preparing = null;
+          var problem = photoProblem(f);
+          if (problem) { file.value = ''; toast(problem, 'error'); }
+          else if (f !== file.files[0]) { try { var dt = new DataTransfer(); dt.items.add(f); file.files = dt.files; } catch (err) { /* envia a original */ } }
+          showFile();
+        });
+      };
+      file.addEventListener('change', choose);
       var clear = preview && preview.querySelector('[data-al-file-clear]');
-      if (clear) clear.addEventListener('click', function () { file.value = ''; showFile(); file.focus(); });
+      if (clear) clear.addEventListener('click', function () { preparing = null; file.value = ''; showFile(); file.focus(); });
     }
 
     // Arrastar: só link, texto simples ou imagem; o navegador não sai da página.
@@ -122,7 +178,7 @@
       var dt = e.dataTransfer;
       if (!dt) return;
       if (dt.files && dt.files.length && /^image\/(jpeg|png|webp)$/.test(dt.files[0].type) && file) {
-        try { file.files = dt.files; showFile(); } catch (err) { toast('Use o botão "Juntar uma foto".'); }
+        try { file.files = dt.files; choose(); } catch (err) { toast('Use o botão "Juntar uma foto".'); }
         return;
       }
       var text = dt.getData('text/uri-list') || dt.getData('text/plain') || '';
@@ -249,6 +305,8 @@
       data.groups_sent = '1';
       if (!form.querySelector('input[name="is_favorite"]:checked')) data.is_favorite = '';
       data.version = String(version);
+      // Nome ainda em branco não é erro enquanto a pessoa preenche o resto; só é cobrado ao salvar.
+      if (!String(data.title || '').trim()) delete data.title;
       return data;
     }
     // Resolve true só quando a última versão foi aceita inteira pelo servidor.
@@ -314,17 +372,96 @@
     window.addEventListener('beforeunload', function (e) {
       if (!submitting && (dirty || inflight) && !blocked) { e.preventDefault(); e.returnValue = ''; }
     });
+    // Enter num campo de uma linha confirma o campo; publicar para a família é só pelo botão.
+    form.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT' && !/^(checkbox|radio|submit|button|file)$/.test(e.target.type)) { e.preventDefault(); e.target.blur(); }
+    });
+    form.__alLeave = function () { submitting = true; };
     // Ao enviar, espera a gravação em curso terminar para não mandar uma versão velha.
     form.addEventListener('submit', function (e) {
       clearTimeout(timer);
       if (inflight) {
-        e.preventDefault();
+        e.preventDefault(); e.stopImmediatePropagation();
         var submitter = e.submitter;
         inflight.then(function () { submitting = true; if (form.requestSubmit) form.requestSubmit(submitter); else form.submit(); });
         return;
       }
       submitting = true;
       blocked = true;
+    }, true);
+  }
+
+  /* --------------------------------------------- fotos, lojas e busca têm formulários próprios que recarregam a tela:
+     o que a pessoa já mudou no desejo volta para os campos em vez de sumir. */
+  function initKeepEdits() {
+    var form = document.getElementById('desejo-form');
+    if (!form || !window.sessionStorage) return;
+    var isDraft = form.hasAttribute('data-al-autosave');
+    var key = 'al-desejo:' + location.pathname;
+    var leaving = false;
+    var skip = /^(_csrf|version|groups_sent|volta|intent)$/;
+    function controls() { return Array.prototype.filter.call(form.elements, function (f) { return f.name && !skip.test(f.name) && f.type !== 'file' && f.type !== 'submit'; }); }
+    function idOf(f) { return f.type === 'checkbox' ? f.name + '=' + f.value : f.name; }
+    function valOf(f) { return f.type === 'checkbox' ? (f.checked ? '1' : '') : f.value; }
+    var initial = {};
+    controls().forEach(function (f) { initial[idOf(f)] = valOf(f); });
+    function changes() {
+      var out = {}, n = 0;
+      controls().forEach(function (f) { var k = idOf(f); if (initial[k] !== valOf(f)) { out[k] = valOf(f); n++; } });
+      return n ? out : null;
+    }
+    try {
+      var kept = JSON.parse(sessionStorage.getItem(key) || 'null');
+      sessionStorage.removeItem(key);
+      if (kept && Date.now() - kept.at < 10 * 60000) {
+        controls().forEach(function (f) {
+          var v = kept.data[idOf(f)];
+          if (v === undefined || v === valOf(f)) return;
+          if (f.type === 'checkbox') f.checked = v === '1'; else f.value = v;
+          f.dispatchEvent(new Event('input', { bubbles: true }));
+          f.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      }
+    } catch (e) { /* sem armazenamento */ }
+    function keep() {
+      var data = changes();
+      try { if (data) sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data: data })); } catch (e) { /* sem armazenamento */ }
+      leaving = true;
+      if (form.__alLeave) form.__alLeave();
+    }
+    document.querySelectorAll('.al-screen__content form[method="post"], main form[method="post"]').forEach(function (side) {
+      if (side === form || side.id === 'foto-form') return;
+      if (side.closest('dialog')) { side.addEventListener('submit', function () { leaving = true; if (form.__alLeave) form.__alLeave(); }); return; }
+      side.addEventListener('submit', function (e) {
+        if (isDraft && form.__alDirty && form.__alDirty()) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          var submitter = e.submitter;
+          form.__alSave().then(function (ok) {
+            if (!ok) keep(); else { leaving = true; form.__alLeave(); }
+            if (side.requestSubmit) side.requestSubmit(submitter || undefined); else side.submit();
+          });
+          return;
+        }
+        if (!leaving) { if (isDraft) { leaving = true; } else keep(); }
+      }, true);
+    });
+    form.addEventListener('submit', function () { leaving = true; });
+    if (!isDraft) window.addEventListener('beforeunload', function (e) {
+      if (!leaving && changes()) { e.preventDefault(); e.returnValue = ''; }
+    });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) leaving = false; });
+  }
+
+  /* --------------------------------------------- campo de link: completa o "https://" que faltou */
+  function initLinkFields() {
+    document.querySelectorAll('input[name="source_url"], input[name="offer_url"]').forEach(function (f) {
+      f.addEventListener('blur', function () {
+        var v = f.value.trim();
+        if (v && !/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[^\s\/@]+\.[a-z]{2,}([\/?].*)?$/i.test(v)) {
+          f.value = 'https://' + v;
+          f.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
     });
   }
 
@@ -380,22 +517,32 @@
       blocked: 'A loja não deixou ler', failed: 'Não conseguimos ler', cancelled: 'Cancelado', unknown: 'Não deu para confirmar'
     };
     function summary(running) {
-      var c = { ready: 0, partial: 0, failed: 0, waiting: 0 };
+      var c = { saved: parseInt(list.getAttribute('data-al-saved'), 10) || 0, ready: 0, partial: 0, failed: 0, waiting: 0 };
       all.forEach(function (r) {
         var st = r.getAttribute('data-al-job-status');
+        if (st === 'closed') return;
         if (st === 'done') c.ready++;
         else if (st === 'partial' || st === 'multiple') c.partial++;
         else if (st === 'pending' || st === 'fetching' || st === 'enriching') c.waiting++;
         else c.failed++;
       });
       var parts = [];
+      if (c.saved) parts.push(c.saved + (c.saved === 1 ? ' salvo' : ' salvos'));
       if (c.ready) parts.push(c.ready + (c.ready === 1 ? ' pronto' : ' prontos'));
       if (c.partial) parts.push(c.partial + (c.partial === 1 ? ' incompleto' : ' incompletos'));
       if (c.failed) parts.push(c.failed + (c.failed === 1 ? ' com problema' : ' com problema'));
       if (c.waiting) parts.push(c.waiting + ' aguardando');
-      if (statusLine) statusLine.textContent = (running ? 'Buscando… ' : '') + parts.join(' · ') + '.' + (running ? ' Pode sair desta tela; os rascunhos ficam salvos.' : (c.failed || c.waiting ? ' Tente de novo cada um ou preencha à mão.' : ' Revise cada rascunho e salve os que quiser.'));
+      if (statusLine) statusLine.textContent = (running ? 'Buscando… ' : '') + (parts.length ? parts.join(' · ') + '.' : '') + (running ? ' Pode sair desta tela; os rascunhos ficam salvos.' : (c.failed || c.waiting ? ' Tente de novo cada um ou preencha à mão.' : (c.ready || c.partial ? ' Revise cada um e salve os que quiser.' : ' Tudo revisado.')));
     }
-    function setRow(row, st) {
+    function setRow(row, st, title) {
+      var name = row.querySelector('[data-al-job-title]');
+      if (name && title && title !== 'Novo desejo') name.textContent = title;
+      var icon = row.querySelector('[data-al-job-icon]');
+      var tpl = document.querySelector('[data-al-icons]');
+      var shape = tpl && tpl.content.querySelector('[data-for~="' + st + '"]');
+      if (icon && shape) icon.innerHTML = shape.innerHTML;
+      var go = row.querySelector('a[href*="/editar"]');
+      if (go) go.textContent = st === 'failed' || st === 'blocked' || st === 'unknown' ? 'Preencher à mão' : 'Revisar';
       row.setAttribute('data-al-job-status', st);
       var label = row.querySelector('[data-al-job-label]');
       if (label) label.textContent = LABEL[st] || LABEL.unknown;
@@ -407,7 +554,7 @@
       if (label) label.textContent = 'Lendo a página';
       var path = '/importar/' + row.getAttribute('data-al-job') + '/' + (retry ? 'tentar' : 'processar');
       return post(path, {}).then(function (j) {
-        setRow(row, jobOk(j) ? j.status : 'unknown');
+        setRow(row, jobOk(j) ? j.status : 'unknown', j.title);
       }).catch(function () { setRow(row, 'unknown'); });
     }
     all.forEach(function (row) {
@@ -449,15 +596,15 @@
     document.querySelectorAll('input[type="file"][data-al-autosubmit]').forEach(function (input) {
       input.addEventListener('change', function () {
         if (!input.files || !input.files.length || !input.form) return; // cancelar o seletor não muda nada
-        var f = input.files[0];
-        if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) {
-          toast('Use uma foto JPG, PNG ou WebP de até 5 MB. O resto continua como estava.', 'error');
-          input.value = '';
-          return;
-        }
-        var body = new FormData(input.form);
         toast('Enviando foto…');
-        fetch(input.form.action, { method: 'POST', credentials: 'same-origin', body: body, headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrf } })
+        shrink(input.files[0]).then(function (f) {
+          var problem = photoProblem(f);
+          if (problem) { toast(problem, 'error'); input.value = ''; return; }
+          var body = new FormData(input.form);
+          body.set(input.name, f, f.name);
+          send(body);
+        });
+        function send(body) { fetch(input.form.action, { method: 'POST', credentials: 'same-origin', body: body, headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrf } })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.httpStatus = r.status; return j; }); })
           .then(function (j) {
             input.value = '';
@@ -477,7 +624,7 @@
             if (count) count.textContent = '(' + j.media.count + ')';
             toast(j.media.main ? 'Foto adicionada.' : 'Foto adicionada em Fotos.', 'success');
           })
-          .catch(function () { input.value = ''; toast('Sem conexão. A foto não foi enviada; o texto continua aqui.', 'error'); });
+          .catch(function () { input.value = ''; toast('Sem conexão. A foto não foi enviada; o texto continua aqui.', 'error'); }); }
       });
     });
     // Link com âncora para uma seção recolhida (#imagens, #onde-comprar) abre a seção.
@@ -532,6 +679,8 @@
     initAutosave();
     initInline();
     initAudience();
+    initLinkFields();
+    initKeepEdits();
     initImport();
     initBatch();
   });
