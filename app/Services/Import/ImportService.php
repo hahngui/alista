@@ -307,7 +307,7 @@ final class ImportService
     public function batchJobs(int $accountId, int $batchId): array
     {
         return $this->db->all(
-            'SELECT j.id, j.status, j.error_code, j.input_url, j.wish_id, w.title FROM import_jobs j LEFT JOIN wishes w ON w.id = j.wish_id
+            'SELECT j.id, j.status, j.error_code, j.input_url, j.wish_id, w.title, w.status AS wish_status FROM import_jobs j LEFT JOIN wishes w ON w.id = j.wish_id
               WHERE j.batch_id = ? AND j.account_id = ? ORDER BY j.id',
             [$batchId, $accountId],
         );
@@ -398,6 +398,8 @@ final class ImportService
             }
             if ($finalUrl) {
                 $db->run("DELETE FROM offers WHERE wish_id = ? AND source = 'import'", [$wishId]);
+                // Só uma loja principal: duas faziam o desejo aparecer repetido na lista.
+                $db->run('UPDATE offers SET is_primary = 0 WHERE wish_id = ?', [$wishId]);
                 $p = $c['price'] ?? PageExtractor::blankPrice();
                 $host = (string) parse_url((string) $finalUrl, PHP_URL_HOST);
                 $merchantId = $this->wishes->merchantId($host, $c['merchant'] ?? null, !empty($c['seller']) && ($c['seller'] ?? '') !== ($c['merchant'] ?? ''));

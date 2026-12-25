@@ -27,6 +27,16 @@ final class MediaController extends Controller
             $wishId = (int) $m['wish_id'];
             $ok = $policy->canManageWish($account, $wishId) || $policy->canViewAsGiver($account, $wishId);
         }
+        if (!$ok) {
+            // Foto principal de um desejo copiado antes de a cópia duplicar o arquivo: vale o acesso ao desejo que a usa.
+            $policy = $this->c->get(WishPolicy::class);
+            foreach ($this->c->get(\App\Core\Database::class)->all('SELECT id FROM wishes WHERE main_media_id = ? LIMIT 10', [(int) $m['id']]) as $w) {
+                if ($policy->canManageWish($account, (int) $w['id']) || $policy->canViewAsGiver($account, (int) $w['id'])) {
+                    $ok = true;
+                    break;
+                }
+            }
+        }
         if (!$ok && ($m['idea_id'] ?? null) !== null) {
             try {
                 $this->c->get(\App\Services\IdeaService::class)->access($account, (int) $m['idea_id']);

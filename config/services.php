@@ -117,7 +117,7 @@ return static function (Container $c): void {
         $c->get(Database::class), $c->get(EmailService::class), $c->get(Secrets::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(GroupPolicy::class), $c->get(Logger::class),
     ));
     $c->set(IdeaService::class, static fn (Container $c) => new IdeaService($c->get(Database::class), $c->get(ProfilePolicy::class), $c->get(WishPolicy::class), $c->get(NotificationService::class)));
-    $c->set(WishService::class, static fn (Container $c) => new WishService($c->get(Database::class), $c->get(WishPolicy::class), $c->get(UnitService::class), (int) $c->get(Config::class)->get('limits.max_quantity', 99)));
+    $c->set(WishService::class, static fn (Container $c) => new WishService($c->get(Database::class), $c->get(WishPolicy::class), $c->get(UnitService::class), (int) $c->get(Config::class)->get('limits.max_quantity', 99), $c->get(MediaService::class)));
     $c->set(ImportService::class, static fn (Container $c) => new ImportService(
         $c->get(Database::class), $c->get(WishService::class), $c->get(SafeHttpClient::class), new PageExtractor(),
         $c->get(AiInterpreter::class), $c->get(MediaService::class), $c->get(Logger::class),

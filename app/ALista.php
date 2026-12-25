@@ -569,7 +569,7 @@ final class UI
             if (!empty($p['audience'])) {
                 $qty .= '<span class="al-card__audience">' . self::icon($p['audience'] === 'Só você' || $p['audience'] === 'Rascunho' ? 'lock' : 'users') . self::e($p['audience']) . '</span>';
             }
-            $footer = self::link(['label' => 'Ver detalhes', 'href' => $href ?? '#', 'attrs' => ['aria-label' => 'Ver detalhes de ' . $title]]);
+            $footer = self::link(['label' => $more = ($p['audience'] ?? '') === 'Rascunho' ? 'Continuar' : 'Ver detalhes', 'href' => $href ?? '#', 'class' => 'al-card__more', 'attrs' => ['aria-label' => $more . ': ' . $title]]);
             // U06: o coração do dono é um formulário de verdade (grava no servidor, funciona sem JS).
             if (isset($p['favorite']) && !empty($p['favoriteAction']) && isset($p['csrf'])) {
                 $on = (bool) $p['favorite'];
@@ -879,7 +879,7 @@ final class UI
             . '<p class="al-price__meta">' . self::e(implode(' · ', array_filter([
                 isset($p['store']) ? $p['store'] : null,
                 isset($p['checkedAt']) ? 'Consultado ' . $p['checkedAt'] : null,
-                isset($p['target']) ? 'Avisar abaixo de ' . self::money($p['target'], $cur) : null,
+                isset($p['target']) ? 'Avisar em até ' . self::money($p['target'], $cur) : null,
             ]))) . '</p>'
             . $status . $chart
             . '<details class="al-price__table"><summary>Ver histórico</summary><table><thead><tr><th scope="col">Data</th><th scope="col">Preço</th></tr></thead><tbody>' . $rows . '</tbody></table></details>'

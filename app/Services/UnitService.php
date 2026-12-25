@@ -51,6 +51,10 @@ final class UnitService
                 }
             }
             $db->run('UPDATE wishes SET quantity_requested = ? WHERE id = ?', [$quantity, $wishId]);
+            if ($received > 0 && $targetActive === 0 && $w['status'] === 'active') {
+                // Não falta mais nada: vai para Recebidos, em vez de ficar na lista da família sem unidade para dar.
+                $db->run("UPDATE wishes SET status = 'received', received_at = UTC_TIMESTAMP(6) WHERE id = ?", [$wishId]);
+            }
         });
     }
 

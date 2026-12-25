@@ -89,6 +89,12 @@ final class PageExtractor
         $candidates = self::dedupe($candidates);
 
         $text = $this->readableText($xp);
+        $blocked = self::looksBlocked($title, $text);
+        // Página de verificação ("Attention Required!", "Just a moment..."): o título dela não é nome de produto.
+        if ($blocked && ($method === 'meta' || self::looksBlocked($candidates[0]['title'] ?? null, ''))) {
+            $candidates = [];
+            $method = 'none';
+        }
         foreach ($candidates as &$c) {
             $c = PriceText::annotate($c, $text);
         }
@@ -97,7 +103,7 @@ final class PageExtractor
             'candidates' => array_slice($candidates, 0, 12),
             'page' => $page,
             'text' => $text,
-            'blocked' => self::looksBlocked($title, $text),
+            'blocked' => $blocked,
             'method' => $method,
         ];
     }
@@ -363,7 +369,7 @@ final class PageExtractor
     public static function looksBlocked(?string $title, string $text): bool
     {
         $hay = mb_strtolower(($title ?? '') . ' ' . mb_substr($text, 0, 2000));
-        foreach (['captcha', 'access denied', 'acesso negado', 'are you a robot', 'você é um robô', 'verify you are human', 'attention required', 'unusual traffic', 'faça login para continuar', 'please enable javascript', 'enable javascript and cookies'] as $needle) {
+        foreach (['captcha', 'access denied', 'acesso negado', 'are you a robot', 'robot check', 'você é um robô', 'não é um robô', 'não sou um robô', 'acesso bloqueado', 'just a moment...', 'pardon our interruption', 'verify you are human', 'attention required', 'unusual traffic', 'faça login para continuar', 'please enable javascript', 'enable javascript and cookies'] as $needle) {
             if (str_contains($hay, $needle)) {
                 return true;
             }

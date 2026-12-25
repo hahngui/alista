@@ -22,6 +22,7 @@ final class WishService
         private WishPolicy $policy,
         private ?UnitService $units = null,
         private int $maxQuantity = 99,
+        private ?MediaService $media = null,
     ) {
     }
 
@@ -101,6 +102,8 @@ final class WishService
             }
             $this->syncDraftUnits($db, $wishId, $d['quantity']);
             if ($d['source_url'] !== $wish['source_url']) {
+                // A loja lida era do link antigo: não pode ir para a família junto do novo.
+                $db->run("DELETE FROM offers WHERE wish_id = ? AND source = 'import'", [$wishId]);
                 // Trocar o link invalida resultados de importação anteriores (PRD 5.3).
                 $db->run("UPDATE import_jobs SET version = version + 1, status = IF(status IN ('done','failed','blocked','cancelled'), status, 'cancelled') WHERE wish_id = ?", [$wishId]);
             }
@@ -138,6 +141,10 @@ final class WishService
                 $errors['groups'] = 'Escolha só grupos em que você e esse perfil participam.';
             }
         }
+        // Antes de gravar: diminuir abaixo do que já chegou falhava no meio, com metade da edição salva.
+        if (!isset($errors['quantity']) && $d['quantity'] < (int) $wish['quantity_received']) {
+            $errors['quantity'] = 'Você já registrou ' . (int) $wish['quantity_received'] . ' de recebimento. A quantidade não pode ser menor.';
+        }
         if ($errors) {
             return ['ok' => false, 'errors' => $errors];
         }
@@ -165,6 +172,7 @@ final class WishService
                 $this->syncDraftUnits($db, $wishId, $d['quantity']);
             }
             $this->replaceShares($db, $accountId, $wishId, $d['groups']);
+            $this->syncSourceOffer($db, $wishId, $wish, $d['source_url'], $wasDraft);
             if (!$wasDraft && $contentChanged && $this->units !== null) {
                 $this->units->notifyContentChanged($db, $wishId, self::changedFields($wish, $d));
             }
@@ -178,6 +186,47 @@ final class WishService
             $this->units->archive($accountId, $wishId);
         }
         return ['ok' => true, 'errors' => []];
+    }
+
+    /**
+     * O link do desejo também é uma loja em "Onde comprar". Sem isso, quando a loja não deixava ler a página
+     * (ou o link era digitado à mão), a família nunca via o endereço que a pessoa colou.
+     */
+    private function syncSourceOffer(Database $db, int $wishId, array $old, ?string $url, bool $wasDraft): void
+    {
+        $changed = WishInput::urlHash($url) !== WishInput::urlHash($old['source_url']);
+        if (!$wasDraft && !$changed) {
+            return;
+        }
+        if (!$wasDraft && $old['source_url'] !== null) {
+            // Link trocado: a loja do link antigo sai, a não ser que alguém acompanhe o preço dela.
+            $db->run("DELETE FROM offers WHERE wish_id = ? AND (url_hash = ? OR source = 'import') AND NOT EXISTS (SELECT 1 FROM price_watches pw WHERE pw.offer_id = offers.id)",
+                [$wishId, WishInput::urlHash($old['source_url'])]);
+        }
+        if ($url === null) {
+            self::ensurePrimaryOffer($db, $wishId);
+            return;
+        }
+        $known = $db->scalar("SELECT id FROM offers WHERE wish_id = ? AND (url_hash = ? OR (? = 1 AND source = 'import')) ORDER BY is_primary DESC, id LIMIT 1", [$wishId, WishInput::urlHash($url), $wasDraft ? 1 : 0]);
+        if ($known === null || $known === false) {
+            $known = $db->insert(
+                "INSERT INTO offers (wish_id, merchant_id, url, url_hash, price_kind, source, is_primary) VALUES (?, ?, ?, ?, 'unknown', 'manual', 0)",
+                [$wishId, $this->merchantId((string) parse_url($url, PHP_URL_HOST), null), $url, WishInput::urlHash($url)],
+            );
+        }
+        if ($changed && !$wasDraft) {
+            $db->run('UPDATE offers SET is_primary = (id = ?) WHERE wish_id = ?', [(int) $known, $wishId]);
+        }
+        self::ensurePrimaryOffer($db, $wishId);
+    }
+
+    /** Sempre uma (e só uma) loja principal, quando há lojas: é dela que saem o preço e o filtro da lista. */
+    private static function ensurePrimaryOffer(Database $db, int $wishId): void
+    {
+        $id = $db->scalar('SELECT id FROM offers WHERE wish_id = ? ORDER BY is_primary DESC, id LIMIT 1', [$wishId]);
+        if ($id) {
+            $db->run('UPDATE offers SET is_primary = (id = ?) WHERE wish_id = ?', [(int) $id, $wishId]);
+        }
     }
 
     /** Grupos onde o desejo do perfil pode ser compartilhado por esta conta. */
@@ -298,9 +347,20 @@ final class WishService
                 [$id, (int) $offer['id']],
             );
         }
-        // Imagem principal: copia o arquivo para a nova conta? Reaproveita só se for do próprio titular.
-        if ($own && $src['main_media_id']) {
-            $this->db->run('UPDATE wishes SET main_media_id = ? WHERE id = ?', [(int) $src['main_media_id'], $id]);
+        // Fotos: cópia de verdade, só do próprio titular. Apontar para a foto do desejo antigo deixava a família
+        // sem ver a imagem (ela seguia presa ao desejo arquivado).
+        if ($own && $this->media !== null) {
+            foreach ($this->media->forWish($sourceWishId) as $i => $m) {
+                $copy = $this->media->duplicate((int) $m['id'], $accountId);
+                if ($copy === null) {
+                    continue;
+                }
+                $isMain = (int) $m['id'] === (int) $src['main_media_id'];
+                $this->media->attach($copy, $id, $accountId, $isMain ? 'main' : 'gallery', $i);
+                if ($isMain) {
+                    $this->db->run('UPDATE wishes SET main_media_id = ? WHERE id = ?', [$copy, $id]);
+                }
+            }
         }
         return $id;
     }
@@ -328,8 +388,21 @@ final class WishService
 
     public function removeOffer(int $accountId, int $wishId, int $offerId): void
     {
-        $this->ownedWish($accountId, $wishId);
-        $this->db->run('DELETE FROM offers WHERE id = ? AND wish_id = ?', [$offerId, $wishId]);
+        $wish = $this->ownedWish($accountId, $wishId);
+        $this->db->transaction(function (Database $db) use ($wish, $wishId, $offerId): void {
+            $o = $db->one('SELECT id, url_hash, source FROM offers WHERE id = ? AND wish_id = ? FOR UPDATE', [$offerId, $wishId]);
+            if ($o === null) {
+                return;
+            }
+            // Quem acompanhava o preço desta loja perde o acompanhamento (sem isso a chave estrangeira impedia tirar).
+            $db->run('DELETE FROM price_watches WHERE offer_id = ?', [$offerId]);
+            $db->run('DELETE FROM offers WHERE id = ?', [$offerId]);
+            if ($wish['source_url'] !== null && ($o['url_hash'] === WishInput::urlHash($wish['source_url']) || ($wish['status'] === 'draft' && $o['source'] === 'import'))) {
+                // Era a loja do link do desejo: o link sai junto, senão ela voltaria ao salvar.
+                $db->run('UPDATE wishes SET source_url = NULL, source_url_hash = NULL WHERE id = ?', [$wishId]);
+            }
+            self::ensurePrimaryOffer($db, $wishId);
+        });
     }
 
     public function merchantId(string $domain, ?string $name, bool $marketplace = false): ?int

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use ALista\Mask;
 use App\Services\Import\Money;
 
 /**
@@ -128,8 +127,8 @@ final class WishInput
             $out['manual_price_cents'] = null;
             $out['manual_currency'] = null;
         } else {
-            $value = $currency === 'BRL' ? Mask::moedaParaFloat($price) : null;
-            $cents = $value !== null ? (int) round($value * 100) : Money::toCents($price, $currency);
+            // "300" são trezentos reais, não três: o campo não tem máscara de centavos.
+            $cents = Money::toCents($price, $currency);
             if ($cents === null || $cents <= 0) {
                 $errors['manual_price'] = 'Digite um valor como R$ 149,90, ou deixe em branco.';
                 $out['manual_price_cents'] = null;
@@ -140,9 +139,9 @@ final class WishInput
             }
         }
 
-        $url = trim((string) ($in['source_url'] ?? ''));
+        $url = self::completeUrl(trim((string) ($in['source_url'] ?? '')));
         if ($url !== '' && (!preg_match('#^https?://#i', $url) || filter_var($url, FILTER_VALIDATE_URL) === false || strlen($url) > 2048)) {
-            $errors['source_url'] = 'Cole um link completo, começando com https://';
+            $errors['source_url'] = 'Esse link não parece completo. Copie o endereço da página da loja e cole aqui.';
             $url = '';
         }
         $out['source_url'] = $url === '' ? null : $url;
@@ -170,6 +169,33 @@ final class WishInput
         $s = strip_tags($s);
         $s = preg_replace("/\n{3,}/", "\n\n", $s) ?? $s;
         return trim($s);
+    }
+
+    /** Endereço escrito sem "https://" ("www.loja.com.br/x", "loja.com.br/x"), como muita gente digita ou copia. */
+    private const string BARE_URL = '~(?<![\w@/.:=?&%#+-])(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:/[^\s<>"\']*)?|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|br|shop|store|app|co|me|ly|io|eu|to)/[^\s<>"\']+)~iu';
+
+    /**
+     * Prepara um texto colado para achar links: completa endereços sem "https://" e codifica acentos no endereço
+     * (senão o link com "ã" ou "é" virava o nome do desejo).
+     */
+    public static function completeLinks(string $text): string
+    {
+        $text = preg_replace(self::BARE_URL, 'https://$0', $text) ?? $text;
+        return preg_replace_callback('~https?://[^\s<>"\']+~iu', static function (array $m): string {
+            [$scheme, $rest] = explode('://', $m[0], 2);
+            $cut = strcspn($rest, '/?#');
+            $path = preg_replace_callback('/[^\x00-\x7F…]+/u', static fn (array $x): string => rawurlencode($x[0]), substr($rest, $cut)) ?? substr($rest, $cut);
+            return $scheme . '://' . substr($rest, 0, $cut) . $path;
+        }, $text) ?? $text;
+    }
+
+    /** Um link digitado sozinho num campo: completa o "https://" que faltou. */
+    public static function completeUrl(string $url): string
+    {
+        if ($url !== '' && !preg_match('#^[a-z][a-z0-9+.-]*:#i', $url) && preg_match('#^[^\s/@]+\.[a-z]{2,}(?:[/?].*)?$#iu', $url)) {
+            $url = 'https://' . $url;
+        }
+        return self::completeLinks($url);
     }
 
     public static function urlHash(?string $url): ?string

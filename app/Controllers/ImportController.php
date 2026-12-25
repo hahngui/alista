@@ -56,7 +56,8 @@ final class ImportController extends Controller
     private function reply(Request $request, array $job, ?string $error = null): Response
     {
         if ($request->wantsJson()) {
-            return $this->json(['id' => (int) $job['id'], 'status' => $job['status'], 'error' => $error ?? $job['error_code'], 'wish' => $job['wish_id'] !== null ? (int) $job['wish_id'] : null]);
+            $title = $job['wish_id'] !== null ? (string) $this->c->get(\App\Core\Database::class)->scalar('SELECT title FROM wishes WHERE id = ?', [(int) $job['wish_id']]) : '';
+            return $this->json(['title' => $title !== 'Novo desejo' ? $title : '', 'id' => (int) $job['id'], 'status' => $job['status'], 'error' => $error ?? $job['error_code'], 'wish' => $job['wish_id'] !== null ? (int) $job['wish_id'] : null]);
         }
         return Response::redirect($job['wish_id'] !== null ? '/desejos/' . (int) $job['wish_id'] . '/editar?importacao=' . (int) $job['id'] : '/minha-lista');
     }
@@ -76,6 +77,7 @@ final class ImportController extends Controller
     {
         return match (true) {
             $code === null => 'Não conseguimos ler essa página. Confira o link ou preencha à mão.',
+            $code === 'url_dns' => 'Não achamos esse site. Confira se o endereço está certo ou preencha à mão.',
             str_starts_with($code, 'url_') => 'Esse link não pode ser aberto por segurança. Use o link público da loja, começando com https://',
             $code === 'blocked' => 'A loja não deixou a gente ler a página. Guardamos o link; complete nome e preço à mão.',
             $code === 'timeout' => 'A loja demorou para responder. Tente de novo ou preencha à mão.',

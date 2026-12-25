@@ -46,6 +46,13 @@ final class MediaService
             throw new MediaRejected('Não conseguimos ler essa imagem. Tente outra.');
         }
         $mime = self::TYPES[$info[2]];
+        // Foto de celular guarda "vire a imagem" nos metadados, que são apagados aqui: gira os pixels antes.
+        $turn = $mime === 'image/jpeg' ? [3 => 180, 6 => -90, 8 => 90][self::jpegOrientation($bytes)] ?? 0 : 0;
+        if ($turn !== 0 && ($rotated = imagerotate($img, $turn, 0)) !== false) {
+            imagedestroy($img);
+            $img = $rotated;
+            [$w, $h] = [imagesx($img), imagesy($img)];
+        }
         $scale = min(1, self::MAX_SIDE / max($w, $h));
         if ($scale < 1) {
             $nw = max(1, (int) round($w * $scale));
@@ -84,6 +91,66 @@ final class MediaService
             [$accountId, $role, $key, $mime, $w, $h, strlen($clean), $hash, $sourceUrl],
         );
         return ['id' => $id, 'mime' => $mime, 'width' => $w, 'height' => $h];
+    }
+
+    /** Orientação EXIF (1 a 8) de um JPEG; 1 quando não há. Leitura própria: a extensão exif pode não estar ligada no servidor. */
+    public static function jpegOrientation(string $b): int
+    {
+        $len = strlen($b);
+        for ($p = 2; $p + 4 <= $len && $b[$p] === "\xFF";) {
+            $marker = ord($b[$p + 1]);
+            if ($marker === 0xDA || $marker === 0xD9) {
+                break;
+            }
+            $size = unpack('n', substr($b, $p + 2, 2))[1];
+            if ($marker === 0xE1 && substr($b, $p + 4, 6) === "Exif\0\0") {
+                $t = substr($b, $p + 10, $size - 8);
+                if (strlen($t) < 8) {
+                    return 1;
+                }
+                [$s, $l] = str_starts_with($t, 'II') ? ['v', 'V'] : ['n', 'N'];
+                $ifd = unpack($l, substr($t, 4, 4))[1];
+                if ($ifd + 2 > strlen($t)) {
+                    return 1;
+                }
+                $n = unpack($s, substr($t, $ifd, 2))[1];
+                for ($i = 0; $i < $n; $i++) {
+                    $e = substr($t, $ifd + 2 + $i * 12, 12);
+                    if (strlen($e) < 12) {
+                        return 1;
+                    }
+                    if (unpack($s, $e)[1] === 0x0112) {
+                        $o = unpack($s, substr($e, 8, 2))[1];
+                        return $o >= 1 && $o <= 8 ? $o : 1;
+                    }
+                }
+                return 1;
+            }
+            $p += 2 + max(2, $size);
+        }
+        return 1;
+    }
+
+    /** Copia uma imagem já guardada para outro desejo da mesma conta. Devolve o id novo, ou null se o arquivo sumiu. */
+    public function duplicate(int $mediaId, int $accountId): ?int
+    {
+        $m = $this->find($mediaId);
+        $bytes = $m !== null ? @file_get_contents($this->path($m)) : false;
+        if ($bytes === false || $bytes === '') {
+            return null;
+        }
+        $key = bin2hex(random_bytes(2)) . '/' . bin2hex(random_bytes(16)) . '.' . pathinfo((string) $m['storage_key'], PATHINFO_EXTENSION);
+        $path = $this->dir . '/' . $key;
+        if (!is_dir(dirname($path)) && !@mkdir(dirname($path), 0770, true) && !is_dir(dirname($path))) {
+            throw new \RuntimeException('Pasta de mídia indisponível');
+        }
+        if (file_put_contents($path, $bytes, LOCK_EX) === false) {
+            throw new \RuntimeException('Falha ao gravar mídia');
+        }
+        return $this->db->insert(
+            'INSERT INTO media (owner_account_id, role, storage_key, mime, width, height, bytes, sha256, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$accountId, 'gallery', $key, $m['mime'], $m['width'], $m['height'], $m['bytes'], $m['sha256'], $m['source_url']],
+        );
     }
 
     /** Baixa uma imagem remota pela mesma proteção de rede das páginas (CA-23). */

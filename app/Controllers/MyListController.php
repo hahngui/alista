@@ -65,6 +65,7 @@ final class MyListController extends Controller
     public function import(Request $request): Response
     {
         $text = str_replace(["\r\n", "\r"], "\n", trim((string) ($request->input('link') ?? '') . "\n" . (string) ($request->input('links') ?? '')));
+        $text = WishInput::completeLinks($text);
         $file = $_FILES['imagem'] ?? null;
         $hasFile = is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
         $d = $this->confirmDestination($request, $this->acting($request));
@@ -117,8 +118,15 @@ final class MyListController extends Controller
             if ($typed['title'] === '') {
                 return $this->renderNew($ctx, $text, 'Cole o link da loja ou escreva o que você quer ganhar.', null, false, 422);
             }
+            // Toque duplo ou reenvio da mesma tela não cria dois rascunhos iguais.
+            $session = $this->c->get(Session::class);
+            $last = (array) $session->get('_typed_draft', []);
+            if (($last['idem'] ?? null) === $idem && $this->c->get(\App\Policies\WishPolicy::class)->canManageWish($ctx['account'], (int) $last['wish'])) {
+                return Response::redirect('/desejos/' . (int) $last['wish'] . '/editar');
+            }
             $fields = ['title' => $typed['title']] + ($typed['description'] !== '' ? ['description' => $typed['description']] : []);
             $id = $wishes->createDraft($ctx['account'], $ctx['profile'], $fields, array_keys($fields));
+            $session->set('_typed_draft', ['idem' => $idem, 'wish' => $id]);
             if ($typed['moved']) {
                 $this->flash('O nome ficou com até ' . WishInput::MAX_TITLE . ' letras. O resto foi para os detalhes.', 'neutral');
             }
@@ -165,6 +173,7 @@ final class MyListController extends Controller
     public function shareTarget(Request $request): Response
     {
         $text = implode("\n", array_map('strval', [$request->query['url'] ?? '', $request->query['text'] ?? '', $request->query['title'] ?? '']));
+        $text = WishInput::completeLinks($text);
         $this->account($request);
         $urls = ImportService::urlsIn($text);
         // Todos os links e a observação seguem para a tela, pela sessão (nunca de volta na URL). Nada é gravado
@@ -186,8 +195,7 @@ final class MyListController extends Controller
         $toCents = static function ($v): ?int {
             $v = trim((string) $v);
             if ($v === '') { return null; }
-            $f = \ALista\Mask::moedaParaFloat($v);
-            return $f === null ? null : (int) round($f * 100);
+            return \App\Services\Import\Money::toCents($v, 'BRL');
         };
         return [
             'q' => mb_substr(trim((string) ($q['q'] ?? '')), 0, 80),

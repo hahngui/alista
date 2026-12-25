@@ -159,10 +159,12 @@ final class WishRepository
     {
         $where = '';
         if (($q = trim((string) ($f['q'] ?? ''))) !== '') {
-            $where .= ' AND (w.title LIKE :q OR w.description LIKE :q2)';
+            $where .= ' AND (w.title LIKE :q OR w.description LIKE :q2 OR CONCAT_WS(\' \', w.category, w.variant_model, w.variant_color, w.variant_size) LIKE :q3
+                OR EXISTS (SELECT 1 FROM offers oq LEFT JOIN merchants mq ON mq.id = oq.merchant_id
+                            WHERE oq.wish_id = w.id AND CONCAT_WS(\' \', mq.name, mq.domain) LIKE :q4))';
             $like = '%' . addcslashes($q, '%_\\') . '%';
             $params['q'] = $like;
-            $params['q2'] = $like;
+            $params['q2'] = $params['q3'] = $params['q4'] = $like;
         }
         if (!empty($f['category'])) {
             $where .= ' AND w.category = :cat';
