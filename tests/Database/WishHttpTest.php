@@ -220,4 +220,37 @@ final class WishHttpTest extends DatabaseTestCase
         $this->assertSame([0, 9, 9, 9, 9, 9, 9, 9, 9, 9], $codes);
         $this->assertSame(1, (int) $this->database->scalar("SELECT COUNT(*) FROM reservations WHERE status = 'reserved'"));
     }
+
+    /** Unidades iguais aparecem como um presente só; dá para mudar uma parte e voltar atrás. */
+    public function testEqualUnitsActTogetherAndCanBeUndone(): void
+    {
+        [, $b, $wish] = $this->published(3);
+        $b->post("/desejos/$wish/reservar", ['_idem' => 'chave-tres', 'quantidade' => '3']);
+        $count = fn (string $st): int => (int) $this->database->scalar('SELECT COUNT(*) FROM reservations WHERE status = ?', [$st]);
+        $this->assertSame(3, $count('reserved'));
+        $page = $b->get('/vou-presentear')->body;
+        $this->assertSame(1, substr_count($page, 'id="reserva-'));
+        $this->assertContains('3 unidades', $page);
+
+        $rid = (int) $this->database->scalar('SELECT MIN(id) FROM reservations');
+        $b->post("/reservas/$rid/comprei", ['quantos' => '2']);
+        $this->assertSame([2, 1], [$count('purchased'), $count('reserved')]);
+        $this->assertSame(2, substr_count($b->get('/vou-presentear')->body, 'id="reserva-'));
+
+        // Marcou sem querer: volta a reservado, e de entregue volta a comprado.
+        $b->post("/reservas/$rid/reservado", ['quantos' => '2']);
+        $this->assertSame(3, $count('reserved'));
+        $b->post("/reservas/$rid/comprei", ['quantos' => '3']);
+        $b->post("/reservas/$rid/entreguei", ['quantos' => '3']);
+        $this->assertSame(3, $count('delivered'));
+        $this->assertContains('Ainda não entreguei', $b->get('/vou-presentear?ver=entregues')->body);
+        $b->post("/reservas/$rid/comprei", ['quantos' => '3', 'desfazer' => '1']);
+        $this->assertSame(3, $count('purchased'));
+
+        // Desistir de uma parte de uma compra só com a confirmação.
+        $b->post("/reservas/$rid/liberar", ['quantos' => '1']);
+        $this->assertSame(3, $count('purchased'));
+        $b->post("/reservas/$rid/liberar", ['quantos' => '1', 'confirmar_comprado' => '1']);
+        $this->assertSame([2, 1], [$count('purchased'), $count('released')]);
+    }
 }

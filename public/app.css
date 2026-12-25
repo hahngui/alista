@@ -509,3 +509,15 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
 .al-flow .al-row .al-link { min-height: 44px; }
 .al-collective > .al-row { padding: 0; border: 0; background: none; }
 .al-facts { grid-template-columns: fit-content(50%) minmax(0, 1fr); }
+.al-section__text + .al-form { margin-top: var(--space-16); }
+.al-section > .al-section__text + .al-form { margin-top: 0; }
+/* Dobras pequenas: seta visível, para não parecerem texto solto, e alvo de toque confortável. */
+.al-disclosure > summary { list-style: none; color: var(--brand-plum); }
+.al-disclosure > summary::-webkit-details-marker { display: none; }
+.al-disclosure > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.al-disclosure[open] > summary::after { transform: rotate(-135deg); margin-bottom: -3px; }
+.al-disclosure--small > summary { min-height: 44px; }
+.al-row__text a { display: inline-block; padding-block: 6px; margin-block: -6px; }
+/* Links curtos: a área de toque cresce sem mudar o desenho. */
+.al-link { position: relative; }
+.al-link::before { content: ''; position: absolute; inset: -6px -4px; }

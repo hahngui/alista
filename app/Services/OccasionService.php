@@ -106,7 +106,7 @@ final class OccasionService
         if (!$this->groups->isAdmin($accountId, $groupId)) {
             throw new HttpException(404, 'Grupo não encontrado.');
         }
-        [$data, $errors] = $this->validate($in);
+        [$data, $errors] = $this->validate($in, self::localToday($this->timezone($accountId))->format('Y-m-d'));
         if ($errors) {
             return ['ok' => false, 'errors' => $errors];
         }
@@ -124,7 +124,8 @@ final class OccasionService
     public function update(int $accountId, int $occasionId, array $in): array
     {
         $o = $this->managed($accountId, $occasionId);
-        [$data, $errors] = $this->validate($in);
+        // Uma ocasião antiga ainda pode ter o texto corrigido sem trocar a data.
+        [$data, $errors] = $this->validate($in, min((string) $o['event_date'], self::localToday($this->timezone($accountId))->format('Y-m-d')));
         if ($errors) {
             return ['ok' => false, 'errors' => $errors];
         }
@@ -284,6 +285,8 @@ final class OccasionService
     public static function whenText(int $days, string $date, bool $withDate = true): string
     {
         return match (true) {
+            $days === -1 => 'foi ontem',
+            $days < -1 => 'foi há ' . -$days . ' dias',
             $days === 0 => 'é hoje',
             $days === 1 => 'é amanhã',
             default => 'em ' . $days . ' dias' . ($withDate ? ' (' . date('d/m', strtotime($date)) . ')' : ''),
@@ -311,7 +314,7 @@ final class OccasionService
             }
         }
         $lines[] = 'END:VCALENDAR';
-        return implode("\r\n", $lines) . "\r\n";
+        return implode("\r\n", array_map(self::icsFold(...), $lines)) . "\r\n";
     }
 
     private function isYearly(array $i): bool
@@ -326,6 +329,18 @@ final class OccasionService
             ? $this->db->scalar('SELECT birth_day FROM profiles WHERE id = ?', [$i['id']])
             : $this->db->scalar('SELECT DAY(event_date) FROM occasions WHERE id = ?', [$i['id']]);
         return (int) $day;
+    }
+
+    /** Linhas de até 75 bytes, sem partir letra acentuada (RFC 5545, 3.1). */
+    private static function icsFold(string $line): string
+    {
+        $out = '';
+        while (strlen($line) > 73) {
+            $part = mb_strcut($line, 0, 73, 'UTF-8');
+            $out .= $part . "\r\n ";
+            $line = substr($line, strlen($part));
+        }
+        return $out . $line;
     }
 
     private static function icsText(string $s): string
@@ -359,7 +374,7 @@ final class OccasionService
     }
 
     /** @return array{0:array,1:array<string,string>} */
-    private function validate(array $in): array
+    private function validate(array $in, string $notBefore): array
     {
         $errors = [];
         $name = mb_substr(WishInput::text($in['name'] ?? ''), 0, 120);
@@ -369,6 +384,8 @@ final class OccasionService
         $date = CollectiveService::date($in['date'] ?? '');
         if ($date === null) {
             $errors['date'] = 'Digite a data como 24/12/2026.';
+        } elseif ($date < $notBefore && empty($in['yearly'])) {
+            $errors['date'] = 'Essa data já passou. Se acontece todo ano, marque "Repete todo ano".';
         }
         $min = trim((string) ($in['budget_min'] ?? '')) !== '' ? CollectiveService::cents($in['budget_min']) : null;
         $max = trim((string) ($in['budget_max'] ?? '')) !== '' ? CollectiveService::cents($in['budget_max']) : null;

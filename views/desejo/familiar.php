@@ -46,7 +46,7 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
       <?php if ($variant !== ''): ?><dt>Variação</dt><dd><?= $e($variant) ?></dd><?php endif ?>
       <?php if ($wish['variant_sku']): ?><dt>Código</dt><dd><?= $e($wish['variant_sku']) ?></dd><?php endif ?>
       <?php if (($wish['alternatives'] ?? 'unanswered') !== 'unanswered'): ?><dt>Se não achar</dt><dd><?= $e(WishInput::ALTERNATIVES[$wish['alternatives']] ?? '') ?></dd><?php endif ?>
-      <?php if ($manualPrice): ?><dt>Preço informado por quem pediu</dt><dd><?= $e($manualPrice) ?></dd><?php endif ?>
+      <?php if ($manualPrice): ?><dt>Preço informado</dt><dd><?= $e($manualPrice) ?></dd><?php endif ?>
       <?php if ($wish['quantity_requested'] > 1): ?><dt>Disponível</dt><dd><?= $available === 1 ? '1 de ' . $e($wish['quantity_requested']) . ' unidades' : $e($available) . ' de ' . $e($wish['quantity_requested']) . ' unidades' ?></dd><?php endif ?>
     </dl>
 
@@ -54,35 +54,14 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
       <?php if ($mine !== []): ?>
         <h2>Seu presente</h2>
         <ul class="al-rows">
-          <?php foreach ($mine as $r): ?>
+          <?php $giftName = $name; $volta = ''; foreach ($mine as $r): ?>
           <li class="al-row">
-            <?= UI::reservationState(['state' => 'mine', 'stage' => $stageOf[$r['status']] ?? 'reserved', 'icon' => true]) ?>
-            <div class="al-row__actions">
-              <?php if ($r['status'] === 'reserved'): ?>
-                <form method="post" action="/reservas/<?= (int) $r['id'] ?>/comprei" class="al-inline-form"><?= $csrfField ?><?= UI::button(['label' => 'Já comprei', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'shopping-bag']) ?></form>
-              <?php elseif ($r['status'] === 'purchased'): ?>
-                <form method="post" action="/reservas/<?= (int) $r['id'] ?>/entreguei" class="al-inline-form"><?= $csrfField ?><?= UI::button(['label' => 'Já entreguei', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'package-check']) ?></form>
-              <?php endif ?>
-              <?php if ($r['status'] !== 'delivered'): ?>
-                <?= UI::button(['label' => 'Desistir', 'variant' => 'ghost', 'size' => 'compact', 'attrs' => ['data-al-dialog-open' => 'liberar-' . (int) $r['id']]]) ?>
-              <?php endif ?>
-            </div>
+            <?= UI::reservationState(['state' => 'mine', 'stage' => $stageOf[$r['status']] ?? 'reserved', 'units' => (int) $r['units'], 'icon' => true]) ?>
+            <?php require __DIR__ . '/../vou-presentear/_acoes.php'; ?>
           </li>
           <?php endforeach ?>
         </ul>
         <p><?= UI::link(['label' => 'Ver todos os meus presentes', 'href' => '/vou-presentear']) ?></p>
-        <?php foreach ($mine as $r): if ($r['status'] === 'delivered') { continue; } ?>
-          <?= UI::dialog([
-              'id' => 'liberar-' . (int) $r['id'],
-              'title' => $r['status'] === 'purchased' ? 'Liberar um presente já comprado?' : 'Desistir deste presente?',
-              'text' => $r['status'] === 'purchased'
-                  ? 'Você marcou que já comprou. Ao liberar, outra pessoa pode escolher esta unidade e você fica com a compra. Nada é cancelado na loja.'
-                  : 'A unidade volta a ficar disponível para a família. ' . $name . ' não fica sabendo.',
-              'content' => $r['status'] === 'purchased' ? '<input type="hidden" name="confirmar_comprado" value="1">' : '',
-              'action' => '/reservas/' . (int) $r['id'] . '/liberar', 'hidden' => $csrfField,
-              'confirm' => ['label' => $r['status'] === 'purchased' ? 'Liberar mesmo assim' : 'Desistir', 'variant' => $r['status'] === 'purchased' ? 'danger' : 'primary'],
-          ]) ?>
-        <?php endforeach ?>
       <?php endif ?>
 
       <?php if ($available > 0): ?>
@@ -93,12 +72,12 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
           <?php else: ?>
             <input type="hidden" name="quantidade" value="1">
           <?php endif ?>
-          <?= UI::button(['label' => $mine ? 'Reservar mais uma' : 'Reservar para mim', 'type' => 'submit', 'block' => true, 'icon' => 'gift', 'attrs' => ['data-al-busy' => 'Reservando…']]) ?>
-          <p class="al-help">A reserva só vale depois de confirmada aqui. <?= $e($name) ?> não fica sabendo.</p>
+          <?= UI::button(['label' => $mine ? ($available > 1 ? 'Reservar mais' : 'Reservar mais uma') : 'Reservar para mim', 'type' => 'submit', 'block' => true, 'icon' => 'gift', 'attrs' => ['data-al-busy' => 'Reservando…']]) ?>
+          <p class="al-help"><?= $e($name) ?> não fica sabendo.</p>
         </form>
       <?php elseif ($mine === []): ?>
         <?= UI::reservationState(['state' => 'chosen']) ?>
-        <p class="al-section__text">Alguém da família já escolheu. Que tal ver outros desejos de <?= $e($name) ?>?</p>
+        <p class="al-section__text">Alguém da família já escolheu este. Que tal ver outros desejos de <?= $e($name) ?>?</p>
         <p><?= UI::button(['label' => 'Ver outros disponíveis', 'variant' => 'secondary', 'href' => '/familia/perfis/' . (int) $recipient['id'] . '?disponibilidade=available']) ?></p>
       <?php endif ?>
       <?php foreach ($pools as $pl): ?>
@@ -107,13 +86,13 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
       <?php if ($available > 0): ?>
         <p><?= UI::link(['label' => 'Dividir com outras pessoas (presente coletivo)', 'href' => '/coletivos/novo?desejo=' . $id]) ?></p>
       <?php endif ?>
-      <?= UI::privacyNote(['text' => $name . ' não vê quem escolheu nem quando. Compra e entrega são registros só seus.']) ?>
+      <?= UI::privacyNote(['text' => $name . ' não vê quem escolheu nem quando. Só você vê o que marcou como comprado ou entregue.']) ?>
     </section>
 
     <?php if ($offers !== []): ?>
     <section class="al-section">
       <h2>Onde comprar</h2>
-      <p class="al-help">Abrir a loja não reserva nada. Reserve aqui para a família saber que já foi escolhido.</p>
+      <p class="al-help">Abrir a loja não reserva nem marca como comprado. Reserve aqui antes, para ninguém repetir o presente.</p>
       <ul class="al-rows">
         <?php foreach ($offers as $o): ?>
         <li class="al-row">
@@ -130,13 +109,12 @@ $stageOf = ['reserved' => 'reserved', 'purchased' => 'bought', 'delivered' => 'd
         </li>
         <?php endforeach ?>
       </ul>
-      <p class="al-help">Abrir a loja não marca nada. Depois de comprar, volte aqui e toque em "Já comprei".</p>
     </section>
     <?php endif ?>
     <details class="al-more-details">
       <summary>Procurar na internet</summary>
       <?php $allowSimilar = ($wish['alternatives'] ?? '') !== 'exact'; require __DIR__ . '/../descobrir/_acoes.php'; ?>
     </details>
-    <?php $askProfileId = (int) $recipient['id']; $askWishId = $id; $askName = $name; $askBack = '/desejos/' . $id; require __DIR__ . '/../perguntas/_perguntar.php'; ?>
+    <?php if (empty($isManager)): $askProfileId = (int) $recipient['id']; $askWishId = $id; $askName = $name; $askBack = '/desejos/' . $id; require __DIR__ . '/../perguntas/_perguntar.php'; endif ?>
   </div>
 </article>

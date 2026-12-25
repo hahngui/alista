@@ -15,17 +15,17 @@
 <?php require __DIR__ . '/../desejo/_lista-familiar.php'; ?>
 <section class="al-section" aria-labelledby="surpresa">
   <h2 id="surpresa">Para acertar no presente</h2>
-  <?php $askProfileId = (int) $profile['id']; $askWishId = null; $askName = (string) $profile['display_name']; $askBack = '/familia/perfis/' . (int) $profile['id']; require __DIR__ . '/../perguntas/_perguntar.php'; ?>
+  <?php if (!$canManage): $askProfileId = (int) $profile['id']; $askWishId = null; $askName = (string) $profile['display_name']; $askBack = '/familia/perfis/' . (int) $profile['id']; require __DIR__ . '/../perguntas/_perguntar.php'; endif ?>
   <p><?= UI::link(['label' => 'Anotar uma ideia para surpreender', 'href' => '/vou-presentear/ideias/nova?perfil=' . (int) $profile['id']]) ?></p>
-  <p><?= UI::link(['label' => 'Organizar um presente coletivo', 'href' => '/coletivos/novo?perfil=' . (int) $profile['id']]) ?></p>
+  <p><?= UI::link(['label' => 'Organizar um presente coletivo', 'href' => '/coletivos/novo?perfil=' . (int) $profile['id'] . '&volta=/familia/perfis/' . (int) $profile['id']]) ?></p>
 </section>
 <?php endif ?>
 
 <section class="al-section" aria-labelledby="prefs">
-  <h2 id="prefs">Preferências</h2>
+  <h2 id="prefs">Gostos e tamanhos</h2>
   <?php $has = $prefs['likes'] || $prefs['avoid'] || $prefs['colors'] || $prefs['notes'] || $prefs['sizes']; ?>
   <?php if (!$has): ?>
-    <p class="al-section__text">Ainda sem preferências preenchidas.</p>
+    <p class="al-section__text"><?= $e($profile['display_name']) ?> ainda não contou do que gosta.</p>
   <?php else: ?>
   <dl class="al-prefs">
     <?php if ($prefs['likes']): ?><dt>Gosta de</dt><dd><?= nl2br($e($prefs['likes'])) ?></dd><?php endif ?>

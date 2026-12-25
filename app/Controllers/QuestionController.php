@@ -37,7 +37,7 @@ final class QuestionController extends Controller
             }
             return $this->back($back, $e->getMessage(), 'error');
         }
-        return $this->back($back, 'Pergunta enviada sem o seu nome. A resposta aparece em Perguntas.');
+        return $this->back($back, 'Pergunta enviada sem o seu nome. Avisamos quando a resposta chegar.');
     }
 
     public function act(Request $request): Response
@@ -57,7 +57,7 @@ final class QuestionController extends Controller
             if ($e->status === 404) {
                 throw $e;
             }
-            return $this->back('/perguntas', $e->getMessage(), 'error');
+            return $this->back('/perguntas#pergunta-' . $id, $e->getMessage(), 'error');
         }
         return $this->back('/perguntas', $msg);
     }

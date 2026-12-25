@@ -21,7 +21,9 @@ final class IdeaController extends Controller
         $account = $this->account($request);
         return $this->page('ideias/index', 'vou-presentear', [
             'title' => 'Ideias para surpreender',
-            'ideas' => $this->c->get(IdeaService::class)->mine($account),
+            'archived' => $archived = ($request->query['ver'] ?? '') === 'arquivadas',
+            'ideas' => $this->c->get(IdeaService::class)->mine($account, $archived),
+            'archivedCount' => count($this->c->get(IdeaService::class)->mine($account, true)),
             'people' => $this->c->get(ProfilePolicy::class)->giftableProfiles($account),
         ]);
     }
@@ -66,8 +68,10 @@ final class IdeaController extends Controller
         $v = $this->c->get(IdeaService::class)->view($account, (int) $request->param('id'));
         $s = $this->c->get(Session::class);
         $errors = (array) $s->get('_errors', []);
+        $typed = (array) $s->get('_old', []);
         $s->forget('_errors');
-        return $this->page('ideias/ver', 'vou-presentear', ['title' => $v['idea']['title'], 'errors' => $errors] + $v);
+        $s->forget('_old');
+        return $this->page('ideias/ver', 'vou-presentear', ['title' => $v['idea']['title'], 'myAccount' => $account, 'errors' => $errors, 'typed' => $errors ? $typed : []] + $v);
     }
 
     public function act(Request $request): Response
@@ -76,18 +80,26 @@ final class IdeaController extends Controller
         $id = (int) $request->param('id');
         $svc = $this->c->get(IdeaService::class);
         $back = '/vou-presentear/ideias/' . $id;
+        // Volta ao bloco onde a pessoa estava (e o abre), em vez do topo da página.
+        $anchor = match ($request->param('acao')) {
+            'link', 'remover-link', 'imagem', 'remover-imagem' => '#anexos',
+            'colaborar', 'remover-colaborador' => '#pessoas',
+            'editar' => '#editar',
+            default => '',
+        };
         try {
             $msg = match ($request->param('acao')) {
                 'editar' => (function () use ($svc, $account, $id, $request) {
                     $r = $svc->update($account, $id, $request->body);
                     if (!$r['ok']) {
                         $this->c->get(Session::class)->set('_errors', $r['errors']);
+                        $this->c->get(Session::class)->set('_old', array_diff_key($request->body, ['_csrf' => 1]));
                         throw new HttpException(422, 'Revise os campos da ideia.');
                     }
                     return 'Ideia atualizada.';
                 })(),
                 'colaborar' => (function () use ($svc, $account, $id, $request) { $svc->addCollaborator($account, $id, (int) $request->input('conta', 0)); return 'Pessoa adicionada à ideia.'; })(),
-                'remover-colaborador' => (function () use ($svc, $account, $id, $request) { $svc->removeCollaborator($account, $id, (int) $request->input('conta', 0)); return 'Pessoa removida da ideia.'; })(),
+                'remover-colaborador' => (function () use ($svc, $account, $id, $request) { $who = (int) $request->input('conta', 0); $svc->removeCollaborator($account, $id, $who); return $who === $account ? 'Você saiu da ideia.' : 'Pessoa removida da ideia.'; })(),
                 'link' => (function () use ($svc, $account, $id, $request) { $svc->addLink($account, $id, (string) $request->input('url', ''), (string) $request->input('rotulo', '')); return 'Link guardado.'; })(),
                 'remover-link' => (function () use ($svc, $account, $id, $request) { $svc->removeLink($account, $id, (int) $request->input('link', 0)); return 'Link removido.'; })(),
                 'imagem' => (function () use ($svc, $account, $id) { $this->storeImage($svc, $account, $id); return 'Imagem adicionada.'; })(),
@@ -117,12 +129,15 @@ final class IdeaController extends Controller
             if ($e->status === 404) {
                 throw $e;
             }
-            return $this->back($back, $e->getMessage(), 'error');
+            return $this->back($back . $anchor, $e->getMessage(), 'error');
+        }
+        if ($request->param('acao') === 'remover-colaborador' && (int) $request->input('conta', 0) === $account) {
+            return $this->back('/vou-presentear/ideias', $msg);
         }
         if ($request->param('acao') === 'situacao' && $request->input('para') === 'archived') {
             return $this->back('/vou-presentear/ideias', $msg);
         }
-        return $this->back($back, $msg);
+        return $this->back($back . ($request->param('acao') === 'editar' ? '' : $anchor), $msg);
     }
 
     private function storeImage(IdeaService $svc, int $account, int $ideaId): void

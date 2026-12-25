@@ -131,7 +131,7 @@ final class QuestionIdeaTest extends DatabaseTestCase
         $idea = $res->headers['Location'];
         $page = $ana->get($idea);
         $this->assertSame(200, $page->status);
-        $this->assertContains('Esta ideia ainda não reserva um presente', $page->body);
+        $this->assertContains('não avisa a família nem reserva nada', $page->body);
         $this->assertContains('Kit de jardinagem', $ana->get('/vou-presentear/ideias')->body);
         $this->assertSame(200, $ana->get('/vou-presentear/ideias/nova?perfil=' . $mp)->status);
         $this->assertContains('Ideias para surpreender', $ana->get('/vou-presentear')->body);
@@ -144,5 +144,50 @@ final class QuestionIdeaTest extends DatabaseTestCase
         $this->assertNotContains('Ana', $inbox);
         $this->assertNotContains('Kit de jardinagem', $marina->get('/minha-lista')->body);
         $this->assertSame(200, $ana->get('/perguntas?ver=enviadas')->status);
+    }
+
+    public function testClosedQuestionKeepsAnswerAndRefusesNewOne(): void
+    {
+        $s = $this->scene();
+        $mp = $this->personalProfile($s['marina']);
+        $q = $this->questions->ask($s['ana'], $mp, null, 'Qual número você calça?');
+        $this->questions->answer($s['marina'], $q, '38');
+        $this->questions->report($s['marina'], $q, 'teste');
+        $this->assertSame(409, $this->assertThrows(HttpException::class, fn () => $this->questions->answer($s['marina'], $q, '39'))->status);
+        $ana = new Browser($this->database);
+        $ana->login('ana@exemplo.test');
+        $this->assertContains('</strong> 38', $ana->get('/perguntas?ver=enviadas')->body);
+    }
+
+    public function testIdeaArchiveLeaveAndTypedTextSurvivesError(): void
+    {
+        $s = $this->scene();
+        $mp = $this->personalProfile($s['marina']);
+        $id = $this->ideas->create($s['ana'], $mp, ['title' => 'Aula de cerâmica'])['id'];
+        $this->ideas->addCollaborator($s['ana'], $id, $s['beto']);
+        $notes = fn (): int => (int) $this->database->scalar("SELECT COUNT(*) FROM notifications WHERE account_id = ? AND title LIKE 'Você ficou de comprar%'", [$s['beto']]);
+        $this->ideas->setBuyer($s['ana'], $id, $s['beto']);
+        $this->ideas->setBuyer($s['ana'], $id, $s['beto']);
+        $this->assertSame(1, $notes());
+
+        // Beto não tira a Ana, mas pode sair.
+        $this->assertThrows(HttpException::class, fn () => $this->ideas->removeCollaborator($s['beto'], $id, $s['ana']));
+        $beto = new Browser($this->database);
+        $beto->login('beto@exemplo.test');
+        $this->assertContains('Sair desta ideia', $beto->get("/vou-presentear/ideias/$id")->body);
+        $this->assertSame('/vou-presentear/ideias', $beto->post("/vou-presentear/ideias/$id/remover-colaborador", ['conta' => (string) $s['beto']])->headers['Location']);
+        $this->assertSame([], $this->ideas->mine($s['beto']));
+        $this->assertSame(null, $this->ideas->view($s['ana'], $id)['idea']['buyer_account_id']);
+
+        $ana = new Browser($this->database, $beto->mail, '198.51.100.32');
+        $ana->login('ana@exemplo.test', 'Ana');
+        $res = $ana->post("/vou-presentear/ideias/$id/editar", ['title' => '', 'notes' => 'Texto que eu digitei']);
+        $this->assertSame("/vou-presentear/ideias/$id#editar", $res->headers['Location']);
+        $this->assertContains('Texto que eu digitei', $ana->get("/vou-presentear/ideias/$id")->body);
+        $this->assertNotContains('Texto que eu digitei', $ana->get("/vou-presentear/ideias/$id")->body);
+
+        $ana->post("/vou-presentear/ideias/$id/situacao", ['para' => 'archived']);
+        $this->assertContains('Ver arquivadas (1)', $ana->get('/vou-presentear/ideias')->body);
+        $this->assertContains('Aula de cerâmica', $ana->get('/vou-presentear/ideias?ver=arquivadas')->body);
     }
 }

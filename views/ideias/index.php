@@ -6,18 +6,19 @@
 use ALista\UI;
 
 $byPerson = [];
-foreach ($ideas as $i) { $byPerson[$i['recipient_name']][] = $i; }
+foreach ($ideas as $i) { $byPerson[(int) $i['recipient_profile_id']][] = $i; }
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Vou presentear', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/vou-presentear'), 'class' => 'al-back']) ?>
+  <?= UI::button(['label' => $archived ? 'Ideias' : 'Vou presentear', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $archived ? '/vou-presentear/ideias' : $back('/vou-presentear'), 'class' => 'al-back']) ?>
 </header>
-<h1 class="al-page-title">Ideias para surpreender</h1>
-<p class="al-section__text">Guarde ideias de presente que não estão na lista de ninguém. Quem vai receber nunca vê.</p>
+<div class="al-flow">
+<h1 class="al-page-title"><?= $archived ? 'Ideias arquivadas' : 'Ideias para surpreender' ?></h1>
+<p class="al-section__text"><?= $archived ? 'Abra uma ideia para reabrir.' : 'Guarde ideias de presente que não estão na lista de ninguém. Quem vai receber nunca vê.' ?></p>
 
 <?php if ($ideas === []): ?>
-  <?= UI::emptyState(['title' => 'Nenhuma ideia guardada.', 'text' => 'Escolha para quem é a ideia e anote o que pensou, com links, imagens e orçamento.']) ?>
+  <?= UI::emptyState($archived ? ['title' => 'Nenhuma ideia arquivada.', 'text' => 'As ideias que você arquivar ficam aqui.'] : ['title' => 'Nenhuma ideia guardada.', 'text' => 'Escolha para quem é a ideia e anote o que pensou, com links, imagens e orçamento.']) ?>
 <?php endif ?>
-<?php foreach ($byPerson as $name => $rows): ?>
+<?php foreach ($byPerson as $rows): $name = $rows[0]['recipient_name']; ?>
 <section class="al-section">
   <h2>Para <?= $e($name) ?></h2>
   <ul class="al-rows">
@@ -37,7 +38,8 @@ foreach ($ideas as $i) { $byPerson[$i['recipient_name']][] = $i; }
 </section>
 <?php endforeach ?>
 
-<?php if ($people !== []): ?>
+<?php if ($archivedCount > 0 && !$archived): ?><p><?= UI::link(['label' => 'Ver arquivadas (' . $archivedCount . ')', 'href' => '/vou-presentear/ideias?ver=arquivadas']) ?></p><?php endif ?>
+<?php if ($people !== [] && !$archived): ?>
 <section class="al-section">
   <h2>Nova ideia para…</h2>
   <ul class="al-rows">
@@ -50,3 +52,4 @@ foreach ($ideas as $i) { $byPerson[$i['recipient_name']][] = $i; }
   </ul>
 </section>
 <?php endif ?>
+</div>

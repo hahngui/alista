@@ -10,7 +10,7 @@ $csrfField = '<input type="hidden" name="_csrf" value="' . $e($csrf) . '">';
 $when = static fn (?string $d): string => $d ? date('d/m/Y', strtotime($d . ' UTC')) : '';
 ?>
 <header class="al-page-head">
-  <?= UI::button(['label' => 'Meu perfil', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
+  <?= UI::button(['label' => $backLabel('Meu perfil'), 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/meu-perfil'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Perguntas</h1>
 
@@ -19,6 +19,7 @@ $when = static fn (?string $d): string => $d ? date('d/m/Y', strtotime($d . ' UT
   <a class="al-segment" href="/perguntas?ver=enviadas"<?= $sent ? ' aria-current="page"' : '' ?>>Enviadas</a>
 </nav>
 
+<div class="al-flow">
 <?php if ($rows === []): ?>
   <?= $sent
       ? UI::emptyState(['title' => 'Você ainda não perguntou nada.', 'text' => 'Na lista de alguém da família, toque em "Perguntar sem se identificar" para tirar uma dúvida sobre um desejo.'])
@@ -30,7 +31,7 @@ $when = static fn (?string $d): string => $d ? date('d/m/Y', strtotime($d . ' UT
       <div class="al-row__text">
         <small>Para <?= $e($q['profile_name']) ?><?= $q['wish_title'] ? ' · sobre ' . $e($q['wish_title']) : '' ?> · <?= $e($when($q['created_at'])) ?></small>
         <p class="al-question"><?= nl2br($e($q['body'])) ?></p>
-        <?php if ($q['status'] === 'answered'): ?>
+        <?php if ((string) $q['answer'] !== ''): ?>
           <p class="al-answer"><strong>Resposta:</strong> <?= nl2br($e($q['answer'])) ?></p>
         <?php elseif ($q['status'] === 'open'): ?>
           <small>Aguardando resposta.</small>
@@ -70,12 +71,13 @@ $when = static fn (?string $d): string => $d ? date('d/m/Y', strtotime($d . ' UT
         </div>
       </details>
       <?= UI::dialog(['id' => 'bloquear-' . $qid, 'title' => 'Bloquear quem enviou?', 'text' => 'Essa pessoa não poderá mais mandar perguntas para ' . $q['profile_name'] . '. Ela não fica sabendo do bloqueio, e você continua sem saber quem é.',
-          'action' => '/perguntas/' . $qid . '/bloquear', 'hidden' => $csrfField, 'confirm' => ['label' => 'Bloquear', 'variant' => 'danger']]) ?>
-      <?= UI::dialog(['id' => 'denunciar-' . $qid, 'title' => 'Denunciar esta pergunta?', 'text' => 'Só o texto desta pergunta fica disponível para a equipe analisar.',
+          'action' => '/perguntas/' . $qid . '/bloquear', 'hidden' => $csrfField, 'confirm' => ['label' => 'Bloquear', 'variant' => 'danger'], 'cancelLabel' => 'Voltar']) ?>
+      <?= UI::dialog(['id' => 'denunciar-' . $qid, 'title' => 'Denunciar esta pergunta?', 'text' => 'Só o texto desta pergunta fica disponível para a equipe analisar. Ela sai da sua lista.',
           'content' => UI::textField(['label' => 'Motivo', 'name' => 'motivo', 'maxlength' => 300, 'optional' => true]),
-          'action' => '/perguntas/' . $qid . '/denunciar', 'hidden' => $csrfField, 'confirm' => ['label' => 'Denunciar', 'variant' => 'danger']]) ?>
+          'action' => '/perguntas/' . $qid . '/denunciar', 'hidden' => $csrfField, 'confirm' => ['label' => 'Denunciar', 'variant' => 'danger'], 'cancelLabel' => 'Voltar']) ?>
     </li>
     <?php endforeach ?>
   </ul>
 <?php endif ?>
-<?= UI::privacyNote(['text' => $sent ? 'Quem recebe a pergunta não vê o seu nome.' : 'O app não mostra quem perguntou, nem para você nem para ninguém da família.']) ?>
+<?= UI::privacyNote(['text' => $sent ? 'Quem recebe a pergunta não vê o seu nome.' : 'O app não mostra quem perguntou para ninguém.']) ?>
+</div>

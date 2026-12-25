@@ -62,7 +62,9 @@ final class IdeaService
         $idea['recipient_name'] = (string) $this->db->scalar('SELECT display_name FROM profiles WHERE id = ?', [(int) $idea['recipient_profile_id']]);
         $idea['owner_name'] = (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [(int) $idea['owner_account_id']]);
         $idea['buyer_name'] = $idea['buyer_account_id'] ? (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [(int) $idea['buyer_account_id']]) : null;
-        $idea['linked_title'] = $idea['linked_wish_id'] ? (string) $this->db->scalar('SELECT title FROM wishes WHERE id = ?', [(int) $idea['linked_wish_id']]) : null;
+        // Desejo que saiu da lista ou deixou de ser compartilhado: sem título nem link quebrado.
+        $idea['linked_available'] = $idea['linked_wish_id'] !== null && $this->wishes->canViewAsGiver($accountId, (int) $idea['linked_wish_id']);
+        $idea['linked_title'] = $idea['linked_available'] ? (string) $this->db->scalar('SELECT title FROM wishes WHERE id = ?', [(int) $idea['linked_wish_id']]) : null;
         return [
             'idea' => $idea,
             'owner' => $owner,
@@ -79,11 +81,11 @@ final class IdeaService
     }
 
     /** @return list<array> */
-    public function mine(int $accountId): array
+    public function mine(int $accountId, bool $archived = false): array
     {
         return $this->db->all(
             "SELECT i.*, p.display_name AS recipient_name FROM ideas i JOIN profiles p ON p.id = i.recipient_profile_id
-              WHERE i.status <> 'archived' AND (i.owner_account_id = ? OR EXISTS (SELECT 1 FROM idea_collaborators c WHERE c.idea_id = i.id AND c.account_id = ?))
+              WHERE (i.status = 'archived') = " . ($archived ? 1 : 0) . " AND (i.owner_account_id = ? OR EXISTS (SELECT 1 FROM idea_collaborators c WHERE c.idea_id = i.id AND c.account_id = ?))
                 AND NOT (p.kind = 'personal' AND p.account_id = ?)
               ORDER BY i.status = 'done', i.updated_at DESC",
             [$accountId, $accountId, $accountId],
@@ -102,7 +104,8 @@ final class IdeaService
 
     public function removeCollaborator(int $ownerId, int $ideaId, int $accountId): void
     {
-        $this->owned($ownerId, $ideaId);
+        // Quem foi chamado pode sair sozinho; tirar outra pessoa é só de quem criou.
+        $ownerId === $accountId ? $this->access($ownerId, $ideaId) : $this->owned($ownerId, $ideaId);
         $this->db->run('DELETE FROM idea_collaborators WHERE idea_id = ? AND account_id = ?', [$ideaId, $accountId]);
         $this->db->run('UPDATE ideas SET buyer_account_id = NULL WHERE id = ? AND buyer_account_id = ?', [$ideaId, $accountId]);
     }
@@ -138,6 +141,9 @@ final class IdeaService
             throw new HttpException(422, 'Escolha alguém que participa da ideia.');
         }
         $this->db->run('UPDATE ideas SET buyer_account_id = ? WHERE id = ?', [$buyerId, $ideaId]);
+        if ($buyerId !== null && $buyerId !== $accountId && $buyerId !== (int) $idea['buyer_account_id']) {
+            $this->notifications->notify($buyerId, 'collective', 'Você ficou de comprar um presente', 'Abra a ideia para ver o que combinaram.', '/vou-presentear/ideias/' . $ideaId, null, 'idea', $ideaId);
+        }
     }
 
     /** Vincula a um desejo da lista (para depois reservar as unidades pelo fluxo normal). */

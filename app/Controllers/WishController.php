@@ -84,7 +84,7 @@ final class WishController extends Controller
         $full = $db->one('SELECT main_media_id, variant_sku, manual_price_cents, manual_currency FROM wishes WHERE id = ?', [$id]);
         $recipient = $db->one('SELECT id, display_name, kind FROM profiles WHERE id = ?', [(int) $row['profile_id']]);
         $mine = $db->all(
-            "SELECT r.id, r.status FROM reservations r JOIN wish_units u ON u.id = r.wish_unit_id
+            "SELECT r.id, r.status, r.occasion_id FROM reservations r JOIN wish_units u ON u.id = r.wish_unit_id
               WHERE u.wish_id = ? AND r.author_account_id = ? AND r.status IN ('reserved','purchased','delivered') ORDER BY r.id",
             [$id, $account],
         );
@@ -92,7 +92,8 @@ final class WishController extends Controller
             'title' => $item['title'],
             'wish' => WishProjection::forGiver($item) + ['main_media_id' => $full['main_media_id'], 'variant_sku' => $full['variant_sku'], 'quantity_requested' => (int) $item['quantity_requested'] - (int) $item['quantity_received']],
             'manualPrice' => $full['manual_price_cents'] !== null ? \App\Services\Import\Money::format((int) $full['manual_price_cents'], (string) $full['manual_currency']) : null,
-            'offers' => $svc->offers($id), 'media' => $media, 'recipient' => $recipient, 'mine' => $mine,
+            'offers' => $svc->offers($id), 'media' => $media, 'recipient' => $recipient, 'mine' => \App\Services\ReservationService::grouped($mine),
+            'isManager' => $this->c->get(\App\Policies\ProfilePolicy::class)->isManagerOf($account, (int) $row['profile_id']),
             'pools' => $this->c->get(\App\Services\CollectiveService::class)->forWish($account, $id),
             'idem' => bin2hex(random_bytes(16)),
         ]);

@@ -36,6 +36,9 @@ final class QuestionService
                 throw new HttpException(404, 'Desejo não encontrado.');
             }
         }
+        if ($this->controllers($profileId) === [$authorId]) {
+            throw new HttpException(422, 'Você cuida deste perfil: a pergunta voltaria para você.');
+        }
         $body = mb_substr(WishInput::multiline($body), 0, 500);
         if (mb_strlen($body) < 3) {
             throw new HttpException(422, 'Escreva a pergunta.');
@@ -88,6 +91,9 @@ final class QuestionService
     public function answer(int $accountId, int $questionId, string $text): void
     {
         $q = $this->controlled($accountId, $questionId);
+        if (!in_array($q['status'], ['open', 'answered'], true)) {
+            throw new HttpException(409, 'Essa pergunta já foi encerrada.');
+        }
         $text = mb_substr(WishInput::multiline($text), 0, 1000);
         if ($text === '') {
             throw new HttpException(422, 'Escreva a resposta.');

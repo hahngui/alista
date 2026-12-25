@@ -22,40 +22,46 @@ $leadLabels = [30 => '30 dias antes', 14 => '14 dias antes', 7 => '7 dias antes'
   <ul class="al-rows">
     <?php foreach ($items as $i): ?>
     <li class="al-row">
-      <div class="al-row__main">
+      <a class="al-row__main al-row__link" href="<?= $e($i['href'] . '?volta=/ocasioes') ?>">
         <?= UI::icon($i['kind'] === 'birthday' ? 'gift' : 'calendar', ['size' => 20]) ?>
-        <div class="al-row__text">
-          <a href="<?= $e($i['href']) ?>"><strong><?= $e($i['title']) ?></strong></a>
-          <small><?= $e(date('d/m/Y', strtotime($i['date']))) ?> · <?= $e(ucfirst(OccasionService::whenText($i['days'], $i['date'], false))) ?><?= isset($i['group']) ? ' · ' . $e($i['group']) : '' ?></small>
-        </div>
-      </div>
+        <span class="al-row__text">
+          <strong><?= $e($i['title']) ?></strong>
+          <small><?= $e(date('d/m/Y', strtotime($i['date']))) ?> · <?= $e(OccasionService::whenText($i['days'], $i['date'], false)) ?><?= isset($i['group']) ? ' · ' . $e($i['group']) : '' ?></small>
+        </span>
+      </a>
     </li>
     <?php endforeach ?>
   </ul>
   <?php endif ?>
+  <?php if ($adminGroups !== []): ?>
   <div class="al-actions">
-    <?= UI::button(['label' => 'Baixar calendário', 'variant' => 'secondary', 'icon' => 'calendar', 'href' => '/ocasioes/calendario.ics']) ?>
     <?php foreach ($adminGroups as $g): ?>
-      <?= UI::button(['label' => 'Marcar ocasião em ' . $g['name'], 'variant' => 'ghost', 'icon' => 'plus', 'href' => '/familia/grupos/' . (int) $g['id'] . '/ocasioes/nova']) ?>
+      <?= UI::button(['label' => 'Marcar ocasião em ' . $g['name'], 'variant' => 'secondary', 'icon' => 'plus', 'href' => '/familia/grupos/' . (int) $g['id'] . '/ocasioes/nova']) ?>
     <?php endforeach ?>
   </div>
-  <p class="al-help">O calendário traz só datas: nada sobre presentes escolhidos ou sorteios.</p>
+  <?php endif ?>
+  <?php if ($items !== []): ?>
+  <div class="al-actions">
+    <?= UI::button(['label' => 'Pôr na minha agenda', 'variant' => 'ghost', 'icon' => 'calendar', 'href' => '/ocasioes/calendario.ics']) ?>
+  </div>
+  <p class="al-help">Só vão as datas para a agenda do celular, nada sobre presentes.</p>
+  <?php endif ?>
 </section>
 
 <section class="al-section" id="lembretes" aria-labelledby="lembretes-titulo">
-  <h2 id="lembretes-titulo">Lembretes</h2>
+  <h2 id="lembretes-titulo">Lembretes para mim</h2>
   <form method="post" action="/ocasioes/lembretes" class="al-form">
     <?= $csrfField ?>
     <?= UI::switch(['label' => 'Aniversários', 'name' => 'aniversarios', 'checked' => $settings['birthdays']]) ?>
     <?= UI::switch(['label' => 'Ocasiões dos grupos', 'name' => 'ocasioes', 'checked' => $settings['occasions']]) ?>
     <fieldset class="al-fieldset">
-      <legend>Quando avisar</legend>
+      <legend class="al-label">Quando avisar</legend>
       <?php foreach ($leadLabels as $d => $label): ?>
         <?= UI::checkbox(['label' => $label, 'name' => 'antecedencia[]', 'value' => (string) $d, 'checked' => in_array($d, $settings['leads'], true)]) ?>
       <?php endforeach ?>
     </fieldset>
     <?php $hours = []; for ($h = 6; $h <= 22; $h++) { $hours[(string) $h] = sprintf('%02d:00', $h); } ?>
-    <?= UI::select(['label' => 'Horário', 'name' => 'hora', 'value' => (string) $settings['hour'], 'options' => $hours, 'help' => 'No fuso da sua conta. Vários lembretes do mesmo dia chegam juntos.']) ?>
+    <?= UI::select(['label' => 'Horário', 'name' => 'hora', 'value' => (string) $settings['hour'], 'options' => $hours, 'help' => 'Vários lembretes do mesmo dia chegam juntos.']) ?>
     <?= UI::button(['label' => 'Salvar lembretes', 'type' => 'submit', 'variant' => 'secondary']) ?>
   </form>
 </section>

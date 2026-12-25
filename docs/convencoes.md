@@ -126,3 +126,13 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
   `<details class="al-more-details">` ("Mais detalhes", "Configurações do grupo", "Conta e segurança").
 - Campo que a importação achou aparece como texto editável com sublinhado pontilhado (`.al-inline`, `.al-inline--found`), não como formulário.
 - Layout: até 999 px menu embaixo; a partir de 1000 px menu lateral fixo e listas em grade (CSS no fim de `public/app.css`).
+
+## Presentear: reservas, coletivos, amigo-secreto e ideias
+
+- **Página em blocos**: envolva o conteúdo em `<div class="al-flow">`; ele cuida do respiro entre título, avisos, seções e botões.
+- **Unidades iguais são um presente só** na tela (`ReservationService::grouped()`, com `units`). As ações mandam `quantos`
+  e `transitionGroup()` muda até essa quantidade do mesmo desejo, situação e data. Botões em `views/vou-presentear/_acoes.php`.
+- **Tudo que se marca por engano tem volta**: comprado volta a reservado, entregue volta a comprado (`desfazer`), etapa do coletivo
+  volta sem avisar ninguém de novo, ideia arquivada reabre.
+- **Regras do amigo-secreto** só invalidam o sorteio quando algo mudou de fato. Recusa de quem não estava no sorteio não invalida.
+- **Coletivo encerrado** aparece em Entregues; com devolução pendente, continua em andamento.

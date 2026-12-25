@@ -153,6 +153,52 @@ final class ReservationService
     }
 
     /**
+     * Várias unidades iguais de uma vez: muda até $count compromissos do mesmo desejo, na mesma situação e data
+     * do indicado (que vai primeiro). As telas mostram essas unidades como um presente só.
+     * @return array{status:string, wish_id:int, count:int}
+     */
+    public function transitionGroup(int $accountId, int $reservationId, string $to, int $count, bool $confirmedPurchased = false): array
+    {
+        $ids = $count > 1 ? $this->sameGroup($accountId, $reservationId, $count) : [$reservationId];
+        $r = ['status' => $to, 'wish_id' => 0];
+        $n = 0;
+        foreach ($ids ?: [$reservationId] as $id) {
+            $r = $this->transition($accountId, $id, $to, $confirmedPurchased);
+            $n++;
+        }
+        return $r + ['count' => $n];
+    }
+
+    /** @return list<int> */
+    public function sameGroup(int $accountId, int $reservationId, int $limit): array
+    {
+        return array_map('intval', array_column($this->db->all(
+            "SELECT r.id FROM reservations r JOIN wish_units u ON u.id = r.wish_unit_id
+               JOIN reservations r0 ON r0.id = ? AND r0.author_account_id = r.author_account_id
+               JOIN wish_units u0 ON u0.id = r0.wish_unit_id AND u0.wish_id = u.wish_id
+               LEFT JOIN reservation_snapshots s ON s.reservation_id = r.id
+               LEFT JOIN reservation_snapshots s0 ON s0.reservation_id = r0.id
+              WHERE r.author_account_id = ? AND r.gift_pool_id IS NULL AND r.status = r0.status AND r.occasion_id <=> r0.occasion_id
+                AND s.title <=> s0.title AND s.variant <=> s0.variant
+                AND r.status IN ('reserved','purchased','delivered')
+              ORDER BY r.id = r0.id DESC, r.id LIMIT " . max(1, min(99, $limit)),
+            [$reservationId, $accountId],
+        ), 'id'));
+    }
+
+    /** Junta unidades iguais (mesmo desejo, situação e data) para a tela. @param list<array> $rows @return list<array> com `units` */
+    public static function grouped(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $r) {
+            $k = ($r['wish_id'] ?? 0) . '|' . $r['status'] . '|' . ($r['occasion_id'] ?? '') . '|' . ($r['variant'] ?? '') . '|' . ($r['title'] ?? '');
+            $out[$k] ??= $r + ['units' => 0];
+            $out[$k]['units']++;
+        }
+        return array_values($out);
+    }
+
+    /**
      * Compromissos do autor (área "Vou presentear"). Quem perdeu acesso vê só o registro mínimo (snapshot).
      * @return list<array<string,mixed>>
      */
@@ -201,8 +247,8 @@ final class ReservationService
                 $id = $this->notifications->notify(
                     (int) $r['author_account_id'], 'reservation',
                     'Lembrete do presente que você escolheu',
-                    'Você reservou "' . $r['title'] . '" para ' . $r['recipient_name'] . ' há ' . $days . ' dias. Já comprou? Se mudou de ideia, libere para outra pessoa.',
-                    '/vou-presentear', 'reservation-reminder-' . $days . '-' . $r['id'], 'reservation', (int) $r['id'],
+                    'Você reservou "' . $r['title'] . '" para ' . $r['recipient_name'] . ' há mais de ' . ($days === 7 ? 'uma semana' : 'duas semanas') . '. Já comprou? Marque lá. Se mudou de ideia, desista para outra pessoa poder escolher.',
+                    '/vou-presentear/reservas/' . $r['id'], 'reservation-reminder-' . $days . '-' . $r['id'], 'reservation', (int) $r['id'],
                 );
                 $sent += $id !== null ? 1 : 0;
             }

@@ -147,4 +147,25 @@ final class OccasionTest extends DatabaseTestCase
         $this->assertSame('/ocasioes#lembretes', $marina->post('/ocasioes/lembretes', ['aniversarios' => '1', 'antecedencia' => ['7'], 'hora' => '20'])->headers['Location']);
         $this->assertSame(20, (int) $this->database->scalar('SELECT send_hour FROM reminder_settings WHERE account_id = ?', [$s['marina']]));
     }
+
+    public function testPastDatesAndLongCalendarLines(): void
+    {
+        $this->assertSame('foi ontem', OccasionService::whenText(-1, '2026-12-24', false));
+        $this->assertSame('foi há 15 dias', OccasionService::whenText(-15, '2026-12-10', false));
+        $s = $this->scene();
+        $past = $this->svc->create($s['marina'], $s['group'], ['name' => 'Formatura', 'date' => '10/01/2020']);
+        $this->assertFalse($past['ok']);
+        $this->assertTrue(isset($past['errors']['date']));
+        $this->assertTrue($this->svc->create($s['marina'], $s['group'], ['name' => 'Natal', 'date' => '24/12/2020', 'yearly' => '1'])['ok']);
+
+        $marina = new Browser($this->database);
+        $marina->login('marina@exemplo.test');
+        $marina->post('/familia/grupos/' . $s['group'] . '/ocasioes', ['name' => str_repeat('Comemoração ', 9), 'date' => date('d/m/Y', strtotime('+40 days'))]);
+        $ics = $marina->get('/ocasioes/calendario.ics')->body;
+        foreach (explode("\r\n", $ics) as $line) {
+            $this->assertTrue(strlen($line) <= 75, $line);
+            $this->assertTrue(mb_check_encoding($line, 'UTF-8'));
+        }
+        $this->assertContains(trim(str_repeat('Comemoração ', 9)), str_replace("\r\n ", '', $ics));
+    }
 }

@@ -35,7 +35,11 @@ final class OccasionController extends Controller
     {
         $account = $this->account($request);
         $this->c->get(OccasionService::class)->saveSettings($account, $request->body);
-        return $this->back('/ocasioes#lembretes', 'Lembretes atualizados.');
+        $s = $this->c->get(OccasionService::class)->settings($account);
+        if (($s['birthdays'] || $s['occasions']) && $s['leads'] === []) {
+            return $this->back('/ocasioes#lembretes', 'Salvo, mas nenhum lembrete vai chegar: marque em "Quando avisar" pelo menos uma opção.', 'error');
+        }
+        return $this->back('/ocasioes#lembretes', $s['birthdays'] || $s['occasions'] ? 'Lembretes atualizados.' : 'Lembretes desligados.');
     }
 
     public function calendar(Request $request): Response
@@ -74,7 +78,7 @@ final class OccasionController extends Controller
     {
         $account = $this->account($request);
         $v = $this->c->get(OccasionService::class)->view($account, (int) $request->param('id'));
-        return $this->page('ocasioes/ver', 'inicio', ['title' => $v['occasion']['name']] + $v);
+        return $this->page('ocasioes/ver', 'inicio', ['title' => $v['occasion']['name'], 'myProfileId' => (int) $this->c->get(Database::class)->scalar("SELECT id FROM profiles WHERE kind = 'personal' AND account_id = ?", [$account])] + $v);
     }
 
     public function editForm(Request $request): Response
@@ -110,7 +114,11 @@ final class OccasionController extends Controller
         $account = $this->account($request);
         $back = self::safeReturn($request->input('volta'), '/vou-presentear');
         try {
-            $this->c->get(OccasionService::class)->tagReservation($account, (int) $request->param('id'), self::intOrNull($request->input('ocasiao')));
+            $rid = (int) $request->param('id');
+            $many = $this->c->get(\App\Services\ReservationService::class)->sameGroup($account, $rid, max(1, min(99, (int) $request->input('quantos', 1))));
+            foreach ($many ?: [$rid] as $id) {
+                $this->c->get(OccasionService::class)->tagReservation($account, $id, self::intOrNull($request->input('ocasiao')));
+            }
         } catch (HttpException $e) {
             if ($e->status === 404) {
                 throw $e;

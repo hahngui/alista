@@ -13,33 +13,35 @@ $budget = $idea['budget_cents'] !== null ? UI::money((int) $idea['budget_cents']
 $people = [(int) $idea['owner_account_id'] => $idea['owner_name']];
 foreach ($collaborators as $c) { $people[(int) $c['id']] = $c['display_name']; }
 $old = ['title' => $idea['title'], 'notes' => $idea['notes'], 'budget' => $idea['budget_cents'] !== null ? number_format((int) $idea['budget_cents'] / 100, 2, ',', '.') : ''];
+if (!empty($typed)) { $old = array_intersect_key($typed, $old) + $old; } // depois de um erro, o que a pessoa digitou
 $v = static fn (string $k, mixed $d = '') => $old[$k] ?? $d;
 $err = static fn (string $k): ?string => $errors[$k] ?? null;
 ?>
 <header class="al-page-head">
   <?= UI::button(['label' => 'Ideias', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/vou-presentear/ideias'), 'class' => 'al-back']) ?>
 </header>
-<p class="al-section__text">Ideia para <?= $e($name) ?><?= $owner ? '' : ' · de ' . $e($idea['owner_name']) ?></p>
+<div class="al-flow">
 <h1 class="al-page-title"><?= $e($idea['title']) ?></h1>
+<p class="al-section__text">Ideia para <?= $e($name) ?><?= $owner ? '' : ' · de ' . $e($idea['owner_name']) ?></p>
+<?php if ($idea['status'] === 'archived'): ?><?= UI::alert(['tone' => 'info', 'message' => 'Esta ideia está arquivada.']) ?><?php endif ?>
 <?php if ($idea['status'] === 'done'): ?><?= UI::alert(['tone' => 'success', 'message' => 'Presente já dado.']) ?><?php endif ?>
 <?php // U24: primeiro para quem, quem participa, quem compra e se já reserva algo. ?>
 <dl class="al-facts">
-  <dt>Para quem</dt><dd><?= $e($name) ?></dd>
   <dt>Quem participa</dt><dd><?= $e(implode(', ', $people)) ?></dd>
   <dt>Quem vai comprar</dt><dd><?= $e($idea['buyer_name'] ?? 'Ainda não definido') ?></dd>
-  <dt>Reserva</dt><dd><?= $idea['linked_wish_id'] ? 'Ligada a um desejo da lista' : 'Ainda não reserva um presente' ?></dd>
   <?php if ($budget): ?><dt>Orçamento</dt><dd><?= $e($budget) ?></dd><?php endif ?>
 </dl>
-<?php if ($idea['notes']): ?><p class="al-detail__desc"><?= nl2br($e($idea['notes'])) ?></p><?php endif ?>
+<?php if ($idea['notes']): ?><p class="al-detail__desc"><?= $e($idea['notes']) ?></p><?php endif ?>
 
-<?php if ($idea['linked_wish_id']): ?>
-  <?= UI::alert(['tone' => 'info', 'message' => 'Ligada ao desejo "' . $idea['linked_title'] . '". Ligar não reserva: reserve as unidades no desejo para ninguém comprar o mesmo.']) ?>
-  <p><?= UI::link(['label' => 'Ver desejo e reservar', 'href' => '/desejos/' . (int) $idea['linked_wish_id'] . '#reservar']) ?></p>
+<?php if ($idea['status'] !== 'active'): ?>
+<?php elseif ($idea['linked_available']): ?>
+  <?= UI::alert(['tone' => 'info', 'message' => 'Ligada ao desejo "' . $idea['linked_title'] . '". Falta reservar lá, para ninguém comprar o mesmo.']) ?>
+  <?= UI::button(['label' => 'Ver desejo e reservar', 'variant' => 'secondary', 'href' => '/desejos/' . (int) $idea['linked_wish_id'] . '?volta=' . $base . '#reservar']) ?>
+<?php elseif ($idea['linked_wish_id']): ?>
+  <?= UI::alert(['tone' => 'warning', 'message' => 'O desejo ligado a esta ideia não está mais na lista de ' . $name . '.']) ?>
 <?php else: ?>
-  <?= UI::alert(['tone' => 'warning', 'message' => 'Esta ideia ainda não reserva um presente. Outra pessoa pode comprar a mesma coisa. Se já estiver na lista de ' . $name . ', ligue ao desejo em "Combinar" e reserve por lá.']) ?>
+  <?= UI::alert(['tone' => 'info', 'message' => 'A ideia é só um lembrete: não avisa a família nem reserva nada.' . ($wishes !== [] ? ' Se já estiver na lista de ' . $name . ', ligue ao desejo aqui embaixo e reserve por lá.' : '')]) ?>
 <?php endif ?>
-
-
 
 <section class="al-section">
   <h2>Combinar</h2>
@@ -52,7 +54,7 @@ $err = static fn (string $k): ?string => $errors[$k] ?? null;
   <form method="post" action="<?= $base ?>/vincular" class="al-form">
     <?= $csrfField ?>
     <?php $opts = ['' => 'Não está na lista']; foreach ($wishes as $w) { $opts[(string) $w['id']] = $w['title']; } ?>
-    <?= UI::select(['label' => 'É algo que já está na lista de ' . $name . '?', 'name' => 'desejo', 'value' => (string) ($idea['linked_wish_id'] ?? ''), 'options' => $opts, 'help' => 'Ligar ao desejo permite reservar as unidades e evitar compra repetida.']) ?>
+    <?= UI::select(['label' => 'É algo que já está na lista de ' . $name . '?', 'name' => 'desejo', 'value' => (string) ($idea['linked_wish_id'] ?? ''), 'options' => $opts, 'help' => 'Ligar ajuda a reservar e a evitar presente repetido.']) ?>
     <?= UI::button(['label' => 'Salvar', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
   </form>
   <?php endif ?>
@@ -82,9 +84,10 @@ $err = static fn (string $k): ?string => $errors[$k] ?? null;
 </section>
 <?php else: ?>
   <?= UI::privacyNote(['text' => 'Você participa desta ideia. ' . $name . ' nunca vê.']) ?>
+  <form method="post" action="<?= $base ?>/remover-colaborador" class="al-inline-form"><?= $csrfField ?><input type="hidden" name="conta" value="<?= (int) $myAccount ?>"><?= UI::button(['label' => 'Sair desta ideia', 'type' => 'submit', 'variant' => 'ghost', 'size' => 'compact']) ?></form>
 <?php endif ?>
 
-<details class="al-disclosure" id="anexos">
+<details class="al-more-details" id="anexos">
   <summary>Links e imagens (<?= count($links) + count($media) ?>)</summary>
 <?php if ($media !== []): ?>
 <section class="al-section">
@@ -131,7 +134,7 @@ $err = static fn (string $k): ?string => $errors[$k] ?? null;
 </section>
 </details>
 
-<details class="al-disclosure"<?= $errors ? ' open' : '' ?>>
+<details class="al-more-details" id="editar"<?= $errors ? ' open' : '' ?>>
   <summary>Editar a ideia</summary>
   <form method="post" action="<?= $base ?>/editar" class="al-form">
     <?= $csrfField ?>
@@ -147,6 +150,9 @@ $err = static fn (string $k): ?string => $errors[$k] ?? null;
   <?php else: ?>
     <form method="post" action="<?= $base ?>/situacao" class="al-inline-form"><?= $csrfField ?><input type="hidden" name="para" value="active"><?= UI::button(['label' => 'Reabrir', 'type' => 'submit', 'variant' => 'ghost']) ?></form>
   <?php endif ?>
+  <?php if ($idea['status'] !== 'archived'): ?>
   <form method="post" action="<?= $base ?>/situacao" class="al-inline-form"><?= $csrfField ?><input type="hidden" name="para" value="archived"><?= UI::button(['label' => 'Arquivar', 'type' => 'submit', 'variant' => 'ghost']) ?></form>
+  <?php endif ?>
 </div>
 <?php endif ?>
+</div>
