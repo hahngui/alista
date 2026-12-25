@@ -149,3 +149,9 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
 - `RecipientExit` é o único caminho para tirar uma pessoa da lista (excluir conta ou perfil administrado): encerra
   reservas e coletivos, arquiva desejos e avisa quem ia presentear, sem contar nada a quem excluiu.
 - Grupo ativo nunca fica sem responsável. Criar grupo já gera o link de convite.
+
+## Desejos: preço, link e foto
+- Preço digitado sempre passa por `Import\Money::toCents` ("300" é R$ 300,00). `ALista\Mask` só vale para texto já formatado.
+- Link digitado ou colado passa por `WishInput::completeUrl`/`completeLinks` (aceita sem `https://`); `public/desejos.js` segue a mesma regra, sem *lookbehind* em regex (iPhone antigo).
+- `wishes.source_url` só o dono vê; a loja que a família abre está em `offers`. `WishService::syncSourceOffer` mantém as duas iguais, e só uma oferta por desejo é `is_primary`.
+- A política de segurança não aceita `blob:`: miniatura de foto é `data:`. Foto grande diminui no aparelho antes do envio.
