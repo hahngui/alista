@@ -6,11 +6,13 @@ namespace App\Services\Mcp;
 use App\Core\Container;
 use App\Core\Database;
 use App\Core\HttpException;
+use App\Core\Logger;
 use App\Policies\ProfilePolicy;
 use App\Projections\WishProjection;
 use App\Repositories\WishRepository;
 use App\Services\Import\ImportService;
 use App\Services\ReservationService;
+use App\Services\WishInput;
 use App\Services\WishPresenter;
 use App\Services\WishService;
 
@@ -144,6 +146,12 @@ final class McpTools
             return ['content' => [['type' => 'text', 'text' => $e->getMessage()]], 'isError' => true];
         } catch (\InvalidArgumentException $e) {
             return ['content' => [['type' => 'text', 'text' => $e->getMessage()]], 'isError' => true];
+        } catch (McpError $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            // Falha nossa: o assistente recebe um texto que dá para repassar, em vez de um erro mudo.
+            $this->c->get(Logger::class)->error('Ferramenta do MCP falhou', ['tool' => $name, 'type' => $e::class, 'message' => mb_substr($e->getMessage(), 0, 300), 'at' => basename($e->getFile()) . ':' . $e->getLine()]);
+            return ['content' => [['type' => 'text', 'text' => 'Algo deu errado em A Lista. Confira no app se a ação foi feita antes de tentar de novo.']], 'isError' => true];
         }
         return [
             'content' => [['type' => 'text', 'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)]],
@@ -187,13 +195,13 @@ final class McpTools
     {
         $profile = $this->ownProfile($account, $a['perfil_id'] ?? null);
         $wishes = $this->c->get(WishService::class);
-        $link = self::str($a['link'] ?? '');
+        $link = WishInput::completeUrl(self::str($a['link'] ?? ''));
         $title = self::str($a['titulo'] ?? '');
         if ($link === '' && mb_strlen($title) < 2) {
             throw new \InvalidArgumentException('Diga o nome do desejo ou mande o link da loja.');
         }
         if ($link !== '' && !preg_match('#^https?://#i', $link)) {
-            throw new \InvalidArgumentException('O link precisa começar com https://');
+            throw new \InvalidArgumentException('Não reconheci o link. Mande o endereço completo da página do produto, começando com https://');
         }
         $fields = array_filter([
             'title' => $title,

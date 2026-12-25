@@ -22,7 +22,7 @@ final class McpServer
     public const string INSTRUCTIONS = 'A Lista é a lista de presentes da família. Use ver_familia para descobrir as pessoas e os ids, '
         . 'ver_minha_lista e adicionar_desejo para a lista de quem está conectado, ver_lista_de e reservar_presente para presentear alguém. '
         . 'Regra principal: o dono de uma lista nunca sabe o que foi reservado para ele; não tente descobrir nem contar. '
-        . 'Confirme com a pessoa antes de reservar, liberar presente ou publicar desejo num grupo. Responda em português simples.';
+        . 'Desejo novo aparece para todos os grupos da pessoa, a não ser que ela peça outra coisa. Confirme com a pessoa antes de reservar ou liberar um presente. Responda em português simples.';
 
     public function __construct(private McpTools $tools)
     {

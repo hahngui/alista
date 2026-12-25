@@ -325,6 +325,24 @@ final class McpTest extends DatabaseTestCase
         $this->assertTrue($this->tool($t, 'adicionar_desejo', [])['isError']);
     }
 
+    /** Falha nossa vira um texto que o assistente repassa, sem detalhe técnico e sem derrubar a conexão. */
+    public function testInternalFailureBecomesFriendlyToolError(): void
+    {
+        $this->family();
+        $b = new Browser($this->database);
+        $b->login('ana@exemplo.test');
+        $t = $this->connect($b)['access_token'];
+        $this->database->run('RENAME TABLE reservations TO reservations_fora');
+        try {
+            $r = $this->tool($t, 'ver_minhas_reservas');
+        } finally {
+            $this->database->run('RENAME TABLE reservations_fora TO reservations');
+        }
+        $this->assertTrue($r['isError']);
+        $this->assertContains('Algo deu errado em A Lista', $r['content'][0]['text']);
+        $this->assertNotContains('reservations', $r['content'][0]['text']);
+    }
+
     public function testRefreshRotationAndRevocation(): void
     {
         $this->makeAccount('Ana');
