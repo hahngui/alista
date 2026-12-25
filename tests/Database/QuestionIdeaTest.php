@@ -76,6 +76,11 @@ final class QuestionIdeaTest extends DatabaseTestCase
         $q2 = $this->questions->ask($s['beto'], $mp, null, 'Gosta de chocolate?');
         $this->questions->block($s['marina'], $q2);
         $this->assertThrows(HttpException::class, fn () => $this->questions->ask($s['beto'], $mp, null, 'E de bala?'));
+        $this->assertSame([], $this->questions->blocked($s['ana']));
+        $this->assertSame(1, (int) $this->questions->blocked($s['marina'])[0]['n']);
+        $this->assertThrows(HttpException::class, fn () => $this->questions->unblockAll($s['ana'], $mp));
+        $this->questions->unblockAll($s['marina'], $mp);
+        $this->assertTrue($this->questions->ask($s['beto'], $mp, null, 'E de bala?') > 0);
         $this->questions->report($s['marina'], $q, 'teste');
         $this->assertSame('reported', $this->database->scalar('SELECT status FROM questions WHERE id = ?', [$q]));
     }

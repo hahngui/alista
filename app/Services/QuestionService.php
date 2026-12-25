@@ -116,6 +116,29 @@ final class QuestionService
         $this->db->run("UPDATE questions SET status = 'closed' WHERE id = ?", [$questionId]);
     }
 
+    /**
+     * Perfis com remetentes bloqueados. Só a quantidade: ligar o bloqueio a cada pergunta deixaria comparar autores.
+     * @return list<array{id:int, display_name:string, n:int}>
+     */
+    public function blocked(int $accountId): array
+    {
+        return $this->db->all(
+            "SELECT p.id, p.display_name, COUNT(*) AS n FROM question_blocks b JOIN profiles p ON p.id = b.profile_id
+              WHERE (p.kind = 'personal' AND p.account_id = ?) OR (p.kind = 'managed' AND EXISTS (SELECT 1 FROM profile_managers pm WHERE pm.profile_id = p.id AND pm.account_id = ?))
+              GROUP BY p.id, p.display_name ORDER BY p.display_name",
+            [$accountId, $accountId],
+        );
+    }
+
+    /** Desfaz os bloqueios do perfil, todos juntos, sem dizer de quem eram. */
+    public function unblockAll(int $accountId, int $profileId): void
+    {
+        if (!$this->profiles->canManage($accountId, $profileId)) {
+            throw new HttpException(404, 'Perfil não encontrado.');
+        }
+        $this->db->run('DELETE FROM question_blocks WHERE profile_id = ?', [$profileId]);
+    }
+
     /** Denúncia: só então o trecho fica disponível para a operação (PRD 13.1). */
     public function report(int $accountId, int $questionId, string $reason): void
     {

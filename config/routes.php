@@ -188,6 +188,7 @@ return static function (Router $r): void {
     // Perguntas anônimas e ideias privadas (E4, PRD 13)
     $r->get('/perguntas', [QuestionController::class, 'index']);
     $r->post('/perguntas', [QuestionController::class, 'ask']);
+    $r->post('/perguntas/desbloquear', [QuestionController::class, 'unblock']);
     $r->post('/perguntas/{id:\d+}/{acao:responder|encerrar|bloquear|denunciar}', [QuestionController::class, 'act']);
     $r->get('/vou-presentear/ideias', [IdeaController::class, 'index']);
     $r->get('/vou-presentear/ideias/nova', [IdeaController::class, 'createForm']);

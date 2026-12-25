@@ -79,5 +79,12 @@ $when = static fn (?string $d): string => $d ? date('d/m/Y', strtotime($d . ' UT
     <?php endforeach ?>
   </ul>
 <?php endif ?>
+<?php foreach ($blocked as $b): ?>
+<form method="post" action="/perguntas/desbloquear" class="al-inline-form">
+  <?= $csrfField ?><input type="hidden" name="perfil" value="<?= (int) $b['id'] ?>">
+  <p class="al-help"><?= (int) $b['n'] === 1 ? '1 pessoa bloqueada' : (int) $b['n'] . ' pessoas bloqueadas' ?> nas perguntas para <?= $e($b['display_name']) ?>.</p>
+  <?= UI::button(['label' => 'Desfazer bloqueio', 'type' => 'submit', 'variant' => 'ghost', 'size' => 'compact']) ?>
+</form>
+<?php endforeach ?>
 <?= UI::privacyNote(['text' => $sent ? 'Quem recebe a pergunta não vê o seu nome.' : 'O app não mostra quem perguntou para ninguém.']) ?>
 </div>

@@ -20,6 +20,7 @@ final class QuestionController extends Controller
             'title' => 'Perguntas',
             'sent' => $sent,
             'rows' => $sent ? $svc->sent($account) : $svc->inbox($account),
+            'blocked' => $sent ? [] : $svc->blocked($account),
         ]);
     }
 
@@ -40,6 +41,12 @@ final class QuestionController extends Controller
         return $this->back($back, 'Pergunta enviada sem o seu nome. Avisamos quando a resposta chegar.');
     }
 
+    public function unblock(Request $request): Response
+    {
+        $this->c->get(QuestionService::class)->unblockAll($this->account($request), (int) $request->input('perfil', 0));
+        return $this->back('/perguntas', 'Bloqueio desfeito. Todos da família podem perguntar de novo.');
+    }
+
     public function act(Request $request): Response
     {
         $account = $this->account($request);
@@ -49,7 +56,7 @@ final class QuestionController extends Controller
             $msg = match ($request->param('acao')) {
                 'responder' => (function () use ($svc, $account, $id, $request) { $svc->answer($account, $id, (string) $request->input('resposta', '')); return 'Resposta enviada.'; })(),
                 'encerrar' => (function () use ($svc, $account, $id) { $svc->close($account, $id); return 'Pergunta encerrada.'; })(),
-                'bloquear' => (function () use ($svc, $account, $id) { $svc->block($account, $id); return 'Quem enviou esta pergunta não poderá mandar outras para este perfil.'; })(),
+                'bloquear' => (function () use ($svc, $account, $id) { $svc->block($account, $id); return 'Quem enviou esta pergunta não pode mais perguntar para este perfil. Dá para desfazer no fim desta página.'; })(),
                 'denunciar' => (function () use ($svc, $account, $id, $request) { $svc->report($account, $id, (string) $request->input('motivo', '')); return 'Denúncia registrada. Vamos analisar.'; })(),
                 default => throw new HttpException(404, 'Ação desconhecida.'),
             };

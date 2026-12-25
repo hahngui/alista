@@ -116,7 +116,7 @@ final class IdeaController extends Controller
                 'vincular' => (function () use ($svc, $account, $id, $request) {
                     $wish = self::intOrNull($request->input('desejo'));
                     $svc->linkWish($account, $id, $wish);
-                    return $wish ? 'Ideia ligada ao desejo. Reserve as unidades por lá para evitar compra repetida.' : 'Vínculo removido.';
+                    return $wish ? 'Ideia ligada ao desejo. Reserve as unidades por lá para evitar compra repetida.' : 'Pronto: a ideia não está ligada a nenhum desejo.';
                 })(),
                 'situacao' => (function () use ($svc, $account, $id, $request) {
                     $to = (string) $request->input('para', '');
