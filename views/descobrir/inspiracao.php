@@ -21,7 +21,7 @@ if ($result === null) {
   <?= UI::button(['label' => 'Minha lista', 'variant' => 'ghost', 'icon' => 'arrow-left', 'href' => $back('/minha-lista'), 'class' => 'al-back']) ?>
 </header>
 <h1 class="al-page-title">Ideias para <?= $forName ? 'a lista de ' . $e($forName) : 'sua lista' ?></h1>
-<p class="al-section__text">Escolha uma ideia para criar um rascunho. Você ajusta tudo antes de alguém ver.</p>
+<p class="al-section__text">Escolha uma ideia para começar. Você ajusta tudo antes de alguém ver.</p>
 
 
 
@@ -35,13 +35,13 @@ if ($result === null) {
     <li class="al-row">
       <div class="al-row__text">
         <strong><?= $e($i['title']) ?></strong>
-        <small><?= $e($typeLabel[$i['type']] ?? 'Ideia') ?> · ideia conceitual, sem loja nem preço</small>
-        <?php if (!empty($i['why'])): ?><small><?= $e($i['why']) ?></small><?php endif ?>
+        <small><?= $e($typeLabel[$i['type']] ?? 'Ideia') ?></small>
+        <?php if (!empty($i['why']) && !str_starts_with($i['why'], 'Exemplo de ')): ?><small><?= $e($i['why']) ?></small><?php endif ?>
       </div>
       <form method="post" action="/minha-lista/inspiracao/adicionar" class="al-inline-form">
         <?= $csrfField ?>
         <input type="hidden" name="title" value="<?= $e($i['title']) ?>"><input type="hidden" name="type" value="<?= $e($i['type']) ?>"><input type="hidden" name="why" value="<?= $e($i['why'] ?? '') ?>">
-        <?= UI::button(['label' => 'Criar rascunho', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'plus', 'attrs' => ['aria-label' => 'Criar rascunho: ' . $i['title']]]) ?>
+        <?= UI::button(['label' => 'Quero algo assim', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'plus', 'attrs' => ['aria-label' => 'Quero algo assim: ' . $i['title']]]) ?>
       </form>
     </li>
     <?php endforeach ?>
@@ -54,19 +54,20 @@ if ($result === null) {
     <li class="al-row">
       <div class="al-row__text">
         <strong><?= $e($i['title']) ?></strong>
-        <small><?= $e($typeLabel[$i['type']] ?? 'Ideia') ?> · ideia conceitual, sem loja nem preço</small>
-        <?php if (!empty($i['why'])): ?><small><?= $e($i['why']) ?></small><?php endif ?>
+        <small><?= $e($typeLabel[$i['type']] ?? 'Ideia') ?></small>
+        <?php if (!empty($i['why']) && !str_starts_with($i['why'], 'Exemplo de ')): ?><small><?= $e($i['why']) ?></small><?php endif ?>
       </div>
       <form method="post" action="/minha-lista/inspiracao/adicionar" class="al-inline-form">
         <?= $csrfField ?>
         <input type="hidden" name="title" value="<?= $e($i['title']) ?>"><input type="hidden" name="type" value="<?= $e($i['type']) ?>"><input type="hidden" name="why" value="<?= $e($i['why'] ?? '') ?>">
-        <?= UI::button(['label' => 'Criar rascunho', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'plus', 'attrs' => ['aria-label' => 'Criar rascunho: ' . $i['title']]]) ?>
+        <?= UI::button(['label' => 'Quero algo assim', 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact', 'icon' => 'plus', 'attrs' => ['aria-label' => 'Quero algo assim: ' . $i['title']]]) ?>
       </form>
     </li>
     <?php endforeach ?>
     </ul>
   </details>
   <?php endif ?>
+  <p class="al-help">São ideias gerais, sem loja nem preço. A loja você põe depois, se quiser.</p>
 </section>
 
 <?php // U25: exemplos primeiro; personalizar só quando as respostas mudam o resultado (há serviço de sugestões). ?>

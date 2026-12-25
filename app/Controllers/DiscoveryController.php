@@ -94,9 +94,11 @@ final class DiscoveryController extends Controller
             return $this->back('/minha-lista/inspiracao', 'Escolha uma ideia.', 'error');
         }
         $type = in_array($request->input('type'), ['product', 'experience', 'idea'], true) ? (string) $request->input('type') : 'idea';
+        // "Exemplo de cozinha." explica a tela, não o desejo: não vira texto que a família lê.
         $why = mb_substr(WishInput::text($request->input('why', '')), 0, 300);
+        $why = str_starts_with($why, 'Exemplo de ') ? '' : $why;
         $id = $this->c->get(WishService::class)->createDraft($ctx['account'], $ctx['profile'], ['title' => $title, 'type' => $type, 'description' => $why], ['title']);
-        $this->flash('Ideia guardada como rascunho. Ajuste do seu jeito e publique quando quiser.');
+        $this->flash('Ideia guardada como rascunho. Ajuste do seu jeito e salve quando quiser.');
         return Response::redirect('/desejos/' . $id . '/editar');
     }
 }

@@ -28,8 +28,13 @@ final class PriceController extends Controller
         $old = (array) $s->get('_old', []);
         $s->forget('_errors');
         $s->forget('_old');
+        $current = $svc->existing($account, (int) $offer['id']);
+        if ($current !== null && $old === []) {
+            $old = ['mode' => $current['mode'], 'channel' => $current['channel'], 'percent' => $current['drop_percent'] ?? '10',
+                'target' => $current['target_cents'] !== null ? number_format((int) $current['target_cents'] / 100, 2, ',', '.') : ''];
+        }
         return $this->page('precos/novo', 'meu-perfil', [
-            'title' => 'Acompanhar preço', 'offer' => $offer, 'latest' => $svc->latest($offer), 'errors' => $errors, 'old' => $old,
+            'title' => 'Acompanhar preço', 'offer' => $offer, 'latest' => $svc->latest($offer), 'errors' => $errors, 'old' => $old, 'watching' => $current !== null,
         ]);
     }
 
@@ -37,6 +42,7 @@ final class PriceController extends Controller
     {
         $account = $this->account($request);
         $offerId = (int) $request->input('oferta', 0);
+        $existed = $this->c->get(PriceService::class)->existing($account, $offerId) !== null;
         $r = $this->c->get(PriceService::class)->watch($account, $offerId, $request->body);
         if (!$r['ok']) {
             $s = $this->c->get(Session::class);
@@ -44,7 +50,7 @@ final class PriceController extends Controller
             $s->set('_old', array_diff_key($request->body, ['_csrf' => 1]));
             return Response::redirect('/precos/novo?oferta=' . $offerId);
         }
-        return $this->back('/precos#acompanhamento-' . $r['id'], 'Pronto. Vamos consultar a loja uma vez por dia e avisar só você.');
+        return $this->back('/precos#acompanhamento-' . $r['id'], $existed ? 'Aviso atualizado.' : 'Pronto. Vamos consultar a loja uma vez por dia e avisar só você.');
     }
 
     public function act(Request $request): Response

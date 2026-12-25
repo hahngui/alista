@@ -71,9 +71,12 @@ final class PriceService
         $target = null;
         $pct = null;
         if ($mode === 'target') {
-            $target = ($currency ?? 'BRL') === 'BRL' ? CollectiveService::cents($in['target'] ?? '') : Import\Money::toCents((string) ($in['target'] ?? ''), (string) $currency);
+            $target = Import\Money::toCents((string) ($in['target'] ?? ''), (string) ($currency ?? 'BRL'));
+            $now = $last['price_cents'] ?? $o['price_cents'];
             if ($target === null || $target <= 0) {
                 $errors['target'] = 'Digite o valor como 150,00.';
+            } elseif ($now !== null && $target >= (int) $now) {
+                $errors['target'] = 'O preço já está em ' . \ALista\UI::money((int) $now / 100, (string) $currency) . '. Digite um valor menor.';
             }
             if ($currency === null) {
                 $errors['target'] = 'Esta oferta ainda não tem preço lido. Escolha "Quando voltar ao estoque" ou tente depois.';
@@ -100,6 +103,12 @@ final class PriceService
         );
         $this->schedule($o);
         return ['ok' => true, 'id' => (int) $this->db->scalar('SELECT id FROM price_watches WHERE account_id = ? AND offer_id = ?', [$accountId, $offerId])];
+    }
+
+    /** Acompanhamento que a conta já tem nesta oferta (a tela abre com ele, em vez de começar do zero). */
+    public function existing(int $accountId, int $offerId): ?array
+    {
+        return $this->db->one('SELECT mode, target_cents, drop_percent, currency, channel, active FROM price_watches WHERE account_id = ? AND offer_id = ?', [$accountId, $offerId]);
     }
 
     public function setActive(int $accountId, int $watchId, bool $active): void
