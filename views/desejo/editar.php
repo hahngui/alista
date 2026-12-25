@@ -196,7 +196,7 @@ $moreOpen = isset($errors['type']) || isset($errors['category']) || isset($error
         class="<?= $cls('manual_price', 'al-inline--price') ?>" value="<?= $e($input['manual_price']) ?>" placeholder="<?= $storePrice !== null ? 'o da loja' : 'não sei' ?>"<?= $invalid('manual_price') ?>>
       <?php if ($host !== ''): ?><span class="al-inline-store">na <a href="<?= $e($input['source_url']) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= $e($host) ?></a></span><?php endif ?>
     </div>
-    <?php if ($storePrice !== null): ?><p class="al-help">Preço na loja: <strong><?= $e($storePrice) ?></strong>. Só escreva acima se for outro.</p><?php endif ?>
+    <?php if ($storePrice !== null): ?><p class="al-help">Preço na loja: <strong><?= $e($storePrice) ?></strong>.<?= $input['manual_price'] === '' || $input['manual_price'] === null ? ' Só escreva acima se for outro.' : '' ?></p><?php endif ?>
     <?= $errLine('manual_price') ?>
 
     <?php foreach ($shownVariants as $k => $label): ?>

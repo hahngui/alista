@@ -571,3 +571,8 @@ html:has(.al-page) { scroll-padding-top: calc(var(--al-top-h) + var(--space-16))
 @media (min-width: 720px) { .al-wish-card .al-wish-form__actions .al-btn { white-space: nowrap; } }
 .al-page main .al-section__text + p > .al-link, .al-quick__ideas .al-link, .al-dest .al-link { min-height: 44px; }
 .al-section__text + .al-rows { margin-top: var(--space-16); }
+.al-save:not(:has(a, button)) { flex-wrap: nowrap; }
+.al-save--error .al-icon, .al-save--offline .al-icon, .al-save--pending .al-icon, .al-save--saving .al-icon { display: none; } /* o "certo" só quando salvou */
+.al-page-head > .al-dest { flex: 1 0 100%; }
+/* Quem navega pelo teclado não perde o campo atrás da barra de salvar. */
+html:has(.al-wish-form__actions) { scroll-padding-bottom: calc(var(--al-nav-h) + 170px); }

@@ -41,7 +41,7 @@ $parts = array_filter([
       <span class="al-job-icon" data-al-job-icon><?= UI::icon($icon) ?></span>
       <div class="al-row__text">
         <strong data-al-job-title><?= $e($j['title'] && $j['title'] !== 'Novo desejo' ? $j['title'] : parse_url((string) $j['input_url'], PHP_URL_HOST)) ?></strong>
-        <small data-al-job-label><?= $e($label) ?><?= !$saved && !$gone && in_array($j['status'], ['failed', 'blocked'], true) ? ' · ' . ImportController::statusMessage($j['error_code']) : '' ?></small>
+        <small data-al-job-label><?= $e(!$saved && !$gone && in_array($j['status'], ['failed', 'blocked'], true) ? ImportController::statusMessage($j['error_code']) : $label) ?></small>
       </div>
     </div>
     <div class="al-row__actions">
