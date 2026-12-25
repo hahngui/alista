@@ -594,4 +594,4 @@ html:has(.al-wish-form__actions) { scroll-padding-bottom: calc(var(--al-nav-h) +
 }
 .al-help-page > .al-page-title { margin-top: var(--space-24); }
 .al-page-head + .al-actions > .al-inline-form > .al-btn--ghost { margin-left: calc(-1 * var(--space-12)); }
-.al-page :is(.al-note, .al-inline-label, .al-qty .al-label, .al-card__desc, .al-card__qty, .al-group small, .al-import__drop small, .al-save, .al-progress__head, .al-price__meta, .al-source, .al-segment__n) { font-size: 14px; line-height: 20px; }
+.al-page :is(.al-note, .al-state, .al-badge, .al-inline-label, .al-qty .al-label, .al-card__desc, .al-card__qty, .al-group small, .al-import__drop small, .al-save, .al-progress__head, .al-price__meta, .al-source, .al-segment__n) { font-size: 14px; line-height: 20px; }

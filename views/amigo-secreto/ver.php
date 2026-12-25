@@ -32,15 +32,15 @@ $labels = ['invited' => 'Ainda não respondeu', 'accepted' => 'Confirmou', 'decl
     $hidden = $csrfField . '<input type="hidden" name="perfil" value="' . $pid . '">'; ?>
   <?php if ($drawn && $m['receiver_profile_id'] !== null): ?>
     <?= UI::secretSantaCard(['title' => $who ? 'Quem ' . $who . ' tirou' : 'Seu sorteado', 'state' => (int) $exchange['draw_version'] > 1 ? 'redrawn' : 'drawn', 'drawnName' => $m['receiver_name'],
-        'revealLabel' => $who ? 'Ver quem ' . $who . ' tirou' : null, 'privacy' => $who ? 'Só quem cuida do perfil de ' . $who . ' vê.' : null,
-        'drawnHref' => (int) $m['receiver_profile_id'] === $myProfileId ? null : '/familia/perfis/' . (int) $m['receiver_profile_id'] . '?volta=' . $here, 'date' => $date, 'budgetText' => $budget]) ?>
+        'revealLabel' => $who ? 'Ver quem ' . $who . ' tirou' : null, 'privacy' => !$m['receiver_in_group'] ? 'Essa pessoa saiu do grupo. Fale com ' . ($organizer ? 'o grupo e sorteie de novo.' : $exchange['organizer_name'] . ' para sortear de novo.') : ($who ? 'Só quem cuida do perfil de ' . $who . ' vê.' : null),
+        'drawnHref' => !$m['receiver_in_group'] || (int) $m['receiver_profile_id'] === $myProfileId ? null : '/familia/perfis/' . (int) $m['receiver_profile_id'] . '?volta=' . $here, 'date' => $date, 'budgetText' => $budget]) ?>
     <?= UI::button(['label' => $who ? 'Tirar ' . $who . ' do sorteio' : 'Não vou mais participar', 'variant' => 'ghost', 'size' => 'compact', 'attrs' => ['data-al-dialog-open' => 'sair-as-' . $pid]]) ?>
     <?= UI::dialog(['id' => 'sair-as-' . $pid, 'title' => $who ? 'Tirar ' . $who . ' do sorteio?' : 'Sair do amigo-secreto?', 'text' => 'O sorteio já foi feito. Com a saída, ele deixa de valer para todos e ' . $exchange['organizer_name'] . ' precisa sortear de novo.',
         'action' => $here . '/responder', 'hidden' => $hidden . '<input type="hidden" name="resposta" value="nao">', 'confirm' => ['label' => 'Sair', 'variant' => 'danger'], 'cancelLabel' => 'Voltar']) ?>
   <?php elseif ($m['status'] === 'invited'): ?>
     <?php // U22: quem organiza não "convidou a si mesmo"; a decisão de participar continua individual. ?>
     <?= UI::secretSantaCard(['title' => $who ? $who . ' vai participar?' : ($organizer ? 'Você também vai participar?' : 'Você vai participar?'), 'state' => 'invited', 'inviter' => $exchange['organizer_name'],
-        'inviteText' => $drawn ? 'O sorteio já foi feito. Se você entrar agora, ele deixa de valer e precisa ser refeito.' : ((!$who && $organizer) ? 'Você organiza este amigo-secreto. Participar do sorteio é opcional.' : null),
+        'inviteText' => $drawn ? 'O sorteio já foi feito. Se você entrar agora, ele deixa de valer e precisa ser refeito.' : ($organizer ? 'Você organiza este amigo-secreto. ' . ($who ? 'Responda por ' . $who . '.' : 'Participar do sorteio é opcional.') : null),
         'acceptBy' => !$drawn && $exchange['accept_by'] ? date('d/m', strtotime($exchange['accept_by'])) : null, 'action' => $here . '/responder',
         'hidden' => $hidden]) ?>
   <?php elseif ($m['status'] === 'declined'): ?>
@@ -65,6 +65,9 @@ $labels = ['invited' => 'Ainda não respondeu', 'accepted' => 'Confirmou', 'decl
 <?php if ($organizer && $exchange['status'] !== 'cancelled'): ?>
 <section class="al-section" id="organizar">
   <h2>Organizar</h2>
+  <?php if ($gone !== []): ?>
+    <?= UI::alert(['tone' => 'warning', 'title' => 'Sorteie de novo', 'message' => implode(', ', $gone) . (count($gone) === 1 ? ' estava no sorteio e saiu do grupo.' : ' estavam no sorteio e saíram do grupo.') . ' Alguém ficou sem ter para quem dar.']) ?>
+  <?php endif ?>
   <?php if ($exchange['status'] === 'drawn'): ?>
     <p class="al-section__text">Sorteio feito<?= (int) $exchange['draw_version'] > 1 ? ' (refeito)' : '' ?>. Você não vê quem tirou quem. Mudar participantes ou restrições exige um novo sorteio, e um novo sorteio não apaga o que alguém já viu.</p>
   <?php endif ?>

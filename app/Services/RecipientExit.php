@@ -16,7 +16,7 @@ final class RecipientExit
     {
     }
 
-    /** Roda dentro da transação de quem chama. @return list<int> contas que tinham presente reservado ou comprado */
+    /** Roda dentro da transação de quem chama. @return list<int> contas que tinham presente reservado, comprado ou em coletivo */
     public function retire(Database $db, int $profileId): array
     {
         $affected = array_map('intval', array_column($db->all(
@@ -25,7 +25,13 @@ final class RecipientExit
             [$profileId],
         ), 'a'));
         $db->run("UPDATE reservations r JOIN wish_units u ON u.id = r.wish_unit_id JOIN wishes w ON w.id = u.wish_id SET r.status = 'closed' WHERE w.profile_id = ? AND r.status IN ('reserved','purchased')", [$profileId]);
-        $db->run("UPDATE gift_pools SET status = 'closed_changed' WHERE recipient_profile_id = ? AND status IN ('open','committed','purchasing')", [$profileId]);
+        // Coletivo: quem já pagou precisa receber de volta, e todos os que participam ficam sabendo.
+        foreach ($db->all("SELECT id, status FROM gift_pools WHERE recipient_profile_id = ? AND status IN ('open','committed','purchasing','purchased') FOR UPDATE", [$profileId]) as $g) {
+            if ($g['status'] !== 'purchased') { // já comprado: o presente existe, quem organiza decide com o grupo
+                CollectiveService::closeByWishChange($db, (int) $g['id']);
+            }
+            array_push($affected, ...array_map('intval', array_column($db->all("SELECT account_id FROM pool_members WHERE pool_id = ? AND status IN ('coordinator','joined')", [(int) $g['id']]), 'account_id')));
+        }
         $db->run('DELETE s FROM wish_shares s JOIN wishes w ON w.id = s.wish_id WHERE w.profile_id = ?', [$profileId]);
         $db->run("UPDATE wishes SET status = 'archived', archived_at = COALESCE(archived_at, UTC_TIMESTAMP(6)) WHERE profile_id = ? AND status IN ('draft','active')", [$profileId]);
         // Cópias pessoais: some o conteúdo livre; quem já comprou mantém só o próprio registro mínimo.
@@ -36,7 +42,7 @@ final class RecipientExit
         $db->run('DELETE c FROM idea_collaborators c JOIN ideas i ON i.id = c.idea_id WHERE i.recipient_profile_id = ?', [$profileId]);
         $db->run("UPDATE ideas SET status = 'archived' WHERE recipient_profile_id = ?", [$profileId]);
         $db->run("UPDATE questions SET status = 'closed' WHERE profile_id = ? AND status = 'open'", [$profileId]);
-        return $affected;
+        return array_values(array_unique($affected));
     }
 
     /**

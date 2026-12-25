@@ -158,7 +158,8 @@ Leia antes de construir qualquer etapa. Mantenha este arquivo atualizado quando 
 - Grupo ativo nunca fica sem responsável. Criar grupo já gera o link de convite.
 
 ## Desejos: preço, link e foto
-- Preço digitado sempre passa por `Import\Money::toCents` ("300" é R$ 300,00). `ALista\Mask` só vale para texto já formatado.
+- Preço digitado sempre passa por `Import\Money::toCents` ("300" é R$ 300,00). Os campos com máscara `moeda` (coletivo, amigo-secreto,
+  ocasião, ideia, filtros) seguem a mesma regra em `ALista\Mask::moedaParaFloat` e em `alista.js`, que só formata ao sair do campo.
 - Link digitado ou colado passa por `WishInput::completeUrl`/`completeLinks` (aceita sem `https://`); `public/desejos.js` segue a mesma regra, sem *lookbehind* em regex (iPhone antigo).
 - `wishes.source_url` só o dono vê; a loja que a família abre está em `offers`. `WishService::syncSourceOffer` mantém as duas iguais, e só uma oferta por desejo é `is_primary`.
 - A política de segurança não aceita `blob:`: miniatura de foto é `data:`. Foto grande diminui no aparelho antes do envio.

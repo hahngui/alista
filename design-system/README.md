@@ -63,7 +63,7 @@ Esta é a regra que define o produto. Aplique em toda tela nova.
 
 - Foco de teclado sempre visível: anel de 3 px (`focus-ring-width`) em `brand-plum`, afastado 3 px. Funciona sobre `background` (10,56:1) e `surface` (11,37:1).
 - Rótulos de campo permanentes; placeholder só como exemplo; “(opcional)” no que não é obrigatório.
-- Todo campo formatado usa máscara (`mask` no TextField): moeda R$ 0.000,00, data, hora, telefone com +55 editável e 8 ou 9 dígitos, CEP, CPF/CNPJ (inclusive CNPJ alfanumérico) e cartão.
+- Todo campo formatado usa máscara (`mask` no TextField): moeda R$ 0.000,00 (formata ao sair do campo; 300 é R$ 300,00), data, hora, telefone com +55 editável e 8 ou 9 dígitos, CEP, CPF/CNPJ (inclusive CNPJ alfanumérico) e cartão.
 - Animações discretas: `duration-fast` (150 ms) para controles, `duration-normal` (220 ms) para toasts, interruptor e troca de estado. Tudo para com `prefers-reduced-motion`.
 
 ## Iconografia e ilustração

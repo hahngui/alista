@@ -276,7 +276,7 @@ final class UI
     /* ================================================================ formulários */
 
     private const MASK_DEFAULTS = [
-        'moeda'    => ['inputmode' => 'numeric', 'placeholder' => 'R$ 0,00', 'maxlength' => 20],
+        'moeda'    => ['inputmode' => 'decimal', 'placeholder' => 'R$ 0,00', 'maxlength' => 20],
         'data'     => ['inputmode' => 'numeric', 'placeholder' => 'dd/mm/aaaa', 'maxlength' => 10],
         'hora'     => ['inputmode' => 'numeric', 'placeholder' => '00:00', 'maxlength' => 5],
         'telefone' => ['inputmode' => 'tel', 'placeholder' => '+55 (00) 00000-0000', 'maxlength' => 20, 'autocomplete' => 'tel'],
@@ -1129,9 +1129,7 @@ final class Mask
         $s = (string) $value;
         $d = self::digits($s);
         return match ($type) {
-            'moeda'    => is_float($value) || is_int($value) || preg_match('/^-?\d+(\.\d+)?$/', $s)
-                ? 'R$ ' . number_format((float) $s, 2, ',', '.')
-                : ($d === '' ? '' : 'R$ ' . number_format(((int) $d) / 100, 2, ',', '.')),
+            'moeda'    => ($f = is_float($value) || is_int($value) ? (float) $value : self::moedaParaFloat($s)) === null ? '' : 'R$ ' . number_format($f, 2, ',', '.'),
             'data'     => self::groups(substr($d, 0, 8), [2, 2, 4], '/'),
             'hora'     => self::groups(substr($d, 0, 4), [2, 2], ':'),
             'cep'      => self::groups(substr($d, 0, 8), [5, 3], '-'),
@@ -1145,8 +1143,22 @@ final class Mask
     /** "R$ 1.234,56" -> 1234.56 */
     public static function moedaParaFloat(?string $v): ?float
     {
-        $d = self::digits($v);
-        return $d === '' ? null : ((int) $d) / 100;
+        $s = preg_replace('/[^\d.,]+/', '', (string) ($v ?? '')) ?? '';
+        if (self::digits($s) === '') {
+            return null;
+        }
+        $comma = strrpos($s, ',');
+        $dot = strrpos($s, '.');
+        $dec = match (true) {
+            $comma !== false && $dot !== false => max($comma, $dot),
+            $comma !== false => substr_count($s, ',') === 1 ? $comma : null,
+            // Só ponto: "1.500" é milhar, "49.90" é decimal.
+            $dot !== false => substr_count($s, '.') === 1 && strlen($s) - $dot - 1 !== 3 ? $dot : null,
+            default => null,
+        };
+        return $dec === null
+            ? (float) self::digits($s)
+            : round((float) (self::digits(substr($s, 0, $dec)) . '.' . self::digits(substr($s, $dec + 1))), 2);
     }
 
     /** "25/12/2026" -> "2026-12-25" (null se inválida) */

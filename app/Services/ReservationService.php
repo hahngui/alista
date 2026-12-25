@@ -248,7 +248,7 @@ final class ReservationService
                     (int) $r['author_account_id'], 'reservation',
                     'Lembrete do presente que você escolheu',
                     'Você reservou "' . $r['title'] . '" para ' . $r['recipient_name'] . ' há mais de ' . ($days === 7 ? 'uma semana' : 'duas semanas') . '. Já comprou? Marque lá. Se mudou de ideia, desista para outra pessoa poder escolher.',
-                    '/vou-presentear/reservas/' . $r['id'], 'reservation-reminder-' . $days . '-' . $r['id'], 'reservation', (int) $r['id'],
+                    '/vou-presentear/' . $r['id'], 'reservation-reminder-' . $days . '-' . $r['id'], 'reservation', (int) $r['id'],
                 );
                 $sent += $id !== null ? 1 : 0;
             }

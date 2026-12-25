@@ -113,12 +113,13 @@ final class IdeaService
     public function addLink(int $accountId, int $ideaId, string $url, string $label): void
     {
         $this->access($accountId, $ideaId);
+        $url = WishInput::completeUrl(trim($url));
         try {
-            (new UrlGuard())->parse(trim($url));
+            (new UrlGuard())->parse($url);
         } catch (BlockedUrl) {
-            throw new HttpException(422, 'Cole um link completo, começando com https://');
+            throw new HttpException(422, 'Esse link não parece completo. Copie o endereço da página da loja e cole aqui.');
         }
-        $this->db->run('INSERT INTO idea_links (idea_id, url, label, added_by) VALUES (?, ?, ?, ?)', [$ideaId, mb_substr(trim($url), 0, 2048), mb_substr(WishInput::text($label), 0, 120) ?: null, $accountId]);
+        $this->db->run('INSERT INTO idea_links (idea_id, url, label, added_by) VALUES (?, ?, ?, ?)', [$ideaId, mb_substr($url, 0, 2048), mb_substr(WishInput::text($label), 0, 120) ?: null, $accountId]);
     }
 
     public function removeLink(int $accountId, int $ideaId, int $linkId): void

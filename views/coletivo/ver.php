@@ -141,7 +141,7 @@ $correct = static function (string $summary) use ($pool, $csrfField, $act, $e): 
         <form method="post" action="/vou-presentear/coletivos/<?= $id ?>/membros/<?= (int) $m['id'] ?>/confirmar" class="al-inline-form al-confirm-form">
           <?= $csrfField ?>
           <label class="al-sr" for="conf-<?= (int) $m['id'] ?>"><?= $own ? 'Valor da sua parte' : 'Valor recebido de ' . $e($m['display_name']) ?></label>
-          <input class="al-input al-input--compact" id="conf-<?= (int) $m['id'] ?>" name="valor" data-mask="moeda" inputmode="numeric" value="<?= $e(number_format((int) ($m['confirmed_at'] ? $m['confirmed_cents'] : $m['pledged_cents']) / 100, 2, ',', '.')) ?>">
+          <input class="al-input al-input--compact" id="conf-<?= (int) $m['id'] ?>" name="valor" data-mask="moeda" inputmode="decimal" value="<?= $e(number_format((int) ($m['confirmed_at'] ? $m['confirmed_cents'] : $m['pledged_cents']) / 100, 2, ',', '.')) ?>">
           <?= UI::button(['label' => $own ? 'Já separei' : ($m['confirmed_at'] ? 'Corrigir' : 'Recebi'), 'type' => 'submit', 'variant' => 'secondary', 'size' => 'compact']) ?>
         </form>
         <?php endif ?>

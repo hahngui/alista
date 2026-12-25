@@ -134,6 +134,7 @@ return static function (Router $r): void {
     $r->post('/reservas/{id:\d+}/{acao:comprei|entreguei|reservado|liberar}', [ReservationController::class, 'transition']);
     $r->get('/vou-presentear', [ReservationController::class, 'index']);
     $r->get('/vou-presentear/{id:\d+}', [ReservationController::class, 'show']);
+    $r->get('/vou-presentear/reservas/{id:\d+}', [ReservationController::class, 'show']); // endereço dos lembretes enviados até 25/12/2026
 
     // Presentes coletivos (E4, PRD 11)
     $r->get('/coletivos/novo', [CollectiveController::class, 'createForm']);

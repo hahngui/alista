@@ -355,6 +355,10 @@ final class CollectiveService
         if (trim((string) ($in['deadline'] ?? '')) !== '' && $deadline === null) {
             throw new HttpException(422, 'Digite o prazo como 20/12/2026.');
         }
+        // Prazo que já venceu pode ficar como está; um novo precisa ser de hoje em diante.
+        if ($deadline !== null && $deadline !== $pool['deadline'] && $deadline < OccasionService::localToday('America/Sao_Paulo')->format('Y-m-d')) {
+            throw new HttpException(422, 'Essa data já passou. Escolha outro prazo.');
+        }
         $instructions = mb_substr(WishInput::multiline($in['instructions'] ?? ''), 0, 1000) ?: null;
         $this->db->run('UPDATE gift_pools SET title = ?, description = ?, deadline = ?, instructions = ? WHERE id = ?',
             [$title, mb_substr(WishInput::multiline($in['description'] ?? ''), 0, 1500) ?: null, $deadline, $instructions, $poolId]);

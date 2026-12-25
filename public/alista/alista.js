@@ -13,11 +13,16 @@
 
   var masks = {
     moeda: function (v) {
-      var d = digits(v).replace(/^0+(?=\d)/, '');
-      if (!d) return '';
-      while (d.length < 3) d = '0' + d;
-      var inteiro = d.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-      return 'R$ ' + inteiro + ',' + d.slice(-2);
+      // Quem digita 300 quer R$ 300,00. Mesma regra de Mask::moedaParaFloat no PHP.
+      var s = String(v || '').replace(/[^\d.,]/g, '');
+      if (!digits(s)) return '';
+      var c = s.lastIndexOf(','), p = s.lastIndexOf('.'), dec = -1;
+      if (c >= 0 && p >= 0) dec = Math.max(c, p);
+      else if (c >= 0) dec = s.indexOf(',') === c ? c : -1;
+      else if (p >= 0) dec = s.indexOf('.') === p && s.length - p - 1 !== 3 ? p : -1;
+      var n = dec < 0 ? Number(digits(s)) : Number((digits(s.slice(0, dec)) || '0') + '.' + digits(s.slice(dec + 1)));
+      var parts = n.toFixed(2).split('.');
+      return 'R$ ' + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + parts[1];
     },
     data: function (v) {
       var d = digits(v).slice(0, 8);
@@ -112,7 +117,8 @@
     root.querySelectorAll('input[data-mask]').forEach(function (input) {
       if (input.__alMask) return;
       input.__alMask = true;
-      input.addEventListener('input', function () { applyMask(input); });
+      // Dinheiro só ganha o formato ao sair do campo: formatar a cada tecla transformava 300 em R$ 3,00.
+      input.addEventListener(input.getAttribute('data-mask') === 'moeda' ? 'change' : 'input', function () { applyMask(input); });
       if (input.getAttribute('data-mask') === 'telefone') {
         input.addEventListener('focus', function () { if (!input.value) input.value = '+55 '; });
         input.addEventListener('blur', function () { if (/^\+\d{1,3}\s*$/.test(input.value)) input.value = ''; });

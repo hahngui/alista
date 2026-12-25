@@ -23,7 +23,7 @@ final class OccasionController extends Controller
             $this->c->get(GroupService::class)->groupsFor($account),
             static fn ($g) => $g['status'] === 'approved' && in_array($g['role'], ['owner', 'admin'], true),
         ));
-        return $this->page('ocasioes/index', 'inicio', [
+        return $this->page('ocasioes/index', str_starts_with((string) ($request->query['volta'] ?? ''), '/inicio') ? 'inicio' : 'meu-perfil', [
             'title' => 'Datas e lembretes',
             'items' => $svc->upcoming($account),
             'settings' => $svc->settings($account),

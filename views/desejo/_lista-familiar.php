@@ -68,7 +68,9 @@ $wishes = array_map(static function (array $c) use ($here): array {
     </form>
   </details>
   <?php endif ?>
-  <?php if ($wishes === []): ?>
+  <?php if ($wishes === [] && !$hasFilter && !empty($canManage)): ?>
+    <?= UI::emptyState(['level' => 3, 'title' => 'Nenhum desejo compartilhado ainda.', 'text' => 'Você cuida da lista de ' . $profile['display_name'] . '. Abra a lista para adicionar o primeiro desejo.', 'action' => ['label' => 'Cuidar da lista', 'href' => '/meu-perfil/perfis/' . (int) $profile['id'], 'variant' => 'secondary']]) ?>
+  <?php elseif ($wishes === []): ?>
     <?= UI::emptyState(['level' => 3, 'title' => $hasFilter ? 'Nenhum desejo com esses filtros.' : 'Nenhum desejo compartilhado ainda.', 'text' => $hasFilter ? 'Tente outra busca.' : 'Quando ' . $profile['display_name'] . ' compartilhar desejos com um grupo seu, eles aparecem aqui.', 'action' => $hasFilter ? ['label' => 'Limpar filtros', 'href' => $url(array_intersect_key($state, ['volta' => 1])), 'variant' => 'secondary'] : null]) ?>
   <?php else: ?>
     <?php if ($hasFilter): ?><p class="al-section__text" role="status" id="resultados" tabindex="-1"><?= count($wishes) === 1 ? '1 desejo encontrado' : count($wishes) . ' desejos encontrados' ?></p><?php endif ?>

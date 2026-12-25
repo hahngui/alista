@@ -88,8 +88,9 @@ final class ExchangeService
     private function sendInvites(int $exchangeId, string $name, array $profileIds): void
     {
         foreach ($profileIds as $p) {
+            $who = $this->managedName($p);
             foreach ($this->controllers($p) as $acc) {
-                $this->notifications->notify($acc, 'exchange', 'Convite para amigo-secreto', 'Responda se vai participar de "' . $name . '".', '/amigo-secreto/' . $exchangeId, 'exchange-invite:' . $exchangeId . ':' . $p, 'exchange', $exchangeId);
+                $this->notifications->notify($acc, 'exchange', 'Convite para amigo-secreto', 'Responda se ' . ($who !== null ? $who . ' ' : '') . 'vai participar de "' . $name . '".', '/amigo-secreto/' . $exchangeId, 'exchange-invite:' . $exchangeId . ':' . $p, 'exchange', $exchangeId);
             }
         }
     }
@@ -208,10 +209,12 @@ final class ExchangeService
             $db->run("UPDATE exchanges SET status = 'drawn', draw_version = ?, drawn_at = UTC_TIMESTAMP(6) WHERE id = ?", [$v, $exchangeId]);
         });
         foreach ($people as $p) {
+            $who = $this->managedName($p);
+            $see = $who !== null ? 'Veja quem ' . $who . ' tirou' : 'Veja quem você tirou';
             foreach ($this->controllers($p) as $acc) {
                 $this->notifications->notify(
                     $acc, 'exchange', $redraw ? 'O amigo-secreto foi sorteado de novo' : 'O amigo-secreto foi sorteado',
-                    $redraw ? 'O resultado anterior não vale mais. Veja quem você tirou agora. Um novo sorteio não apaga o que alguém já viu.' : 'Veja quem você tirou. Só você vê.',
+                    $redraw ? 'O resultado anterior não vale mais. ' . $see . ' agora. Um novo sorteio não apaga o que alguém já viu.' : $see . '. ' . ($who !== null ? 'Só quem cuida da lista vê.' : 'Só você vê.'),
                     '/amigo-secreto/' . $exchangeId, 'exchange-draw:' . $exchangeId . ':' . ($ex['draw_version'] + 1) . ':' . $p, 'exchange', $exchangeId,
                 );
             }
@@ -238,7 +241,7 @@ final class ExchangeService
 
     /**
      * Visão de quem abre a página. 404 para quem não está no grupo.
-     * @return array{exchange:array, organizer:bool, mine:list<array>, participants:list<array>, exclusions:list<array>, groupProfiles:array<int,string>}
+     * @return array{exchange:array, organizer:bool, mine:list<array>, gone:list<string>, participants:list<array>, exclusions:list<array>, groupProfiles:array<int,string>}
      */
     public function view(int $accountId, int $exchangeId): array
     {
@@ -265,10 +268,26 @@ final class ExchangeService
         }
         $ex['organizer_name'] = (string) $this->db->scalar('SELECT display_name FROM accounts WHERE id = ?', [(int) $ex['organizer_account_id']]);
         $inGroup = $this->groupProfiles((int) $ex['group_id']);
+        foreach ($mine as &$m) {
+            $m['receiver_in_group'] = $m['receiver_profile_id'] === null || isset($inGroup[(int) $m['receiver_profile_id']]);
+        }
+        unset($m);
+        $gone = [];
+        if ($organizer && $ex['status'] === 'drawn') {
+            foreach ($this->db->all(
+                'SELECT p.id, p.display_name FROM exchange_assignments a JOIN profiles p ON p.id = a.giver_profile_id
+                  WHERE a.exchange_id = ? AND a.draw_version = ? AND a.invalidated_at IS NULL ORDER BY p.display_name', [$exchangeId, (int) $ex['draw_version']]) as $p) {
+                if (!isset($inGroup[(int) $p['id']])) {
+                    $gone[] = (string) $p['display_name'];
+                }
+            }
+        }
         return [
             'exchange' => $ex,
             'organizer' => $organizer,
             'mine' => $mine,
+            // Quem estava no sorteio e saiu do grupo: só os nomes, nunca quem tirou quem.
+            'gone' => $gone,
             // Situação de participação é pública no evento; a relação de quem tirou quem nunca sai daqui.
             'participants' => array_map(
                 static fn (array $p): array => $p + ['in_group' => isset($inGroup[(int) $p['profile_id']])],
@@ -413,6 +432,13 @@ final class ExchangeService
         if ($organizerId > 0) {
             $this->notifications->notify($organizerId, 'exchange', 'Refaça o sorteio do amigo-secreto', $why, '/amigo-secreto/' . $exchangeId, null, 'exchange', $exchangeId);
         }
+    }
+
+    /** Nome do perfil quando outra pessoa responde por ele; null quando é o da própria conta. */
+    private function managedName(int $profileId): ?string
+    {
+        $name = $this->db->scalar("SELECT display_name FROM profiles WHERE id = ? AND kind = 'managed'", [$profileId]);
+        return $name ? (string) $name : null;
     }
 
     /** Contas que respondem por um perfil: o titular ou os responsáveis. @return list<int> */
